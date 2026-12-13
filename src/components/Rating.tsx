@@ -16,7 +16,7 @@ export function RatingBadge({ post }: { post: Post }) {
   if (post.avg_rating === null) return <span className="text-sm text-muted">No ratings yet</span>
   return (
     <span className="inline-flex items-center gap-1 text-sm text-muted">
-      <Star className="size-4 fill-gold text-gold" aria-hidden />
+      <Star className="size-4 fill-gold text-star" aria-hidden />
       <span className="sr-only">Average rating</span>
       <strong className="font-semibold text-ink">{post.avg_rating.toFixed(1)}</strong>
       <span>
@@ -41,9 +41,9 @@ function StarRow({ className }: { className: string }) {
 function AverageStars({ value }: { value: number }) {
   return (
     <span aria-hidden className="relative inline-block">
-      <StarRow className="text-gold" />
+      <StarRow className="text-star" />
       <span className="absolute inset-y-0 left-0 overflow-hidden" style={{ width: `${(value / MAX_SCORE) * 100}%` }}>
-        <StarRow className="fill-gold text-gold" />
+        <StarRow className="fill-gold text-star" />
       </span>
     </span>
   )
@@ -112,7 +112,7 @@ export function RatingPanel({ post }: { post: Post }) {
                   onClick={() => rate.mutate(n)}
                   className="rounded p-1.5"
                 >
-                  <Star className={`size-8 text-gold transition-colors ${n <= shown ? 'fill-gold' : ''}`} />
+                  <Star className={`size-8 text-star transition-colors ${n <= shown ? 'fill-gold' : ''}`} />
                 </button>
               ))}
             </div>

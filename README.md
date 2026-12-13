@@ -110,11 +110,13 @@ Tailwind v4 is configured in CSS, so the theme is the `@theme` block in [`src/in
 | `navy` | `#1E3A8A` | Button hover, avatars, placeholder posters |
 | `sky` | `#60A5FA` | Link underlines, focus rings, hover borders, logo |
 | `teal` | `#2DD4BF` | Movie/Series badges, tagged artists |
-| `gold` | `#FBBF24` | Stars |
+| `gold` | `#FBBF24` | Star fills |
 | `white` | `#FFFFFF` | Text on blue |
 | `ink` | `#F8FAFC` | Main text and icons |
 | `muted` | `#CBD5E1` | Secondary text |
 | `cloud` | `#F1F5F9` | Toasts |
+
+These are the dark theme, which is the default. The sun/moon button in the header switches to the light theme and remembers the choice in the browser. Light values are in the `:root[data-theme='light']` block of the same file.
 
 Tailwind's default colours are removed, so a class like `bg-red-500` produces nothing.
 

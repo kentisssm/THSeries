@@ -13,7 +13,7 @@ function PostCard({ post }: { post: Post | RatedPost }) {
     <article className="card relative flex flex-col overflow-hidden transition-colors hover:border-sky">
       <div className="relative">
         <Poster src={post.poster_url} title={post.title} />
-        <span className="absolute top-2 left-2 rounded bg-teal px-2 py-0.5 text-xs font-semibold text-canvas">
+        <span className="absolute top-2 left-2 rounded bg-teal px-2 py-0.5 text-xs font-semibold text-deep">
           {post.type}
         </span>
       </div>
@@ -27,7 +27,7 @@ function PostCard({ post }: { post: Post | RatedPost }) {
         <p className="line-clamp-1 text-sm text-muted">{[post.release_year, ...post.genres].join(', ')}</p>
         {'userScore' in post && (
           <p className="inline-flex items-center gap-1 text-sm font-semibold">
-            Rated {post.userScore} <Star className="size-4 fill-gold text-gold" aria-label="stars" />
+            Rated {post.userScore} <Star className="size-4 fill-gold text-star" aria-label="stars" />
           </p>
         )}
         <div className="mt-auto flex items-center justify-between gap-2 pt-1">

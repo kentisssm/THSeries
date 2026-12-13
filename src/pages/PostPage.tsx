@@ -62,7 +62,7 @@ function PostView({ post }: { post: PostDetail }) {
         <header>
           <h1 className="text-4xl leading-none font-bold break-words sm:text-6xl">{post.title}</h1>
           <div className="mt-4 flex flex-wrap items-center gap-2">
-            <span className="rounded bg-teal px-2.5 py-1 text-sm font-semibold text-canvas">{post.type}</span>
+            <span className="rounded bg-teal px-2.5 py-1 text-sm font-semibold text-deep">{post.type}</span>
             <span className="mr-1 font-medium">{post.release_year}</span>
             {post.genres.map((g) => (
               <Link key={g} to={`/?genre=${encodeURIComponent(g)}`} className="chip">

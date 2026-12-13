@@ -5,7 +5,7 @@
 @theme {
   /* The palette is closed: Tailwind's default colours are removed on purpose. */
   --color-*: initial;
-  --color-canvas: #0b1120; /* page background, text on teal */
+  --color-canvas: #0b1120; /* page background */
   --color-panel: #0f172a; /* navigation, modals */
   --color-surface: #1e293b; /* cards, comment boxes, inputs */
   --color-line: #64748b; /* borders */
@@ -13,7 +13,9 @@
   --color-navy: #1e3a8a; /* button hover, avatars, placeholder posters */
   --color-sky: #60a5fa; /* link underlines, focus rings, hover borders, logo */
   --color-teal: #2dd4bf; /* Movie/Series badges, tagged artists */
-  --color-gold: #fbbf24; /* stars */
+  --color-gold: #fbbf24; /* star fills, Locked/Banned badges */
+  --color-star: #fbbf24; /* star outlines */
+  --color-deep: #0b1120; /* text on teal and gold */
   --color-white: #ffffff; /* text on blue */
   --color-ink: #f8fafc; /* main text and icons */
   --color-muted: #cbd5e1; /* secondary text */
@@ -23,6 +25,20 @@
 
   --font-sans: 'Barlow', ui-sans-serif, system-ui, sans-serif;
   --font-display: 'Barlow Condensed', 'Barlow', ui-sans-serif, sans-serif;
+}
+
+/* The values above are the dark theme. The toggle sets data-theme on <html>, and
+   only the tokens that differ are replaced; blue, navy, teal and gold stay. */
+:root[data-theme='light'] {
+  color-scheme: light;
+  --color-canvas: #f8fafc;
+  --color-panel: #ffffff;
+  --color-surface: #ffffff;
+  --color-sky: #2563eb;
+  --color-star: #64748b; /* gold outlines are too faint on white */
+  --color-ink: #0f172a;
+  --color-muted: #64748b;
+  --color-cloud: #0f172a;
 }
 
 @layer base {
@@ -101,5 +117,5 @@
 }
 
 dialog::backdrop {
-  background: color-mix(in srgb, var(--color-canvas) 80%, transparent);
+  background: color-mix(in srgb, var(--color-deep) 70%, transparent);
 }

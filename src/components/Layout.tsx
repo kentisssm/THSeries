@@ -3,6 +3,7 @@ import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { usePostModal } from '../context/PostModalContext'
 import { Avatar } from './Images'
+import { ThemeToggle } from './ThemeToggle'
 
 const topLink = ({ isActive }: { isActive: boolean }) =>
   `flex h-full items-center border-b-2 px-1 pt-0.5 font-semibold transition-colors ${
@@ -26,7 +27,7 @@ export function Layout() {
     <div className="flex min-h-dvh flex-col">
       <a
         href="#main"
-        className="sr-only rounded bg-teal px-4 py-2 font-semibold text-canvas focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50"
+        className="sr-only rounded bg-teal px-4 py-2 font-semibold text-deep focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50"
       >
         Skip to content
       </a>
@@ -49,24 +50,27 @@ export function Layout() {
               </NavLink>
             )}
           </nav>
-          {!loading && (
-            <div className="ml-auto hidden items-center gap-3 md:flex">
-              <button type="button" className="btn-primary" onClick={() => openPostForm()}>
-                <Plus className="size-4" aria-hidden /> New post
-              </button>
-              {user ? (
-                <Link to={`/profile/${user.id}`} aria-label="Your profile" className="flex rounded-full">
-                  <Avatar src={profile?.avatar_url ?? null} name={profile?.username ?? ' '} />
-                </Link>
-              ) : (
-                !isAuthPage && (
-                  <Link to="/login" state={{ from }} className="btn-outline">
-                    Log in
+          <div className="ml-auto flex items-center gap-3">
+            <ThemeToggle />
+            {!loading && (
+              <div className="hidden items-center gap-3 md:flex">
+                <button type="button" className="btn-primary" onClick={() => openPostForm()}>
+                  <Plus className="size-4" aria-hidden /> New post
+                </button>
+                {user ? (
+                  <Link to={`/profile/${user.id}`} aria-label="Your profile" className="flex rounded-full">
+                    <Avatar src={profile?.avatar_url ?? null} name={profile?.username ?? ' '} />
                   </Link>
-                )
-              )}
-            </div>
-          )}
+                ) : (
+                  !isAuthPage && (
+                    <Link to="/login" state={{ from }} className="btn-outline">
+                      Log in
+                    </Link>
+                  )
+                )}
+              </div>
+            )}
+          </div>
         </div>
       </header>
 

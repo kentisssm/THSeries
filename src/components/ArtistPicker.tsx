@@ -52,7 +52,7 @@ export function ArtistPicker({
       {value.length > 0 && (
         <ul className="mb-2 flex flex-wrap gap-2">
           {value.map((a) => (
-            <li key={a.id} className="flex items-center rounded-full bg-teal pl-3 text-sm font-medium text-canvas">
+            <li key={a.id} className="flex items-center rounded-full bg-teal pl-3 text-sm font-medium text-deep">
               {a.name}, {a.role.toLowerCase()}
               <button
                 type="button"

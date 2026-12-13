@@ -6,6 +6,15 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="theme-color" content="#0F172A" />
     <meta name="description" content="Post, rate and discuss movies and series with the THSeries community." />
+    <script>
+      // Runs before the first paint so a saved light theme never flashes dark.
+      try {
+        if (localStorage.getItem('theme') === 'light') {
+          document.documentElement.dataset.theme = 'light'
+          document.querySelector('meta[name="theme-color"]').content = '#FFFFFF'
+        }
+      } catch {}
+    </script>
     <title>THSeries</title>
   </head>
   <body>

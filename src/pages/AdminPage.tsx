@@ -138,7 +138,7 @@ function ReportRow({ report: r, onAction }: { report: Report; onAction: (action:
   return (
     <>
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-        <span className="rounded bg-teal px-2 py-0.5 text-xs font-semibold text-canvas">{TARGET_LABEL[r.target_type]}</span>
+        <span className="rounded bg-teal px-2 py-0.5 text-xs font-semibold text-deep">{TARGET_LABEL[r.target_type]}</span>
         <strong className="font-semibold">{REPORT_REASONS[r.reason] ?? r.reason}</strong>
         <time dateTime={r.created_at} title={fullDate(r.created_at)} className="text-sm text-muted">
           {timeAgo(r.created_at)}
@@ -319,7 +319,7 @@ function AccountRow({
 
 function Badge({ warn = false, children }: { warn?: boolean; children: ReactNode }) {
   return (
-    <span className={`rounded px-2 py-0.5 text-xs font-semibold text-canvas ${warn ? 'bg-gold' : 'bg-teal'}`}>
+    <span className={`rounded px-2 py-0.5 text-xs font-semibold text-deep ${warn ? 'bg-gold' : 'bg-teal'}`}>
       {children}
     </span>
   )
