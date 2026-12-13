@@ -51,52 +51,55 @@ function PostView({ post }: { post: PostDetail }) {
   })
 
   return (
-    <div className="grid gap-x-10 gap-y-8 md:grid-cols-[minmax(0,17rem)_minmax(0,1fr)] lg:grid-cols-[minmax(0,21rem)_minmax(0,1fr)]">
-      <div className="w-full max-w-48 md:max-w-none">
-        <div className="overflow-hidden rounded-lg border border-line/50 md:sticky md:top-24">
+    // Phones: poster beside the title, the rest below. Tablets: poster beside everything.
+    // Wide screens: comments get their own column.
+    <div className="grid grid-cols-[7.5rem_minmax(0,1fr)] gap-x-4 gap-y-6 md:grid-cols-[17rem_minmax(0,1fr)] md:grid-rows-[auto_auto_1fr] md:gap-x-8 md:gap-y-8 xl:grid-cols-[20rem_minmax(0,1fr)_minmax(0,26rem)] xl:grid-rows-[auto_1fr] xl:gap-x-10">
+      <div className="md:row-span-3 xl:row-span-2">
+        <div className="overflow-hidden rounded-lg border border-line/50 md:sticky md:top-22">
           <Poster src={post.poster_url} title={post.title} eager />
         </div>
       </div>
 
-      <div className="max-w-3xl space-y-8">
-        <header>
-          <h1 className="text-4xl leading-none font-bold break-words sm:text-6xl">{post.title}</h1>
-          <div className="mt-4 flex flex-wrap items-center gap-2">
-            <span className="rounded bg-teal px-2.5 py-1 text-sm font-semibold text-deep">{post.type}</span>
-            <span className="mr-1 font-medium">{post.release_year}</span>
-            {post.genres.map((g) => (
-              <Link key={g} to={`/?genre=${encodeURIComponent(g)}`} className="chip">
-                {g}
+      <header className="min-w-0">
+        <h1 className="text-3xl leading-none font-bold break-words sm:text-6xl">{post.title}</h1>
+        <div className="mt-4 flex flex-wrap items-center gap-2">
+          <span className="rounded bg-teal px-2.5 py-1 text-sm font-semibold text-deep">{post.type}</span>
+          <span className="mr-1 font-medium">{post.release_year}</span>
+          {post.genres.map((g) => (
+            <Link key={g} to={`/?genre=${encodeURIComponent(g)}`} className="chip">
+              {g}
+            </Link>
+          ))}
+        </div>
+      </header>
+
+      <div className="min-w-0 space-y-7 max-md:col-span-2 xl:max-w-4xl">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5 text-sm">
+            <Avatar src={post.author.avatar_url} name={post.author.username} />
+            <div>
+              <Link to={`/profile/${post.author.id}`} className="font-semibold hover:underline">
+                {post.author.username}
               </Link>
-            ))}
-          </div>
-          <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-2.5 text-sm">
-              <Avatar src={post.author.avatar_url} name={post.author.username} />
-              <div>
-                <Link to={`/profile/${post.author.id}`} className="font-semibold hover:underline">
-                  {post.author.username}
-                </Link>
-                <time dateTime={post.created_at} title={fullDate(post.created_at)} className="block text-muted">
-                  Posted {timeAgo(post.created_at)}
-                </time>
-              </div>
-            </div>
-            <div className="flex gap-2">
-              {mine && (
-                <button type="button" className="btn-outline" onClick={() => openPostForm(post)}>
-                  <Pencil className="size-4" aria-hidden /> Edit
-                </button>
-              )}
-              {(mine || adminRole) && (
-                <button type="button" className="btn-outline" onClick={() => setConfirming(true)}>
-                  <Trash2 className="size-4" aria-hidden /> Delete
-                </button>
-              )}
-              {!mine && !adminRole && <ReportButton target="post" id={post.id} />}
+              <time dateTime={post.created_at} title={fullDate(post.created_at)} className="block text-muted">
+                Posted {timeAgo(post.created_at)}
+              </time>
             </div>
           </div>
-        </header>
+          <div className="flex gap-2">
+            {mine && (
+              <button type="button" className="btn-outline" onClick={() => openPostForm(post)}>
+                <Pencil className="size-4" aria-hidden /> Edit
+              </button>
+            )}
+            {(mine || adminRole) && (
+              <button type="button" className="btn-outline" onClick={() => setConfirming(true)}>
+                <Trash2 className="size-4" aria-hidden /> Delete
+              </button>
+            )}
+            {!mine && !adminRole && <ReportButton target="post" id={post.id} />}
+          </div>
+        </div>
 
         <RatingPanel post={post} />
 
@@ -122,7 +125,9 @@ function PostView({ post }: { post: PostDetail }) {
             </ul>
           </section>
         )}
+      </div>
 
+      <div className="min-w-0 max-md:col-span-2 xl:col-start-3 xl:row-span-2 xl:row-start-1">
         <Comments postId={post.id} />
       </div>
 

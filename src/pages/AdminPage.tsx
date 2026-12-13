@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { useState, type ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { Link, Navigate, useSearchParams } from 'react-router-dom'
 import { Avatar } from '../components/Images'
 import { ConfirmModal, Modal } from '../components/Modal'
@@ -17,6 +17,7 @@ import {
   moderateAccount,
   resolveReport,
   setAdmin,
+  watchTables,
 } from '../lib/api'
 import { REPORT_REASONS } from '../lib/constants'
 import { errorMessage, fullDate, plural, timeAgo } from '../lib/format'
@@ -108,6 +109,11 @@ const OUTCOME = { dismissed: 'Dismissed', content_removed: 'Content removed', ac
 function Reports() {
   const [view, setView] = useState<'open' | 'closed'>('open')
   const query = usePaged(['admin', 'reports', view], (page) => listReports(view === 'open', page))
+  const queryClient = useQueryClient()
+  useEffect(
+    () => watchTables('reports', ['reports'], () => queryClient.invalidateQueries({ queryKey: ['admin', 'reports'] })),
+    [queryClient],
+  )
   const [pending, setPending] = useState<{ report: Report; action: ReportAction } | null>(null)
 
   return (
@@ -124,9 +130,7 @@ function Reports() {
         />
       </div>
       <PagedList query={query} empty={view === 'open' ? 'No open reports' : 'Nothing resolved yet'}>
-        {(r) => (
-          <ReportRow report={r} onAction={(action) => setPending({ report: r, action })} />
-        )}
+        {(r) => <ReportRow report={r} onAction={(action) => setPending({ report: r, action })} />}
       </PagedList>
       {pending && <ResolveModal {...pending} onClose={() => setPending(null)} />}
     </>
@@ -134,11 +138,16 @@ function Reports() {
 }
 
 function ReportRow({ report: r, onAction }: { report: Report; onAction: (action: ReportAction) => void }) {
-  const link = r.target_type === 'user' ? r.reported_user_id && `/profile/${r.reported_user_id}` : r.post_id && `/post/${r.post_id}`
+  const link =
+    r.target_type === 'user'
+      ? r.reported_user_id && `/profile/${r.reported_user_id}`
+      : r.post_id && `/post/${r.post_id}`
   return (
     <>
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-        <span className="rounded bg-teal px-2 py-0.5 text-xs font-semibold text-deep">{TARGET_LABEL[r.target_type]}</span>
+        <span className="rounded bg-teal px-2 py-0.5 text-xs font-semibold text-deep">
+          {TARGET_LABEL[r.target_type]}
+        </span>
         <strong className="font-semibold">{REPORT_REASONS[r.reason] ?? r.reason}</strong>
         <time dateTime={r.created_at} title={fullDate(r.created_at)} className="text-sm text-muted">
           {timeAgo(r.created_at)}
@@ -448,7 +457,11 @@ function Posts() {
   const query = usePaged(['posts', 'admin', search], (page) =>
     listFeed({ search, type: null, genre: null, sort: 'newest' }, page),
   )
-  const remove = useAdminAction((post: Post) => deletePost(post), 'Post deleted', () => setDeleting(null))
+  const remove = useAdminAction(
+    (post: Post) => deletePost(post),
+    'Post deleted',
+    () => setDeleting(null),
+  )
 
   return (
     <>

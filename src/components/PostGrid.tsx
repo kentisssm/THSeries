@@ -65,7 +65,7 @@ export function PostGrid({
   if (!query.items.length) return empty
   return (
     <>
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4 xl:grid-cols-5">
+      <div className="card-grid">
         {query.items.map((post) => (
           <PostCard key={post.id} post={post} />
         ))}

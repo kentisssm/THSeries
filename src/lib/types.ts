@@ -101,3 +101,55 @@ export interface Account extends Moderation {
 
 export type AccountFilter = 'all' | 'admins' | 'locked' | 'banned'
 export type ModerationAction = 'lock' | 'unlock' | 'ban' | 'unban'
+
+/** Private to the member. Everyone else sees the username. */
+export interface AccountDetails {
+  first_name: string
+  middle_name: string
+  last_name: string
+}
+
+export interface NotificationPreferences {
+  comments: boolean
+  ratings: boolean
+  messages: boolean
+}
+
+export interface Notification {
+  id: string
+  kind: 'comment' | 'rating' | 'message'
+  post_id: string | null
+  conversation_id: string | null
+  /** The comment or message text, or the score for a rating. */
+  excerpt: string
+  read_at: string | null
+  created_at: string
+  actor: Author
+  post: { title: string } | null
+}
+
+/** A chat as the signed-in member sees it. */
+export interface Conversation {
+  id: string
+  other_id: string
+  other_username: string
+  other_avatar_url: string | null
+  last_message: string
+  last_sender_id: string | null
+  last_message_at: string | null
+  /** Messages up to this time were deleted by this member. */
+  cleared_at: string | null
+  unread: boolean
+  archived: boolean
+  /** Empty, or deleted by this member with nothing new since. */
+  hidden: boolean
+}
+
+export interface Message {
+  id: string
+  conversation_id: string
+  sender_id: string
+  body: string
+  image_path: string | null
+  created_at: string
+}

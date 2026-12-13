@@ -1,9 +1,12 @@
-import { Clapperboard, Lock, LogIn, Plus, ShieldCheck, UserRound, UsersRound } from 'lucide-react'
+import { Clapperboard, Lock, LogIn, MessageCircle, Plus, ShieldCheck, UserRound, UsersRound } from 'lucide-react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
+import { useChat } from '../context/ChatContext'
 import { usePostModal } from '../context/PostModalContext'
-import { Avatar } from './Images'
+import { NotificationBell } from './NotificationBell'
+import { ProfileMenu } from './ProfileMenu'
 import { ThemeToggle } from './ThemeToggle'
+import { CountBadge } from './ui'
 
 const topLink = ({ isActive }: { isActive: boolean }) =>
   `flex h-full items-center border-b-2 px-1 pt-0.5 font-semibold transition-colors ${
@@ -16,8 +19,9 @@ const bottomLink = ({ isActive }: { isActive: boolean }) =>
   }`
 
 export function Layout() {
-  const { user, profile, loading, adminRole, moderation } = useAuth()
+  const { user, loading, adminRole, moderation } = useAuth()
   const openPostForm = usePostModal()
+  const chat = useChat()
   const { pathname, search } = useLocation()
   // Where to return after logging in, unless we are already on an auth page.
   const isAuthPage = /^\/(login|signup|forgot-password|reset-password)/.test(pathname)
@@ -33,7 +37,7 @@ export function Layout() {
       </a>
 
       <header className="sticky top-0 z-30 border-b border-line/50 bg-panel">
-        <div className="mx-auto flex h-15 max-w-7xl items-center gap-8 px-4 sm:px-6">
+        <div className="mx-auto flex h-15 max-w-page items-center gap-8 px-page">
           <Link to="/" className="font-display text-3xl font-bold tracking-tight">
             TH<span className="text-sky">Series</span>
           </Link>
@@ -50,45 +54,57 @@ export function Layout() {
               </NavLink>
             )}
           </nav>
-          <div className="ml-auto flex items-center gap-3">
-            <ThemeToggle />
+          <div className="ml-auto flex items-center sm:gap-1">
             {!loading && (
-              <div className="hidden items-center gap-3 md:flex">
-                <button type="button" className="btn-primary" onClick={() => openPostForm()}>
-                  <Plus className="size-4" aria-hidden /> New post
+              <button type="button" className="btn-primary mr-2 max-md:hidden" onClick={() => openPostForm()}>
+                <Plus className="size-4" aria-hidden /> New post
+              </button>
+            )}
+            <ThemeToggle />
+            {user && (
+              <>
+                <button
+                  type="button"
+                  className="btn-icon relative"
+                  aria-label={chat.unread ? `Chats, ${chat.unread} unread` : 'Chats'}
+                  aria-expanded={chat.view !== null}
+                  title="Chats"
+                  onClick={() => (chat.view ? chat.close() : chat.openChat())}
+                >
+                  <MessageCircle className="size-5" aria-hidden />
+                  <CountBadge count={chat.unread} />
                 </button>
-                {user ? (
-                  <Link to={`/profile/${user.id}`} aria-label="Your profile" className="flex rounded-full">
-                    <Avatar src={profile?.avatar_url ?? null} name={profile?.username ?? ' '} />
-                  </Link>
-                ) : (
-                  !isAuthPage && (
-                    <Link to="/login" state={{ from }} className="btn-outline">
-                      Log in
-                    </Link>
-                  )
-                )}
-              </div>
+                <NotificationBell userId={user.id} />
+                <ProfileMenu userId={user.id} />
+              </>
+            )}
+            {!loading && !user && !isAuthPage && (
+              <Link to="/login" state={{ from }} className="btn-outline ml-2 max-md:hidden">
+                Log in
+              </Link>
             )}
           </div>
         </div>
       </header>
 
       {moderation?.locked && (
-        <p role="status" className="border-b border-line/50 bg-navy px-4 py-3 text-center text-sm font-medium text-white">
+        <p
+          role="status"
+          className="border-b border-line/50 bg-navy px-4 py-3 text-center text-sm font-medium text-white"
+        >
           <Lock className="mr-2 inline size-4 align-[-3px]" aria-hidden />
-          Your account is locked. You can look around, but you can't post, rate or comment.
+          Your account is locked. You can look around, but you can't post, rate, comment or chat.
           {moderation.reason && ` Reason: ${moderation.reason}`}
         </p>
       )}
 
-      <main id="main" className="mx-auto w-full max-w-7xl flex-1 px-4 pt-6 pb-28 sm:px-6 md:pt-8 md:pb-16">
+      <main id="main" className="mx-auto w-full max-w-page flex-1 px-page pt-4 pb-28 md:pt-7 md:pb-16">
         <Outlet />
       </main>
 
       <nav
         aria-label="Main"
-        className="fixed inset-x-0 bottom-0 z-30 flex border-t border-line/50 bg-panel pb-[env(safe-area-inset-bottom)] md:hidden"
+        className="fixed inset-x-0 bottom-0 z-30 flex border-t border-line/50 bg-panel pr-[env(safe-area-inset-right)] pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] md:hidden"
       >
         <NavLink to="/" end className={bottomLink}>
           <Clapperboard className="size-5.5" aria-hidden /> Feed

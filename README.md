@@ -7,12 +7,12 @@ React 19, Vite, TypeScript, Tailwind CSS v4, Lucide icons, TanStack Query, Supab
 ## 1. Set up Supabase
 
 1. Create a project at [supabase.com](https://supabase.com).
-2. Open **SQL Editor**, paste all of [`supabase/migrations/20261214000000_init.sql`](supabase/migrations/20261214000000_init.sql) and run it once. It creates the tables, security policies, sign-up trigger, realtime publication and storage buckets. Then do the same with [`20261215000000_admin.sql`](supabase/migrations/20261215000000_admin.sql), which adds admins and reports.
+2. Open **SQL Editor**, paste all of [`supabase/migrations/20261214000000_init.sql`](supabase/migrations/20261214000000_init.sql) and run it once. It creates the tables, security policies, sign-up trigger, realtime publication and storage buckets. Then do the same with [`20261215000000_admin.sql`](supabase/migrations/20261215000000_admin.sql), which adds admins and reports, and [`20261216000000_settings_chat.sql`](supabase/migrations/20261216000000_settings_chat.sql), which adds account settings, notifications and chats. Run new files before deploying the matching version of the site.
 3. In **Authentication > URL Configuration**:
    - **Site URL**: your production URL, e.g. `https://your-firebase-project-id.web.app`
    - **Redirect URLs**: add `http://localhost:5173/**` and `https://your-firebase-project-id.web.app/**`
 
-Email confirmation is on by default. Supabase's built-in email sender is heavily rate limited, so set up your own SMTP provider before launch.
+Email confirmation is on by default. Supabase's built-in email sender is heavily rate limited and only meant for testing, so set up your own SMTP provider before launch. Password resets and adding an email address in Settings depend on it too.
 
 ### Google or GitHub login (optional)
 
@@ -76,7 +76,22 @@ The dashboard has three sections:
 
 **Locked** members can log in and look around but not change anything. **Banned** members are signed out, can't log in, and everything they posted is hidden until they are unbanned. Admins can't be locked, banned or deleted until the super admin removes their admin access.
 
-Images uploaded by a deleted account stay in Storage. Remove them from the Supabase dashboard if needed.
+Admins can't read private chats. Images uploaded by an account an admin deletes stay in Storage. Remove them from the Supabase dashboard if needed.
+
+## Settings, notifications and chats
+
+**Settings** (avatar menu) has four sections:
+
+- **Personal Details**: first, middle and last name. Only the member sees them.
+- **Login and Security**: username, emails and password. A new email becomes the login email once it is confirmed, and the old one is kept until it is deleted. Any kept email can be made the login email again.
+- **Notifications**: switches for comments, ratings and chat messages. These show under the bell and are never emailed.
+- **Manage Account**: delete the account. The database checks the password and allows five wrong tries per 15 minutes.
+
+**Chats** are private, between two members. Start one from a member's profile or the search box in the chat window. Messages and photos arrive live. Archiving and deleting only affect your own copy. The open chat is in the URL (`?chat=`), so the Back button works on phones.
+
+## Live updates
+
+New posts, edits, ratings, comments, artists and profile changes appear on open pages within about a second, without a reload. Chats, notifications and admin reports do too. `src/components/LiveUpdates.tsx` listens through Supabase Realtime and refetches what is on screen.
 
 ## Project structure
 
@@ -91,9 +106,10 @@ src/
     api.ts                    Every database and storage call
     types.ts, constants.ts    Data shapes; genres, roles and limits
     hooks.ts, format.ts       Paging, dates, error messages
-  context/                    Auth session, toasts, create/edit post modal
-  components/                 Post cards, forms, ratings, comments, layout
-  pages/                      Feed, post, artists, artist, profile, login, admin
+  context/                    Auth session, toasts, chat state, create/edit post modal
+  components/                 Post cards, forms, ratings, comments, menus, layout
+  components/chat/            Chat window: list and conversation
+  pages/                      Feed, post, artists, artist, profile, settings, login, admin
 ```
 
 ## Theme
@@ -115,6 +131,7 @@ Tailwind v4 is configured in CSS, so the theme is the `@theme` block in [`src/in
 | `ink` | `#F8FAFC` | Main text and icons |
 | `muted` | `#CBD5E1` | Secondary text |
 | `cloud` | `#F1F5F9` | Toasts |
+| `danger` | `#FB7185` | Log out, delete account |
 
 These are the dark theme, which is the default. The sun/moon button in the header switches to the light theme and remembers the choice in the browser. Light values are in the `:root[data-theme='light']` block of the same file.
 
@@ -130,5 +147,6 @@ The browser is never trusted. Postgres enforces these:
 - Only a post's author can change which artists it links to.
 - Anyone signed in can add an artist, and whoever added it can edit it. Only admins can delete artists, because that strips them from other people's posts.
 - Uploads must be images up to 5 MB, stored in the uploader's own folder.
+- Only the two people in a chat can read its messages or open its photos.
 
 Averages and vote counts come from the `posts_with_stats` view, so they are always current.

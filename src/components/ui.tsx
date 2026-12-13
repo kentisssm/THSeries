@@ -79,3 +79,16 @@ export function Segmented<T extends string>({
     </div>
   )
 }
+
+/** Unread count on the corner of an icon button. The button's label should say it too. */
+export function CountBadge({ count }: { count: number }) {
+  if (!count) return null
+  return (
+    <span
+      aria-hidden
+      className="absolute top-0.5 right-0.5 flex h-4.5 min-w-4.5 items-center justify-center rounded-full bg-accent px-1 text-[0.6875rem] leading-none font-semibold text-white ring-2 ring-panel"
+    >
+      {count > 9 ? '9+' : count}
+    </span>
+  )
+}

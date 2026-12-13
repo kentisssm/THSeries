@@ -4,12 +4,11 @@ import { FormError, Spinner } from '../components/ui'
 import { useAuth } from '../context/AuthContext'
 import { useToast } from '../context/ToastContext'
 import { isUsernameTaken } from '../lib/api'
-import { USERNAME_HINT, USERNAME_PATTERN } from '../lib/constants'
+import { MIN_PASSWORD, USERNAME_HINT, USERNAME_PATTERN } from '../lib/constants'
 import { errorMessage } from '../lib/format'
 import { useTitle } from '../lib/hooks'
 import { oauthProviders, supabase, type OAuthProvider } from '../lib/supabase'
 
-const MIN_PASSWORD = 8
 const PROVIDER_NAMES: Record<OAuthProvider, string> = { google: 'Google', github: 'GitHub' }
 
 function Shell({ title, children }: { title: string; children: ReactNode }) {

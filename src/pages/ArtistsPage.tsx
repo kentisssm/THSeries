@@ -62,7 +62,7 @@ export function ArtistsPage() {
         </EmptyState>
       ) : (
         <>
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4 xl:grid-cols-5">
+          <div className="card-grid">
             {query.items.map((a) => (
               <ArtistCard key={a.id} artist={a} />
             ))}

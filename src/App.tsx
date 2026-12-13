@@ -3,7 +3,7 @@ import { Route, Routes, useLocation } from 'react-router-dom'
 import { Layout } from './components/Layout'
 import { Spinner } from './components/ui'
 import { useToast } from './context/ToastContext'
-import { authRedirectError } from './lib/supabase'
+import { authRedirectError, authRedirectMessage } from './lib/supabase'
 import { ArtistPage } from './pages/ArtistPage'
 import { ArtistsPage } from './pages/ArtistsPage'
 import { ForgotPasswordPage, LoginPage, ResetPasswordPage } from './pages/AuthPages'
@@ -12,8 +12,9 @@ import { NotFoundPage } from './pages/NotFoundPage'
 import { PostPage } from './pages/PostPage'
 import { ProfilePage } from './pages/ProfilePage'
 
-// Loaded on demand: most visitors never open it.
+// Loaded on demand: most visits never open them.
 const AdminPage = lazy(() => import('./pages/AdminPage'))
+const SettingsPage = lazy(() => import('./pages/SettingsPage'))
 
 export function App() {
   const { pathname } = useLocation()
@@ -25,6 +26,7 @@ export function App() {
   }, [pathname])
   useEffect(() => {
     if (authRedirectError) toast(authRedirectError, 'error')
+    else if (authRedirectMessage) toast(authRedirectMessage)
   }, [toast])
 
   return (
@@ -40,6 +42,14 @@ export function App() {
           element={
             <Suspense fallback={<Spinner />}>
               <AdminPage />
+            </Suspense>
+          }
+        />
+        <Route
+          path="settings/:section?"
+          element={
+            <Suspense fallback={<Spinner />}>
+              <SettingsPage />
             </Suspense>
           }
         />

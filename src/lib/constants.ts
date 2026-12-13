@@ -28,7 +28,9 @@ export const MAX_YEAR = 2100
 export const USERNAME_PATTERN = '[A-Za-z0-9_]{3,24}'
 export const USERNAME_HINT = '3–24 letters, numbers or underscores'
 
-export const PAGE_SIZE = 20
+export const MIN_PASSWORD = 8
+
+export const PAGE_SIZE = 24
 
 /** Keys match the CHECK constraint on public.reports.reason. */
 export const REPORT_REASONS: Record<string, string> = {

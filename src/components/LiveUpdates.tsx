@@ -1,0 +1,40 @@
+import { useQueryClient } from '@tanstack/react-query'
+import { useEffect } from 'react'
+import { watchTables } from '../lib/api'
+
+/** What to load again when a table changes. Keys match by prefix, and only what is on screen refetches. */
+const AFFECTED: Record<string, string[]> = {
+  posts: ['posts'],
+  ratings: ['posts', 'my-rating'],
+  comments: ['posts'],
+  artists: ['artists', 'posts'],
+  profiles: ['profile', 'posts', 'comments', 'chats', 'admin'],
+}
+
+/** Keeps every open page in step with what other people do. */
+export function LiveUpdates() {
+  const queryClient = useQueryClient()
+  useEffect(() => {
+    const waiting = new Set<string>()
+    let everything = false
+    let timer: number | undefined
+
+    const stop = watchTables('site', Object.keys(AFFECTED), (table) => {
+      if (table) AFFECTED[table].forEach((key) => waiting.add(key))
+      else everything = true
+      // A burst of changes becomes one refresh.
+      timer ??= window.setTimeout(() => {
+        timer = undefined
+        if (everything) queryClient.invalidateQueries()
+        else waiting.forEach((key) => queryClient.invalidateQueries({ queryKey: [key] }))
+        everything = false
+        waiting.clear()
+      }, 500)
+    })
+    return () => {
+      clearTimeout(timer)
+      stop()
+    }
+  }, [queryClient])
+  return null
+}

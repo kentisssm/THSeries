@@ -32,69 +32,74 @@ export function FeedPage() {
 
   return (
     <>
-      <h1 className="text-4xl sm:text-5xl">What the community is watching</h1>
+      <h1 className="text-3xl sm:text-5xl">What the community is watching</h1>
 
-      <div className="mt-6 flex flex-col gap-3 lg:flex-row lg:items-center">
-        <SearchBox label="Search titles" value={filters.search} onChange={(v) => set('q', v)} />
-        <div className="flex flex-col gap-3 sm:flex-row">
-          <Segmented
-            label="Type"
-            options={[
-              { value: 'all', label: 'All' },
-              { value: 'Movie', label: 'Movies' },
-              { value: 'Series', label: 'Series' },
-            ]}
-            value={filters.type ?? 'all'}
-            onChange={(v) => set('type', v === 'all' ? null : v)}
-          />
-          <Segmented
-            label="Sort by"
-            options={[
-              { value: 'newest', label: 'Newest' },
-              { value: 'top', label: 'Highest rated' },
-            ]}
-            value={filters.sort}
-            onChange={(v) => set('sort', v === 'newest' ? null : v)}
+      {/* Wide screens: filters beside the posts. Otherwise above them. */}
+      <div className="mt-4 grid items-start gap-x-8 gap-y-5 sm:mt-6 lg:grid-cols-[16rem_minmax(0,1fr)]">
+        <div className="min-w-0 space-y-3 lg:sticky lg:top-22 lg:space-y-4">
+          <SearchBox label="Search titles" value={filters.search} onChange={(v) => set('q', v)} />
+          <div className="flex flex-col gap-3 min-[30rem]:flex-row min-[30rem]:*:flex-1 lg:flex-col">
+            <Segmented
+              label="Type"
+              options={[
+                { value: 'all', label: 'All' },
+                { value: 'Movie', label: 'Movies' },
+                { value: 'Series', label: 'Series' },
+              ]}
+              value={filters.type ?? 'all'}
+              onChange={(v) => set('type', v === 'all' ? null : v)}
+            />
+            <Segmented
+              label="Sort by"
+              options={[
+                { value: 'newest', label: 'Newest' },
+                { value: 'top', label: 'Highest rated' },
+              ]}
+              value={filters.sort}
+              onChange={(v) => set('sort', v === 'newest' ? null : v)}
+            />
+          </div>
+
+          <div
+            role="group"
+            aria-label="Genre"
+            className="-mx-4 flex gap-2 overflow-x-auto px-4 py-1 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:px-0"
+          >
+            <Chip on={!filters.genre} onClick={() => set('genre', null)}>
+              All&nbsp;genres
+            </Chip>
+            {GENRES.map((g) => (
+              <Chip key={g} on={filters.genre === g} onClick={() => set('genre', filters.genre === g ? null : g)}>
+                {g}
+              </Chip>
+            ))}
+          </div>
+        </div>
+
+        <div className="min-w-0">
+          <PostGrid
+            queryKey={['feed', filters]}
+            fetchPage={(page) => listFeed(filters, page)}
+            empty={
+              filtered ? (
+                <EmptyState title="Nothing matches">
+                  <p>Try another search, or clear the filters.</p>
+                  <button type="button" className="btn-outline" onClick={() => setParams({}, { replace: true })}>
+                    Clear filters
+                  </button>
+                </EmptyState>
+              ) : (
+                <EmptyState title="No posts yet">
+                  <p>Be the first to post a movie or series.</p>
+                  <button type="button" className="btn-primary" onClick={() => openPostForm()}>
+                    New post
+                  </button>
+                </EmptyState>
+              )
+            }
           />
         </div>
       </div>
-
-      <div
-        role="group"
-        aria-label="Genre"
-        className="-mx-4 mt-4 mb-6 flex gap-2 overflow-x-auto px-4 py-1 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:px-0"
-      >
-        <Chip on={!filters.genre} onClick={() => set('genre', null)}>
-          All&nbsp;genres
-        </Chip>
-        {GENRES.map((g) => (
-          <Chip key={g} on={filters.genre === g} onClick={() => set('genre', filters.genre === g ? null : g)}>
-            {g}
-          </Chip>
-        ))}
-      </div>
-
-      <PostGrid
-        queryKey={['feed', filters]}
-        fetchPage={(page) => listFeed(filters, page)}
-        empty={
-          filtered ? (
-            <EmptyState title="Nothing matches">
-              <p>Try another search, or clear the filters.</p>
-              <button type="button" className="btn-outline" onClick={() => setParams({}, { replace: true })}>
-                Clear filters
-              </button>
-            </EmptyState>
-          ) : (
-            <EmptyState title="No posts yet">
-              <p>Be the first to post a movie or series.</p>
-              <button type="button" className="btn-primary" onClick={() => openPostForm()}>
-                New post
-              </button>
-            </EmptyState>
-          )
-        }
-      />
     </>
   )
 }

@@ -2,13 +2,19 @@ import { PAGE_SIZE } from './constants'
 import { supabase } from './supabase'
 import type {
   Account,
+  AccountDetails,
   AccountFilter,
   AdminRole,
   Artist,
   ArtistRole,
+  Author,
   Comment,
+  Conversation,
+  Message,
   Moderation,
   ModerationAction,
+  Notification,
+  NotificationPreferences,
   Post,
   PostDetail,
   PostType,
@@ -209,7 +215,10 @@ export async function listArtists(search: string, role: ArtistRole | null, page:
   let query = supabase.from('artists').select('*')
   if (search) query = query.ilike('name', contains(search))
   if (role) query = query.eq('role', role)
-  const { data, error } = await query.order('name').order('id').range(...pageRange(page))
+  const { data, error } = await query
+    .order('name')
+    .order('id')
+    .range(...pageRange(page))
   if (error) throw error
   return data as Artist[]
 }
@@ -248,7 +257,7 @@ export async function getProfile(id: string) {
   return data as Profile | null
 }
 
-export async function updateProfile(id: string, input: Pick<Profile, 'username' | 'avatar_url' | 'bio'>) {
+export async function updateProfile(id: string, input: Partial<Pick<Profile, 'username' | 'avatar_url' | 'bio'>>) {
   const { error } = await supabase.from('profiles').update(input).eq('id', id)
   if (error) throw error
 }
@@ -260,6 +269,19 @@ export async function isUsernameTaken(username: string) {
     .ilike('username', username.replace(/_/g, '\\_'))
   if (error) throw error
   return (count ?? 0) > 0
+}
+
+/** Other members whose username contains the term. */
+export async function searchMembers(term: string, myId: string) {
+  const { data, error } = await supabase
+    .from('profiles')
+    .select('id, username, avatar_url')
+    .ilike('username', contains(term))
+    .neq('id', myId)
+    .order('username')
+    .limit(20)
+  if (error) throw error
+  return data as Author[]
 }
 
 // ---- Images ---------------------------------------------------------------
@@ -289,7 +311,10 @@ async function removeImage(url: string | null) {
   const base = supabase.storage.from('posters').getPublicUrl('').data.publicUrl.split(marker)[0]
   if (!url?.startsWith(base + marker)) return
   const [bucket, ...path] = url.slice((base + marker).length).split('/')
-  await supabase.storage.from(bucket).remove([path.join('/')]).catch(() => undefined)
+  await supabase.storage
+    .from(bucket)
+    .remove([path.join('/')])
+    .catch(() => undefined)
 }
 
 /** What an image field holds: a link, or a local file that still needs uploading. */
@@ -372,8 +397,7 @@ export const listAccounts = (search: string, filter: AccountFilter, page: number
 export const moderateAccount = (userId: string, action: ModerationAction, reason = '') =>
   rpc<void>('admin_moderate_account', { p_user_id: userId, p_action: action, p_reason: reason })
 
-export const setAdmin = (userId: string, on: boolean) =>
-  rpc<void>('admin_set_admin', { p_user_id: userId, p_on: on })
+export const setAdmin = (userId: string, on: boolean) => rpc<void>('admin_set_admin', { p_user_id: userId, p_on: on })
 
 export const deleteAccount = (userId: string) => rpc<void>('admin_delete_account', { p_user_id: userId })
 
@@ -381,4 +405,196 @@ export async function deleteArtist(artist: Pick<Artist, 'id' | 'photo_url'>) {
   const { error } = await supabase.from('artists').delete().eq('id', artist.id)
   if (error) throw error
   await removeImage(artist.photo_url)
+}
+
+// ---- Account settings -----------------------------------------------------
+
+export async function getAccountDetails(userId: string): Promise<AccountDetails> {
+  const { data, error } = await supabase
+    .from('account_details')
+    .select('first_name, middle_name, last_name')
+    .eq('user_id', userId)
+    .maybeSingle()
+  if (error) throw error
+  return data ?? { first_name: '', middle_name: '', last_name: '' }
+}
+
+export async function saveAccountDetails(userId: string, details: AccountDetails) {
+  const { error } = await supabase.from('account_details').upsert({ user_id: userId, ...details })
+  if (error) throw error
+}
+
+/** Confirmed addresses other than the login email. */
+export async function listExtraEmails(userId: string) {
+  const { data, error } = await supabase.from('account_emails').select('email').eq('user_id', userId).order('added_at')
+  if (error) throw error
+  return (data as { email: string }[]).map((row) => row.email)
+}
+
+export async function deleteExtraEmail(userId: string, email: string) {
+  const { error } = await supabase.from('account_emails').delete().eq('user_id', userId).eq('email', email)
+  if (error) throw error
+}
+
+const WRONG_PASSWORD = 'That password is incorrect.'
+
+export async function setLoginEmail(email: string, password: string) {
+  if (!(await rpc<boolean>('set_login_email', { p_email: email, p_password: password })))
+    throw new Error(WRONG_PASSWORD)
+  // The saved session still names the old address.
+  await supabase.auth.refreshSession()
+}
+
+export async function changePassword(email: string, current: string, next: string) {
+  const { error: wrong } = await supabase.auth.signInWithPassword({ email, password: current })
+  if (wrong) throw wrong.code === 'invalid_credentials' ? new Error(WRONG_PASSWORD) : wrong
+  const { error } = await supabase.auth.updateUser({ password: next })
+  if (error) throw error
+  await supabase.auth.signOut({ scope: 'others' })
+}
+
+/** The database checks the password, so this can't be skipped from the browser. Sign out afterwards. */
+export async function deleteMyAccount(userId: string, password: string) {
+  const files = await listMyFiles(userId)
+  if (!(await rpc<boolean>('delete_my_account', { p_password: password }))) throw new Error(WRONG_PASSWORD)
+  // Best effort, while this browser's token still works. The account is already gone.
+  await Promise.allSettled(
+    Object.entries(files).map(([bucket, paths]) => paths.length && supabase.storage.from(bucket).remove(paths)),
+  )
+}
+
+async function listMyFiles(userId: string) {
+  const files: Record<string, string[]> = {}
+  // Artist photos stay: they belong to the shared directory.
+  for (const bucket of ['posters', 'avatars']) {
+    const { data } = await supabase.storage.from(bucket).list(userId, { limit: 1000 })
+    files[bucket] = (data ?? []).map((file) => `${userId}/${file.name}`)
+  }
+  const { data } = await supabase
+    .from('messages')
+    .select('image_path')
+    .eq('sender_id', userId)
+    .not('image_path', 'is', null)
+  files[CHAT_BUCKET] = ((data ?? []) as { image_path: string }[]).map((m) => m.image_path)
+  return files
+}
+
+// ---- Notifications --------------------------------------------------------
+
+export async function getNotificationPreferences(userId: string): Promise<NotificationPreferences> {
+  const { data, error } = await supabase
+    .from('notification_preferences')
+    .select('comments, ratings, messages')
+    .eq('user_id', userId)
+    .maybeSingle()
+  if (error) throw error
+  return data ?? { comments: true, ratings: true, messages: true }
+}
+
+export async function saveNotificationPreferences(userId: string, prefs: NotificationPreferences) {
+  const { error } = await supabase.from('notification_preferences').upsert({ user_id: userId, ...prefs })
+  if (error) throw error
+}
+
+export async function listNotifications() {
+  const { data, error } = await supabase
+    .from('notifications')
+    .select(
+      'id, kind, post_id, conversation_id, excerpt, read_at, created_at, ' +
+        'actor:profiles!notifications_actor_id_fkey(id, username, avatar_url), post:posts(title)',
+    )
+    .order('created_at', { ascending: false })
+    .limit(50)
+  if (error) throw error
+  return data as unknown as Notification[]
+}
+
+/** One notification, or all of them. */
+export async function markNotificationsRead(userId: string, id?: string) {
+  let query = supabase
+    .from('notifications')
+    .update({ read_at: new Date().toISOString() })
+    .eq('user_id', userId)
+    .is('read_at', null)
+  if (id) query = query.eq('id', id)
+  const { error } = await query
+  if (error) throw error
+}
+
+// ---- Chats ----------------------------------------------------------------
+
+const CHAT_BUCKET = 'chat-images'
+
+export const listConversations = () => rpc<Conversation[]>('my_conversations')
+
+export const startConversation = (userId: string) => rpc<string>('start_conversation', { p_user_id: userId })
+
+export const updateConversation = (id: string, action: 'read' | 'archive' | 'unarchive' | 'delete') =>
+  rpc<void>('update_conversation', { p_id: id, p_action: action })
+
+/** The newest messages, returned oldest first. */
+export async function listMessages(conversationId: string, clearedAt: string | null, limit: number) {
+  let query = supabase.from('messages').select('*').eq('conversation_id', conversationId)
+  if (clearedAt) query = query.gt('created_at', clearedAt)
+  const { data, error } = await query.order('created_at', { ascending: false }).order('id').limit(limit)
+  if (error) throw error
+  return (data as Message[]).reverse()
+}
+
+export async function sendMessage(
+  message: Pick<Message, 'id' | 'conversation_id' | 'sender_id' | 'body'>,
+  photo: File | null,
+) {
+  let image_path: string | null = null
+  if (photo) {
+    image_path = `${message.sender_id}/${message.conversation_id}/${crypto.randomUUID()}.${IMAGE_TYPES[photo.type]}`
+    const { error } = await supabase.storage.from(CHAT_BUCKET).upload(image_path, photo, { contentType: photo.type })
+    if (error) throw error
+  }
+  const { error } = await supabase.from('messages').insert({ ...message, image_path })
+  // 23505: a retry of a message that did arrive the first time.
+  if (error && error.code !== '23505') throw error
+}
+
+/** Chat photos are private, so each one is opened with a link that expires. */
+export async function getChatPhotoUrl(path: string) {
+  const { data, error } = await supabase.storage.from(CHAT_BUCKET).createSignedUrl(path, 3600)
+  if (error) throw error
+  return data.signedUrl
+}
+
+/** Live messages and notifications. Row level security limits both to the signed-in member. */
+export function watchInbox(userId: string, onMessage: (message: Message) => void, onNotification: () => void) {
+  const channel = supabase
+    .channel(`inbox:${userId}`)
+    .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages' }, (e) =>
+      onMessage(e.new as Message),
+    )
+    .on(
+      'postgres_changes',
+      { event: '*', schema: 'public', table: 'notifications', filter: `user_id=eq.${userId}` },
+      onNotification,
+    )
+    .subscribe()
+  return () => void supabase.removeChannel(channel)
+}
+
+// ---- Live updates ---------------------------------------------------------
+
+/**
+ * Calls back with the table name whenever anyone changes it, and with null after a dropped
+ * connection returns, because changes made in between were missed.
+ */
+export function watchTables(name: string, tables: string[], onChange: (table: string | null) => void) {
+  let connected = false
+  const channel = supabase.channel(name)
+  for (const table of tables) {
+    channel.on('postgres_changes', { event: '*', schema: 'public', table }, () => onChange(table))
+  }
+  channel.subscribe((status) => {
+    if (status !== 'SUBSCRIBED') return
+    if (connected) onChange(null)
+    connected = true
+  })
+  return () => void supabase.removeChannel(channel)
 }
