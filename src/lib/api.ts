@@ -8,6 +8,8 @@ import type {
   Artist,
   ArtistRole,
   Author,
+  CastMember,
+  CastPart,
   Comment,
   Conversation,
   Message,
@@ -36,6 +38,11 @@ const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i
 /** Treat % _ and \ as ordinary characters in a search box. */
 const contains = (term: string) => `%${term.replace(/[\\%_]/g, '\\$&')}%`
 const pageRange = (page: number) => [page * PAGE_SIZE, (page + 1) * PAGE_SIZE - 1] as const
+
+/** post_artists rows as they come from the database. part is missing until 20261221000000_cast_parts.sql has been run. */
+type CastLink = { artist: Artist; part?: CastPart | null }
+const toCast = (links: CastLink[]): CastMember[] =>
+  links.map((l) => ({ ...l.artist, part: l.part ?? l.artist.role })).sort((a, b) => a.name.localeCompare(b.name))
 
 // ---- Posts ----------------------------------------------------------------
 
@@ -148,14 +155,13 @@ export async function getPost(id: string): Promise<PostDetail | null> {
   if (!UUID.test(id)) return null
   const { data, error } = await supabase
     .from('posts_with_stats')
-    .select(`*, ${AUTHOR}, post_artists(artist:artists(*))`)
+    .select(`*, ${AUTHOR}, post_artists(*, artist:artists(*))`)
     .eq('id', id)
     .maybeSingle()
   if (error) throw error
   if (!data) return null
-  const { post_artists, ...post } = data as unknown as Post & { post_artists: { artist: Artist }[] }
-  const artists = post_artists.map((l) => l.artist).sort((a, b) => a.name.localeCompare(b.name))
-  return { ...post, artists }
+  const { post_artists, ...post } = data as unknown as Post & { post_artists: CastLink[] }
+  return { ...post, artists: toCast(post_artists) }
 }
 
 export interface PostInput {
@@ -171,6 +177,8 @@ export interface PostInput {
   content: string
   poster_url: string | null
   artistIds: string[]
+  /** In the order of artistIds. Null when nobody's part was changed from the usual one. */
+  artistParts: CastPart[] | null
 }
 
 export async function savePost(input: PostInput) {
@@ -183,6 +191,7 @@ export async function savePost(input: PostInput) {
     p_content: input.content,
     p_poster_url: input.poster_url,
     p_artist_ids: input.artistIds,
+    ...(input.artistParts && { p_artist_parts: input.artistParts }),
     // Left out when blank, which the database stores as "unknown".
     ...(input.episodes !== null && { p_episodes: input.episodes }),
     ...(input.release_month !== null && { p_release_month: input.release_month }),
@@ -209,6 +218,7 @@ export async function submitEdit(postId: string, input: PostInput, note: string)
     p_content: input.content,
     p_poster_url: input.poster_url,
     p_artist_ids: input.artistIds,
+    ...(input.artistParts && { p_artist_parts: input.artistParts }),
     p_note: note,
     p_episodes: input.episodes,
     ...(input.release_month !== null && { p_release_month: input.release_month }),
@@ -222,7 +232,7 @@ export async function listEdits(userId: string, tab: 'review' | 'sent', page: nu
     .from('post_edits')
     .select(
       'id, changes, note, status, created_at, author:profiles!post_edits_user_id_fkey(id, username, avatar_url), ' +
-        'post:posts!post_edits_post_id_fkey!inner(*, post_artists(artist:artists(*)))',
+        'post:posts!post_edits_post_id_fkey!inner(*, post_artists(*, artist:artists(*)))',
     )
   // Row level security only returns edits this member sent or received.
   const query = tab === 'sent' ? base.eq('user_id', userId) : base.neq('user_id', userId).eq('status', 'pending')
@@ -232,7 +242,7 @@ export async function listEdits(userId: string, tab: 'review' | 'sent', page: nu
     .range(...pageRange(page))
   if (error) throw error
   const rows = data as unknown as (Omit<PostEdit, 'artists' | 'post'> & {
-    post: Omit<PostEdit['post'], 'artists'> & { post_artists: { artist: Artist }[] }
+    post: Omit<PostEdit['post'], 'artists'> & { post_artists: CastLink[] }
   })[]
 
   const ids = [...new Set(rows.flatMap((r) => r.changes.artist_ids ?? []))]
@@ -242,11 +252,14 @@ export async function listEdits(userId: string, tab: 'review' | 'sent', page: nu
     if (found.error) throw found.error
     suggested = found.data as Artist[]
   }
-  const byName = (a: Artist, b: Artist) => a.name.localeCompare(b.name)
   return rows.map((r) => ({
     ...r,
-    post: { ...r.post, artists: r.post.post_artists.map((l) => l.artist).sort(byName) },
-    artists: suggested.filter((a) => r.changes.artist_ids?.includes(a.id)).sort(byName),
+    post: { ...r.post, artists: toCast(r.post.post_artists) },
+    artists: toCast(
+      suggested
+        .filter((artist) => r.changes.artist_ids?.includes(artist.id))
+        .map((artist) => ({ artist, part: r.changes.artist_parts?.[r.changes.artist_ids!.indexOf(artist.id)] })),
+    ),
   }))
 }
 
@@ -434,7 +447,10 @@ export async function getArtist(id: string) {
   return data as Artist | null
 }
 
-export type ArtistInput = Pick<Artist, 'name' | 'role' | 'photo_url' | 'bio'>
+export type ArtistInput = Pick<
+  Artist,
+  'name' | 'role' | 'photo_url' | 'bio' | 'native_name' | 'birthday' | 'gender' | 'nationality'
+>
 
 export async function createArtist(input: ArtistInput, userId: string) {
   const { data, error } = await supabase

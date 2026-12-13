@@ -12,7 +12,7 @@ import { listEdits, reviewEdit, withdrawEdit } from '../lib/api'
 import { MONTHS } from '../lib/constants'
 import { errorMessage, timeAgo } from '../lib/format'
 import { usePaged, useTitle } from '../lib/hooks'
-import type { Artist, PostEdit } from '../lib/types'
+import type { CastMember, PostEdit } from '../lib/types'
 
 type Action = 'approve' | 'reject' | 'withdraw'
 
@@ -131,7 +131,7 @@ function EditCard({ edit, sent, onAction }: { edit: PostEdit; sent: boolean; onA
   const { post, changes: c } = edit
   // Once answered, the post may have moved on, so a "Now" column would mislead.
   const compare = edit.status === 'pending'
-  const names = (artists: Artist[]) => artists.map((a) => `${a.name} (${a.role.toLowerCase()})`).join(', ') || 'None'
+  const names = (artists: CastMember[]) => artists.map((a) => `${a.name} (${a.part})`).join(', ') || 'None'
   const text = (label: string, now: string, next: string) => (
     <Change
       label={label}

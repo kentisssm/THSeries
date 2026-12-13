@@ -10,7 +10,7 @@ import { EmptyState, ErrorState, Spinner } from '../components/ui'
 import { useAuth } from '../context/AuthContext'
 import { useToast } from '../context/ToastContext'
 import { deleteArtist, getArtist, listPostsByArtist } from '../lib/api'
-import { errorMessage } from '../lib/format'
+import { ageOf, birthdayText, errorMessage, zodiacOf } from '../lib/format'
 import { useTitle } from '../lib/hooks'
 import { NotFoundPage } from './NotFoundPage'
 
@@ -44,16 +44,35 @@ export function ArtistPage() {
   if (artist === undefined) return <ErrorState error={query.error} onRetry={() => query.refetch()} />
   if (artist === null) return <NotFoundPage what="artist" />
 
+  const details = [
+    ['Native Name', artist.native_name],
+    ['Birthday', artist.birthday && birthdayText(artist.birthday)],
+    ['Age', artist.birthday && ageOf(artist.birthday)],
+    ['Gender', artist.gender],
+    ['Nationality', artist.nationality],
+    ['Zodiac Sign', artist.birthday && zodiacOf(artist.birthday)],
+  ].filter(([, value]) => value || value === 0)
+
   return (
     <>
-      <header className="flex flex-col gap-6 sm:flex-row sm:items-center">
-        <div className="w-40 shrink-0 overflow-hidden rounded-lg border border-line/50 sm:w-52">
+      <header className="flex flex-col gap-6 sm:flex-row sm:gap-8">
+        <div className="w-44 shrink-0 self-start overflow-hidden rounded-lg border border-line/50 sm:w-64">
           <ArtistPhoto src={artist.photo_url} name={artist.name} />
         </div>
         <div className="min-w-0">
           <h1 className="text-4xl leading-none font-bold break-words sm:text-6xl">{artist.name}</h1>
           <p className="mt-2 font-medium text-muted">{artist.role}</p>
-          {artist.bio && <p className="mt-3 max-w-2xl text-justify leading-relaxed whitespace-pre-wrap">{artist.bio}</p>}
+          {details.length > 0 && (
+            <dl className="mt-5 grid max-w-2xl grid-cols-2 gap-x-6 gap-y-4 sm:grid-cols-3">
+              {details.map(([label, value]) => (
+                <div key={label} className="min-w-0">
+                  <dt className="text-sm text-muted">{label}</dt>
+                  <dd className="font-medium break-words">{value}</dd>
+                </div>
+              ))}
+            </dl>
+          )}
+          {artist.bio && <p className="mt-5 max-w-2xl text-justify leading-relaxed whitespace-pre-wrap">{artist.bio}</p>}
           {user && (adminRole || user.id === artist.created_by) && (
             <div className="mt-4 flex gap-2">
               <button type="button" className="btn-outline" onClick={() => setEditing(true)}>

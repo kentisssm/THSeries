@@ -56,6 +56,37 @@ export function releaseDate(post: Pick<Post, 'release_year' | 'release_month'>, 
   return month ? `${short ? month.slice(0, 3) : month} ${post.release_year}` : String(post.release_year)
 }
 
+// Birthdays are plain dates (YYYY-MM-DD), so they are read without a time zone that could shift the day.
+export function birthdayText(date: string) {
+  return new Date(date).toLocaleDateString(undefined, { dateStyle: 'long', timeZone: 'UTC' })
+}
+
+export function ageOf(date: string, today = new Date()) {
+  const [year, month, day] = date.split('-').map(Number)
+  const hadBirthday = today.getMonth() + 1 > month || (today.getMonth() + 1 === month && today.getDate() >= day)
+  return today.getFullYear() - year - (hadBirthday ? 0 : 1)
+}
+
+/** The last day of each sign, as month * 100 + day. */
+const ZODIAC: [number, string][] = [
+  [119, 'Capricorn'],
+  [218, 'Aquarius'],
+  [320, 'Pisces'],
+  [419, 'Aries'],
+  [520, 'Taurus'],
+  [620, 'Gemini'],
+  [722, 'Cancer'],
+  [822, 'Leo'],
+  [922, 'Virgo'],
+  [1022, 'Libra'],
+  [1121, 'Scorpio'],
+  [1221, 'Sagittarius'],
+]
+export function zodiacOf(date: string) {
+  const [, month, day] = date.split('-').map(Number)
+  return ZODIAC.find(([last]) => month * 100 + day <= last)?.[1] ?? 'Capricorn'
+}
+
 export function plural(n: number, word: string) {
   return `${n.toLocaleString()} ${word}${n === 1 ? '' : 's'}`
 }

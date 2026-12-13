@@ -2,9 +2,9 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState, type FormEvent } from 'react'
 import { useToast } from '../context/ToastContext'
 import { createArtist, saveWithImage, updateArtist, type ImageValue } from '../lib/api'
-import { ARTIST_ROLES } from '../lib/constants'
-import { errorMessage } from '../lib/format'
-import type { Artist, ArtistRole } from '../lib/types'
+import { ARTIST_ROLES, GENDERS } from '../lib/constants'
+import { ageOf, errorMessage, zodiacOf } from '../lib/format'
+import type { Artist, ArtistRole, Gender } from '../lib/types'
 import { ImageField } from './ImageField'
 import { Modal } from './Modal'
 import { FormError } from './ui'
@@ -25,12 +25,31 @@ export function ArtistForm({
   const [name, setName] = useState(artist?.name ?? '')
   const [role, setRole] = useState<ArtistRole>(artist?.role ?? 'Actor')
   const [bio, setBio] = useState(artist?.bio ?? '')
+  const [nativeName, setNativeName] = useState(artist?.native_name ?? '')
+  const [birthday, setBirthday] = useState(artist?.birthday ?? '')
+  const [gender, setGender] = useState<Gender | ''>(artist?.gender ?? '')
+  const [nationality, setNationality] = useState(artist?.nationality ?? '')
   const [photo, setPhoto] = useState<ImageValue>({ url: artist?.photo_url ?? '', file: null })
 
   const save = useMutation({
     mutationFn: () =>
       saveWithImage('artist-photos', userId, photo, artist?.photo_url ?? null, (photo_url) => {
-        const input = { name: name.trim(), role, bio: bio.trim() || null, photo_url }
+        const details = {
+          native_name: nativeName.trim() || null,
+          birthday: birthday || null,
+          gender: gender || null,
+          nationality: nationality.trim() || null,
+        }
+        const input = {
+          name: name.trim(),
+          role,
+          bio: bio.trim() || null,
+          photo_url,
+          // Left out when blank before and after, so saving works before the database has these columns.
+          ...Object.fromEntries(
+            Object.entries(details).filter(([key, value]) => value || artist?.[key as keyof typeof details]),
+          ),
+        }
         return artist ? updateArtist(artist.id, input) : createArtist(input, userId)
       }),
     onSuccess: (saved) => {
@@ -48,60 +67,133 @@ export function ArtistForm({
   }
 
   return (
-    <Modal title={artist ? 'Edit artist' : 'Add artist'} onClose={() => !save.isPending && onClose()}>
+    <Modal title={artist ? 'Edit artist' : 'Add artist'} onClose={() => !save.isPending && onClose()} wide>
       <form onSubmit={submit} className="space-y-5">
-        <div>
-          <label htmlFor="artist-name" className="label">
-            Name
-          </label>
-          <input
-            id="artist-name"
-            className="field"
-            required
-            maxLength={120}
-            value={name}
-            onChange={(e) => setName(e.target.value)}
+        <div className="grid gap-x-8 gap-y-5 lg:grid-cols-2">
+          <div className="grid min-w-0 content-start gap-x-5 gap-y-5 sm:grid-cols-2">
+            <div>
+              <label htmlFor="artist-name" className="label">
+                Name
+              </label>
+              <input
+                id="artist-name"
+                className="field"
+                required
+                maxLength={120}
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+              />
+            </div>
+            <div>
+              <label htmlFor="artist-native" className="label">
+                Native Name <span className="font-normal text-muted">(optional)</span>
+              </label>
+              <input
+                id="artist-native"
+                className="field"
+                placeholder="Written in Thai"
+                maxLength={120}
+                value={nativeName}
+                onChange={(e) => setNativeName(e.target.value)}
+              />
+            </div>
+            <div>
+              <label htmlFor="artist-role" className="label">
+                Role
+              </label>
+              <select
+                id="artist-role"
+                className="field"
+                value={role}
+                onChange={(e) => setRole(e.target.value as ArtistRole)}
+              >
+                {ARTIST_ROLES.map((r) => (
+                  <option key={r}>{r}</option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label htmlFor="artist-gender" className="label">
+                Gender <span className="font-normal text-muted">(optional)</span>
+              </label>
+              <select
+                id="artist-gender"
+                className="field"
+                value={gender}
+                onChange={(e) => setGender(e.target.value as Gender | '')}
+              >
+                <option value="">Not set</option>
+                {GENDERS.map((g) => (
+                  <option key={g}>{g}</option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label htmlFor="artist-birthday" className="label">
+                Birthday <span className="font-normal text-muted">(optional)</span>
+              </label>
+              <input
+                id="artist-birthday"
+                className="field"
+                type="date"
+                min="1800-01-01"
+                max={new Date().toLocaleDateString('en-CA')} // YYYY-MM-DD
+                value={birthday}
+                onChange={(e) => setBirthday(e.target.value)}
+              />
+              {birthday && (
+                <p className="mt-1.5 text-sm text-muted">
+                  Age {ageOf(birthday)}, {zodiacOf(birthday)}
+                </p>
+              )}
+            </div>
+            <div>
+              <label htmlFor="artist-nationality" className="label">
+                Nationality <span className="font-normal text-muted">(optional)</span>
+              </label>
+              <input
+                id="artist-nationality"
+                className="field"
+                placeholder="Thai"
+                maxLength={60}
+                value={nationality}
+                onChange={(e) => setNationality(e.target.value)}
+              />
+            </div>
+          </div>
+
+          <div className="min-w-0 space-y-5">
+            <div>
+              <label htmlFor="artist-bio" className="label">
+                Short bio <span className="font-normal text-muted">(optional)</span>
+              </label>
+              <textarea
+                id="artist-bio"
+                className="field"
+                rows={6}
+                maxLength={1000}
+                value={bio}
+                onChange={(e) => setBio(e.target.value)}
+              />
+            </div>
+            <ImageField label="Photo" value={photo} onChange={setPhoto} />
+          </div>
+        </div>
+
+        <div className="form-actions">
+          <FormError
+            message={
+              save.isError ? errorMessage(save.error, 'An artist with that name and role is already listed.') : null
+            }
           />
-        </div>
-        <div>
-          <label htmlFor="artist-role" className="label">
-            Role
-          </label>
-          <select
-            id="artist-role"
-            className="field"
-            value={role}
-            onChange={(e) => setRole(e.target.value as ArtistRole)}
-          >
-            {ARTIST_ROLES.map((r) => (
-              <option key={r}>{r}</option>
-            ))}
-          </select>
-        </div>
-        <div>
-          <label htmlFor="artist-bio" className="label">
-            Short bio <span className="font-normal text-muted">(optional)</span>
-          </label>
-          <textarea
-            id="artist-bio"
-            className="field"
-            rows={4}
-            maxLength={1000}
-            value={bio}
-            onChange={(e) => setBio(e.target.value)}
-          />
-        </div>
-        <ImageField label="Photo" value={photo} onChange={setPhoto} />
-        <FormError
-          message={save.isError ? errorMessage(save.error, 'An artist with that name and role is already listed.') : null}
-        />
-        <div className="flex justify-end gap-2">
-          <button type="button" className="btn-outline" onClick={onClose} disabled={save.isPending}>
-            Cancel
-          </button>
-          <button className="btn-primary" disabled={save.isPending}>
-            {save.isPending ? 'Saving…' : artist ? 'Save changes' : 'Add artist'}
-          </button>
+          <div className="flex justify-end gap-2 max-sm:*:flex-1 not-first:mt-3">
+            <button type="button" className="btn-outline" onClick={onClose} disabled={save.isPending}>
+              Cancel
+            </button>
+            <button className="btn-primary" disabled={save.isPending}>
+              {save.isPending ? 'Saving…' : artist ? 'Save changes' : 'Add artist'}
+            </button>
+          </div>
         </div>
       </form>
     </Modal>

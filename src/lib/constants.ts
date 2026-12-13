@@ -1,7 +1,11 @@
-import type { ArtistRole, PostType, WatchStatus } from './types'
+import type { ArtistRole, CastPart, Gender, PostType, WatchStatus } from './types'
 
 export const POST_TYPES: PostType[] = ['Movie', 'Series']
 export const ARTIST_ROLES: ArtistRole[] = ['Actor', 'Director', 'Writer', 'Creator']
+/** What an artist can do in a title, in the order a post lists them. */
+export const CAST_PARTS: CastPart[] = ['Actor', 'Support Role', 'Guest Role', 'Director', 'Writer']
+
+export const GENDERS: Gender[] = ['Male', 'Female', 'Non-binary', 'Other']
 
 export const WATCH_STATUS: Record<WatchStatus, string> = {
   plan: 'Plan to Watch',

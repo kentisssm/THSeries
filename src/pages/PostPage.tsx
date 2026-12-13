@@ -13,6 +13,7 @@ import { useAuth } from '../context/AuthContext'
 import { usePostModal } from '../context/PostModalContext'
 import { useToast } from '../context/ToastContext'
 import { deletePost, getPost, listWaitingEdits, recordVisit } from '../lib/api'
+import { CAST_PARTS } from '../lib/constants'
 import { errorMessage, fullDate, plural, releaseDate, timeAgo } from '../lib/format'
 import { useTitle } from '../lib/hooks'
 import type { PostDetail } from '../lib/types'
@@ -153,18 +154,29 @@ function PostView({ post }: { post: PostDetail }) {
               Cast and Artist
             </h2>
             {/* Set like the billing block at the foot of a film poster. */}
-            <ul className="mt-3 flex flex-wrap gap-x-5 gap-y-2 font-display text-2xl leading-tight">
-              {post.artists.map((a) => (
-                <li key={a.id}>
-                  <Link to={`/artists/${a.id}`} className="group">
-                    <span className="text-lg text-muted">{a.role} </span>
-                    <span className="font-semibold uppercase decoration-sky decoration-2 underline-offset-4 group-hover:underline">
-                      {a.name}
-                    </span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
+            <div className="mt-4 space-y-4">
+              {[...CAST_PARTS, 'Creator' as const].map((part) => {
+                const people = post.artists.filter((a) => a.part === part)
+                if (!people.length) return null
+                return (
+                  <div key={part} className="grid gap-x-4 gap-y-1 sm:grid-cols-[7rem_minmax(0,1fr)]">
+                    <h3 className="font-sans text-sm font-medium text-muted sm:pt-1">{part}</h3>
+                    <ul className="flex flex-wrap gap-x-6 gap-y-2 font-display text-2xl leading-tight">
+                      {people.map((a) => (
+                        <li key={a.id}>
+                          <Link
+                            to={`/artists/${a.id}`}
+                            className="font-semibold uppercase decoration-sky decoration-2 underline-offset-4 hover:underline"
+                          >
+                            {a.name}
+                          </Link>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )
+              })}
+            </div>
           </section>
         )}
       </div>

@@ -2,10 +2,10 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Plus, X } from 'lucide-react'
 import { useId, useState } from 'react'
 import { createArtist, listArtists } from '../lib/api'
-import { ARTIST_ROLES } from '../lib/constants'
+import { CAST_PARTS } from '../lib/constants'
 import { errorMessage } from '../lib/format'
 import { useDebounced } from '../lib/hooks'
-import type { Artist, ArtistRole } from '../lib/types'
+import type { Artist, ArtistRole, CastMember, CastPart } from '../lib/types'
 
 /** Search the directory, tag artists, or add a missing one without leaving the post form. */
 export function ArtistPicker({
@@ -14,13 +14,15 @@ export function ArtistPicker({
   onChange,
 }: {
   userId: string
-  value: Artist[]
-  onChange: (artists: Artist[]) => void
+  value: CastMember[]
+  onChange: (artists: CastMember[]) => void
 }) {
   const id = useId()
   const queryClient = useQueryClient()
   const [term, setTerm] = useState('')
-  const [role, setRole] = useState<ArtistRole>('Actor')
+  const [newPart, setNewPart] = useState<CastPart>('Actor')
+  // The directory has no support or guest role: those people are actors.
+  const role: ArtistRole = newPart === 'Support Role' || newPart === 'Guest Role' ? 'Actor' : newPart
   const name = term.trim()
   const search = useDebounced(name, 200)
 
@@ -31,8 +33,8 @@ export function ArtistPicker({
   })
   const options = matches.filter((a) => !value.some((v) => v.id === a.id)).slice(0, 6)
 
-  function add(artist: Artist) {
-    onChange([...value, artist])
+  function add(artist: Artist, part: CastPart = artist.role) {
+    onChange([...value, { ...artist, part }])
     setTerm('')
   }
 
@@ -40,7 +42,7 @@ export function ArtistPicker({
     mutationFn: () => createArtist({ name, role, photo_url: null, bio: null }, userId),
     onSuccess: (artist) => {
       queryClient.invalidateQueries({ queryKey: ['artists'] })
-      add(artist)
+      add(artist, newPart)
     },
   })
 
@@ -50,13 +52,26 @@ export function ArtistPicker({
         Cast and Artist
       </label>
       {value.length > 0 && (
-        <ul className="mb-2 flex flex-wrap gap-2">
+        <ul className="mb-2 space-y-2">
           {value.map((a) => (
-            <li key={a.id} className="flex items-center rounded-full bg-teal pl-3 text-sm font-medium text-deep">
-              {a.name}, {a.role.toLowerCase()}
+            <li key={a.id} className="flex items-center gap-2 rounded-md border border-line/50 pl-3">
+              <span className="min-w-0 flex-1 py-1 text-sm font-medium break-words">{a.name}</span>
+              <select
+                aria-label={`Role of ${a.name}`}
+                className="field my-1 w-36 shrink-0"
+                value={a.part}
+                onChange={(e) =>
+                  onChange(value.map((v) => (v.id === a.id ? { ...v, part: e.target.value as CastPart } : v)))
+                }
+              >
+                {/* Include the artist's own role, even if it is not in the list. */}
+                {[...new Set([...CAST_PARTS, a.role, a.part])].map((p) => (
+                  <option key={p}>{p}</option>
+                ))}
+              </select>
               <button
                 type="button"
-                className="rounded-full p-2"
+                className="btn-icon"
                 aria-label={`Remove ${a.name}`}
                 onClick={() => onChange(value.filter((v) => v.id !== a.id))}
               >
@@ -108,13 +123,13 @@ export function ArtistPicker({
             <select
               aria-label="Role for the new artist"
               className="field w-auto"
-              value={role}
+              value={newPart}
               onChange={(e) => {
-                setRole(e.target.value as ArtistRole)
+                setNewPart(e.target.value as CastPart)
                 create.reset()
               }}
             >
-              {ARTIST_ROLES.map((r) => (
+              {CAST_PARTS.map((r) => (
                 <option key={r}>{r}</option>
               ))}
             </select>

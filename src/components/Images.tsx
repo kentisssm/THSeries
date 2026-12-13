@@ -50,6 +50,7 @@ export function Avatar({
   )
 }
 
+/** A 500 by 750 frame. Square and wide photos fill it, trimmed evenly at the sides. */
 export function ArtistPhoto({ src, name }: { src: string | null; name: string }) {
   const { ok, onError } = useImage(src)
   const initials = name
@@ -58,7 +59,7 @@ export function ArtistPhoto({ src, name }: { src: string | null; name: string })
     .slice(0, 2)
     .join('')
   return (
-    <div className="aspect-square w-full overflow-hidden bg-surface">
+    <div className="aspect-2/3 w-full overflow-hidden bg-surface">
       {ok ? (
         <img src={src!} alt={`Photo of ${name}`} loading="lazy" onError={onError} className="size-full object-cover" />
       ) : (

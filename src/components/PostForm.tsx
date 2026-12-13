@@ -5,7 +5,7 @@ import { useToast } from '../context/ToastContext'
 import { savePost, saveWithImage, submitEdit, type ImageValue, type PostInput } from '../lib/api'
 import { GENRES, MAX_EPISODES, MAX_GENRES, MAX_YEAR, MIN_YEAR, MONTHS, POST_TYPES } from '../lib/constants'
 import { errorMessage } from '../lib/format'
-import type { Artist, PostDetail, PostType } from '../lib/types'
+import type { CastMember, PostDetail, PostType } from '../lib/types'
 import { ArtistPicker } from './ArtistPicker'
 import { ImageField } from './ImageField'
 import { ConfirmModal, Modal } from './Modal'
@@ -27,14 +27,18 @@ export function PostForm({ post, userId, onClose }: { post?: PostDetail; userId:
   const [episodes, setEpisodes] = useState(String(post?.episodes ?? ''))
   const [content, setContent] = useState(post?.content ?? '')
   const [poster, setPoster] = useState<ImageValue>({ url: post?.poster_url ?? '', file: null })
-  const [artists, setArtists] = useState<Artist[]>(post?.artists ?? [])
+  const [artists, setArtists] = useState<CastMember[]>(post?.artists ?? [])
   const [discarding, setDiscarding] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
   const snapshot = JSON.stringify([
-    title, type, genres, year, month, episodes, content, poster.url, poster.file?.name, artists.map((a) => a.id),
+    title, type, genres, year, month, episodes, content, poster.url, poster.file?.name, artists.map((a) => [a.id, a.part]),
   ])
   const [initial] = useState(snapshot)
+
+  const usualParts = artists.every(
+    (a) => a.part === a.role && a.part === (post?.artists.find((p) => p.id === a.id)?.part ?? a.part),
+  )
 
   const save = useMutation({
     mutationFn: () => {
@@ -49,6 +53,7 @@ export function PostForm({ post, userId, onClose }: { post?: PostDetail; userId:
         content: content.trim(),
         poster_url,
         artistIds: artists.map((a) => a.id),
+        artistParts: usualParts ? null : artists.map((a) => a.part),
       })
       if (suggesting) {
         // null: the post keeps using its current poster until the publisher approves.
@@ -228,8 +233,7 @@ export function PostForm({ post, userId, onClose }: { post?: PostDetail; userId:
             </div>
           )}
 
-          {/* On phones the buttons stay at the bottom of the screen. */}
-          <div className="max-sm:sticky max-sm:bottom-0 max-sm:z-10 max-sm:-mx-4 max-sm:-mb-4 max-sm:border-t max-sm:border-line/50 max-sm:bg-panel max-sm:px-4 max-sm:pt-3 max-sm:pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+          <div className="form-actions">
             <FormError message={error} />
             <div className="flex justify-end gap-2 max-sm:*:flex-1 not-first:mt-3">
               <button type="button" className="btn-outline" onClick={close} disabled={save.isPending}>

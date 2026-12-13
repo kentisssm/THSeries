@@ -1,6 +1,8 @@
 export type PostType = 'Movie' | 'Series'
 export type ArtistRole = 'Actor' | 'Director' | 'Writer' | 'Creator'
 
+export type Gender = 'Male' | 'Female' | 'Non-binary' | 'Other'
+
 export interface Profile {
   id: string
   username: string
@@ -17,8 +19,21 @@ export interface Artist {
   role: ArtistRole
   photo_url: string | null
   bio: string | null
+  // Null when unknown, missing until 20261220000000_artist_details.sql has been run.
+  native_name?: string | null
+  /** YYYY-MM-DD */
+  birthday?: string | null
+  gender?: Gender | null
+  nationality?: string | null
   created_by: string | null
   created_at: string
+}
+
+export type CastPart = ArtistRole | 'Support Role' | 'Guest Role'
+
+/** An artist on a post, with what they did in it. */
+export interface CastMember extends Artist {
+  part: CastPart
 }
 
 /** A row of the posts_with_stats view, joined with its author. */
@@ -45,7 +60,7 @@ export interface Post {
 }
 
 export interface PostDetail extends Post {
-  artists: Artist[]
+  artists: CastMember[]
 }
 
 export interface RatedPost extends Post {
@@ -130,6 +145,8 @@ export interface PostEdit {
     Pick<Post, 'title' | 'type' | 'genres' | 'release_year' | 'release_month' | 'episodes' | 'content' | 'poster_url'>
   > & {
     artist_ids?: string[]
+    /** In the order of artist_ids. Missing on edits sent before parts existed. */
+    artist_parts?: CastPart[]
   }
   note: string
   status: 'pending' | 'approved' | 'rejected'
@@ -149,7 +166,7 @@ export interface PostEdit {
     | 'artists'
   >
   /** The artists in changes.artist_ids. */
-  artists: Artist[]
+  artists: CastMember[]
 }
 
 export interface NotificationPreferences {
