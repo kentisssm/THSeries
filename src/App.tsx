@@ -1,0 +1,55 @@
+import { useEffect } from 'react'
+import { Route, Routes, useLocation } from 'react-router-dom'
+import { Layout } from './components/Layout'
+import { useToast } from './context/ToastContext'
+import { authRedirectError } from './lib/supabase'
+import { ArtistPage } from './pages/ArtistPage'
+import { ArtistsPage } from './pages/ArtistsPage'
+import { ForgotPasswordPage, LoginPage, ResetPasswordPage } from './pages/AuthPages'
+import { FeedPage } from './pages/FeedPage'
+import { NotFoundPage } from './pages/NotFoundPage'
+import { PostPage } from './pages/PostPage'
+import { ProfilePage } from './pages/ProfilePage'
+
+export function App() {
+  const { pathname } = useLocation()
+  const toast = useToast()
+
+  useEffect(() => {
+    // Braces matter: newer browsers return a promise here, which React would treat as a cleanup.
+    window.scrollTo(0, 0)
+  }, [pathname])
+  useEffect(() => {
+    if (authRedirectError) toast(authRedirectError, 'error')
+  }, [toast])
+
+  return (
+    <Routes>
+      <Route element={<Layout />}>
+        <Route index element={<FeedPage />} />
+        <Route path="post/:id" element={<PostPage />} />
+        <Route path="artists" element={<ArtistsPage />} />
+        <Route path="artists/:id" element={<ArtistPage />} />
+        <Route path="profile/:id" element={<ProfilePage />} />
+        <Route path="login" element={<LoginPage key="login" mode="login" />} />
+        <Route path="signup" element={<LoginPage key="signup" mode="signup" />} />
+        <Route path="forgot-password" element={<ForgotPasswordPage />} />
+        <Route path="reset-password" element={<ResetPasswordPage />} />
+        <Route path="*" element={<NotFoundPage />} />
+      </Route>
+    </Routes>
+  )
+}
+
+/** Shown instead of the app until .env.local is filled in. */
+export function SetupNeeded() {
+  return (
+    <main className="mx-auto max-w-xl px-6 py-24">
+      <h1 className="text-5xl">Connect Supabase to start</h1>
+      <p className="mt-4 text-ink/70">
+        Copy <code className="text-ink">.env.example</code> to <code className="text-ink">.env.local</code>, fill in
+        your project URL and anon key, then restart the dev server. The README walks through every step.
+      </p>
+    </main>
+  )
+}

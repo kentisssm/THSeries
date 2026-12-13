@@ -1,0 +1,304 @@
+import { PAGE_SIZE } from './constants'
+import { supabase } from './supabase'
+import type { Artist, ArtistRole, Comment, Post, PostDetail, PostType, Profile, RatedPost } from './types'
+
+const AUTHOR = 'author:profiles!posts_user_id_fkey(id, username, avatar_url)'
+const COMMENT = '*, author:profiles!comments_user_id_fkey(id, username, avatar_url)'
+
+const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i
+
+/** Treat % _ and \ as ordinary characters in a search box. */
+const contains = (term: string) => `%${term.replace(/[\\%_]/g, '\\$&')}%`
+const pageRange = (page: number) => [page * PAGE_SIZE, (page + 1) * PAGE_SIZE - 1] as const
+
+// ---- Posts ----------------------------------------------------------------
+
+export interface FeedFilters {
+  search: string
+  type: PostType | null
+  genre: string | null
+  sort: 'newest' | 'top'
+}
+
+export async function listFeed({ search, type, genre, sort }: FeedFilters, page: number) {
+  let query = supabase.from('posts_with_stats').select(`*, ${AUTHOR}`)
+  if (search) query = query.ilike('title', contains(search))
+  if (type) query = query.eq('type', type)
+  if (genre) query = query.contains('genres', [genre])
+  if (sort === 'top') {
+    query = query
+      .order('avg_rating', { ascending: false, nullsFirst: false })
+      .order('rating_count', { ascending: false })
+  }
+  const { data, error } = await query
+    .order('created_at', { ascending: false })
+    .order('id') // tie-breaker, so pages never overlap
+    .range(...pageRange(page))
+  if (error) throw error
+  return data as unknown as Post[]
+}
+
+export async function listPostsByUser(userId: string, page: number) {
+  const { data, error } = await supabase
+    .from('posts_with_stats')
+    .select(`*, ${AUTHOR}`)
+    .eq('user_id', userId)
+    .order('created_at', { ascending: false })
+    .order('id')
+    .range(...pageRange(page))
+  if (error) throw error
+  return data as unknown as Post[]
+}
+
+export async function listPostsByArtist(artistId: string, page: number) {
+  const { data, error } = await supabase
+    .from('posts_with_stats')
+    .select(`*, ${AUTHOR}, post_artists!inner(artist_id)`)
+    .eq('post_artists.artist_id', artistId)
+    .order('release_year', { ascending: false })
+    .order('id')
+    .range(...pageRange(page))
+  if (error) throw error
+  return data as unknown as Post[]
+}
+
+export async function listRatedByUser(userId: string, page: number): Promise<RatedPost[]> {
+  const { data, error } = await supabase
+    .from('ratings')
+    .select(`score, post:posts_with_stats!ratings_post_id_fkey!inner(*, ${AUTHOR})`)
+    .eq('user_id', userId)
+    .order('created_at', { ascending: false })
+    .order('id')
+    .range(...pageRange(page))
+  if (error) throw error
+  return (data as unknown as { score: number; post: Post }[]).map((r) => ({ ...r.post, userScore: r.score }))
+}
+
+export async function getPost(id: string): Promise<PostDetail | null> {
+  if (!UUID.test(id)) return null
+  const { data, error } = await supabase
+    .from('posts_with_stats')
+    .select(`*, ${AUTHOR}, post_artists(artist:artists(*))`)
+    .eq('id', id)
+    .maybeSingle()
+  if (error) throw error
+  if (!data) return null
+  const { post_artists, ...post } = data as unknown as Post & { post_artists: { artist: Artist }[] }
+  const artists = post_artists.map((l) => l.artist).sort((a, b) => a.name.localeCompare(b.name))
+  return { ...post, artists }
+}
+
+export interface PostInput {
+  id?: string
+  title: string
+  type: PostType
+  genres: string[]
+  release_year: number
+  content: string
+  poster_url: string | null
+  artistIds: string[]
+}
+
+export async function savePost(input: PostInput) {
+  const { data, error } = await supabase.rpc('save_post', {
+    p_id: input.id ?? null,
+    p_title: input.title,
+    p_type: input.type,
+    p_genres: input.genres,
+    p_release_year: input.release_year,
+    p_content: input.content,
+    p_poster_url: input.poster_url,
+    p_artist_ids: input.artistIds,
+  })
+  if (error) throw error
+  return data as string
+}
+
+export async function deletePost(post: Pick<Post, 'id' | 'poster_url'>) {
+  const { error } = await supabase.from('posts').delete().eq('id', post.id)
+  if (error) throw error
+  await removeImage(post.poster_url)
+}
+
+// ---- Ratings --------------------------------------------------------------
+
+export async function getMyRating(postId: string, userId: string) {
+  const { data, error } = await supabase
+    .from('ratings')
+    .select('score')
+    .eq('post_id', postId)
+    .eq('user_id', userId)
+    .maybeSingle()
+  if (error) throw error
+  return (data?.score as number | undefined) ?? null
+}
+
+/** Sets, changes, or (with null) removes the user's single rating for a post. */
+export async function setMyRating(postId: string, userId: string, score: number | null) {
+  const { error } =
+    score === null
+      ? await supabase.from('ratings').delete().eq('post_id', postId).eq('user_id', userId)
+      : await supabase
+          .from('ratings')
+          .upsert({ post_id: postId, user_id: userId, score }, { onConflict: 'post_id,user_id' })
+  if (error) throw error
+}
+
+// ---- Comments -------------------------------------------------------------
+
+export async function listComments(postId: string) {
+  const { data, error } = await supabase
+    .from('comments')
+    .select(COMMENT)
+    .eq('post_id', postId)
+    .order('created_at', { ascending: false })
+  if (error) throw error
+  return data as unknown as Comment[]
+}
+
+export async function addComment(postId: string, userId: string, body: string) {
+  const { error } = await supabase.from('comments').insert({ post_id: postId, user_id: userId, body })
+  if (error) throw error
+}
+
+export async function updateComment(id: string, body: string) {
+  const { error } = await supabase.from('comments').update({ body }).eq('id', id)
+  if (error) throw error
+}
+
+export async function deleteComment(id: string) {
+  const { error } = await supabase.from('comments').delete().eq('id', id)
+  if (error) throw error
+}
+
+/** Live updates for one thread. Returns an unsubscribe function. */
+export function watchComments(postId: string, onChange: () => void, onDelete: (id: string) => void) {
+  const filter = `post_id=eq.${postId}`
+  const channel = supabase
+    .channel(`comments:${postId}`)
+    .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'comments', filter }, onChange)
+    .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'comments', filter }, onChange)
+    // Supabase cannot filter deletes: the event only carries the primary key.
+    .on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'comments' }, (e) =>
+      onDelete((e.old as { id: string }).id),
+    )
+    .subscribe()
+  return () => void supabase.removeChannel(channel)
+}
+
+// ---- Artists --------------------------------------------------------------
+
+export async function listArtists(search: string, role: ArtistRole | null, page: number) {
+  let query = supabase.from('artists').select('*')
+  if (search) query = query.ilike('name', contains(search))
+  if (role) query = query.eq('role', role)
+  const { data, error } = await query.order('name').order('id').range(...pageRange(page))
+  if (error) throw error
+  return data as Artist[]
+}
+
+export async function getArtist(id: string) {
+  if (!UUID.test(id)) return null
+  const { data, error } = await supabase.from('artists').select('*').eq('id', id).maybeSingle()
+  if (error) throw error
+  return data as Artist | null
+}
+
+export type ArtistInput = Pick<Artist, 'name' | 'role' | 'photo_url' | 'bio'>
+
+export async function createArtist(input: ArtistInput, userId: string) {
+  const { data, error } = await supabase
+    .from('artists')
+    .insert({ ...input, created_by: userId })
+    .select()
+    .single()
+  if (error) throw error
+  return data as Artist
+}
+
+export async function updateArtist(id: string, input: ArtistInput) {
+  const { data, error } = await supabase.from('artists').update(input).eq('id', id).select().single()
+  if (error) throw error
+  return data as Artist
+}
+
+// ---- Profiles -------------------------------------------------------------
+
+export async function getProfile(id: string) {
+  if (!UUID.test(id)) return null
+  const { data, error } = await supabase.from('profiles').select('*').eq('id', id).maybeSingle()
+  if (error) throw error
+  return data as Profile | null
+}
+
+export async function updateProfile(id: string, input: Pick<Profile, 'username' | 'avatar_url' | 'bio'>) {
+  const { error } = await supabase.from('profiles').update(input).eq('id', id)
+  if (error) throw error
+}
+
+export async function isUsernameTaken(username: string) {
+  const { count, error } = await supabase
+    .from('profiles')
+    .select('id', { count: 'exact', head: true })
+    .ilike('username', username.replace(/_/g, '\\_'))
+  if (error) throw error
+  return (count ?? 0) > 0
+}
+
+// ---- Images ---------------------------------------------------------------
+
+export type Bucket = 'posters' | 'avatars' | 'artist-photos'
+
+export const IMAGE_TYPES: Record<string, string> = {
+  'image/jpeg': 'jpg',
+  'image/png': 'png',
+  'image/webp': 'webp',
+  'image/gif': 'gif',
+}
+export const MAX_IMAGE_BYTES = 5 * 1024 * 1024
+
+async function uploadImage(bucket: Bucket, userId: string, file: File) {
+  const path = `${userId}/${crypto.randomUUID()}.${IMAGE_TYPES[file.type]}`
+  const { error } = await supabase.storage
+    .from(bucket)
+    .upload(path, file, { contentType: file.type, cacheControl: '31536000' })
+  if (error) throw error
+  return supabase.storage.from(bucket).getPublicUrl(path).data.publicUrl
+}
+
+/** Best effort: a leftover file should never block the action that replaced it. */
+async function removeImage(url: string | null) {
+  const marker = '/storage/v1/object/public/'
+  const base = supabase.storage.from('posters').getPublicUrl('').data.publicUrl.split(marker)[0]
+  if (!url?.startsWith(base + marker)) return
+  const [bucket, ...path] = url.slice((base + marker).length).split('/')
+  await supabase.storage.from(bucket).remove([path.join('/')]).catch(() => undefined)
+}
+
+/** What an image field holds: a link, or a local file that still needs uploading. */
+export interface ImageValue {
+  url: string
+  file: File | null
+}
+
+/**
+ * Uploads the chosen image (if any), runs `save` with its final URL, then removes
+ * whichever file is no longer used: the old one on success, the new one on failure.
+ */
+export async function saveWithImage<T>(
+  bucket: Bucket,
+  userId: string,
+  image: ImageValue,
+  previousUrl: string | null,
+  save: (url: string | null) => Promise<T>,
+) {
+  const url = image.file ? await uploadImage(bucket, userId, image.file) : image.url.trim() || null
+  try {
+    const result = await save(url)
+    if (previousUrl !== url) await removeImage(previousUrl)
+    return result
+  } catch (error) {
+    if (image.file) await removeImage(url)
+    throw error
+  }
+}

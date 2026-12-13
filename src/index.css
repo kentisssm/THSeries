@@ -1,0 +1,99 @@
+@import 'tailwindcss';
+
+/* Tailwind v4 is configured here instead of tailwind.config.js.
+   Each --color-* token generates utilities: bg-canvas, text-ink/70, border-accent/60... */
+@theme {
+  /* The palette is closed: Tailwind's default colours are removed on purpose. */
+  --color-*: initial;
+  --color-canvas: #ffefd2; /* page, navigation, modals */
+  --color-surface: #fff2a5; /* cards, comment boxes, inputs */
+  --color-accent: #6ab0af; /* primary buttons, active tabs, borders, link underlines */
+  --color-coral: #f5a89a; /* star fills, badges, selected genres, button hover */
+  /* Not in the palette: its four colours are all too light to read as text on each
+     other, so this is a very dark shade of the teal. /70 for metadata. */
+  --color-ink: #12302f;
+  --color-transparent: transparent;
+  --color-current: currentColor;
+
+  --font-sans: 'Barlow', ui-sans-serif, system-ui, sans-serif;
+  --font-display: 'Barlow Condensed', 'Barlow', ui-sans-serif, sans-serif;
+}
+
+@layer base {
+  html {
+    color-scheme: light;
+    scrollbar-color: var(--color-accent) var(--color-canvas);
+  }
+  body {
+    @apply bg-canvas font-sans text-ink antialiased;
+  }
+  h1,
+  h2,
+  h3 {
+    @apply font-display font-semibold text-balance;
+  }
+  button,
+  select,
+  summary {
+    cursor: pointer;
+  }
+  button:disabled {
+    cursor: not-allowed;
+  }
+  ::selection {
+    @apply bg-accent text-ink;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-ink);
+    outline-offset: 2px;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    ::before,
+    ::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
+
+@utility btn {
+  @apply inline-flex min-h-10 items-center justify-center gap-2 rounded-md px-4 py-2 text-sm font-semibold whitespace-nowrap transition-colors disabled:opacity-50;
+}
+
+@layer components {
+  .btn-primary {
+    @apply btn bg-accent text-ink enabled:hover:bg-coral;
+  }
+  a.btn-primary {
+    @apply hover:bg-coral;
+  }
+  .btn-outline {
+    @apply btn border border-accent text-ink hover:border-ink hover:bg-accent/20;
+  }
+  .btn-icon {
+    @apply inline-flex size-10 shrink-0 items-center justify-center rounded-md text-ink/70 transition-colors hover:bg-accent/25 hover:text-ink;
+  }
+  .card {
+    @apply rounded-lg border border-accent/60 bg-surface;
+  }
+  .field {
+    @apply min-h-10 w-full rounded-md border border-accent/60 bg-surface px-3 py-2 text-base text-ink placeholder:text-ink/70 focus:border-accent focus:outline-2 focus:outline-offset-0 focus:outline-accent sm:text-sm;
+  }
+  .label {
+    @apply mb-1.5 block text-sm font-medium text-ink;
+  }
+  .link {
+    @apply font-medium text-ink underline decoration-accent decoration-2 underline-offset-4 hover:decoration-ink;
+  }
+  .chip {
+    @apply inline-flex min-h-9 items-center gap-1.5 rounded-full border border-accent/70 px-3.5 text-sm font-medium text-ink/70 transition-colors hover:border-accent hover:text-ink;
+  }
+  .chip-on {
+    @apply border-ink bg-coral text-ink hover:border-ink hover:text-ink;
+  }
+}
+
+dialog::backdrop {
+  background: color-mix(in srgb, var(--color-ink) 55%, transparent);
+}

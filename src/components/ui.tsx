@@ -1,0 +1,81 @@
+import { LoaderCircle } from 'lucide-react'
+import type { ReactNode } from 'react'
+import { errorMessage } from '../lib/format'
+
+export function Spinner({ label = 'Loading' }: { label?: string }) {
+  return (
+    <div role="status" className="flex justify-center py-16">
+      <LoaderCircle className="size-7 animate-spin text-ink" aria-hidden />
+      <span className="sr-only">{label}</span>
+    </div>
+  )
+}
+
+export function EmptyState({ title, children }: { title: string; children?: ReactNode }) {
+  return (
+    <div className="rounded-lg border border-dashed border-accent/70 px-6 py-14 text-center">
+      <h2 className="text-2xl">{title}</h2>
+      {children && <div className="mt-2 flex flex-col items-center gap-5 text-ink/70">{children}</div>}
+    </div>
+  )
+}
+
+export function ErrorState({ error, onRetry }: { error: unknown; onRetry: () => void }) {
+  return (
+    <EmptyState title="This didn't load">
+      <p>{errorMessage(error)}</p>
+      <button type="button" className="btn-outline" onClick={onRetry}>
+        Try again
+      </button>
+    </EmptyState>
+  )
+}
+
+/** An error inside a form, announced to screen readers when it appears. */
+export function FormError({ message }: { message: string | null }) {
+  if (!message) return null
+  return (
+    <p role="alert" className="rounded-md border border-ink bg-accent/25 px-3 py-2.5 text-sm font-medium text-ink">
+      {message}
+    </p>
+  )
+}
+
+export function Chip({ on, onClick, children }: { on: boolean; onClick: () => void; children: ReactNode }) {
+  return (
+    <button type="button" aria-pressed={on} onClick={onClick} className={`chip ${on ? 'chip-on' : ''}`}>
+      {children}
+    </button>
+  )
+}
+
+/** Single-choice tabs/filters. The active one uses the accent fill. */
+export function Segmented<T extends string>({
+  label,
+  options,
+  value,
+  onChange,
+}: {
+  label: string
+  options: { value: T; label: string }[]
+  value: T
+  onChange: (value: T) => void
+}) {
+  return (
+    <div role="group" aria-label={label} className="flex rounded-md border border-accent/60 p-1">
+      {options.map((o) => (
+        <button
+          key={o.value}
+          type="button"
+          aria-pressed={o.value === value}
+          onClick={() => onChange(o.value)}
+          className={`min-h-8 flex-1 rounded px-2.5 text-sm sm:px-3.5 font-semibold whitespace-nowrap transition-colors ${
+            o.value === value ? 'bg-accent text-ink' : 'text-ink/70 hover:text-ink'
+          }`}
+        >
+          {o.label}
+        </button>
+      ))}
+    </div>
+  )
+}
