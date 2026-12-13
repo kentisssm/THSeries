@@ -145,7 +145,7 @@ function PostView({ post }: { post: PostDetail }) {
 
         <RatingPanel post={post} />
 
-        <p className="leading-relaxed sm:text-lg break-words whitespace-pre-wrap">{post.content}</p>
+        <p className="text-justify leading-relaxed sm:text-lg break-words whitespace-pre-wrap">{post.content}</p>
 
         {post.artists.length > 0 && (
           <section aria-labelledby="cast-heading">

@@ -53,7 +53,7 @@ export function ArtistPage() {
         <div className="min-w-0">
           <h1 className="text-4xl leading-none font-bold break-words sm:text-6xl">{artist.name}</h1>
           <p className="mt-2 font-medium text-muted">{artist.role}</p>
-          {artist.bio && <p className="mt-3 max-w-2xl leading-relaxed whitespace-pre-wrap">{artist.bio}</p>}
+          {artist.bio && <p className="mt-3 max-w-2xl text-justify leading-relaxed whitespace-pre-wrap">{artist.bio}</p>}
           {user && (adminRole || user.id === artist.created_by) && (
             <div className="mt-4 flex gap-2">
               <button type="button" className="btn-outline" onClick={() => setEditing(true)}>
