@@ -66,8 +66,8 @@ function PostView({ post }: { post: PostDetail }) {
   return (
     // Phones: poster beside the title, the rest below. Tablets: poster beside everything.
     // Wide screens: comments get their own column.
-    <div className="grid grid-cols-[7.5rem_minmax(0,1fr)] gap-x-4 gap-y-6 md:grid-cols-[17rem_minmax(0,1fr)] md:grid-rows-[auto_auto_1fr] md:gap-x-8 md:gap-y-8 min-[150rem]:grid-cols-[20rem_minmax(0,1fr)_minmax(0,26rem)] min-[150rem]:grid-rows-[auto_1fr] min-[150rem]:gap-x-10">
-      <div className="md:row-span-3 min-[150rem]:row-span-2">
+    <div className="grid grid-cols-[7.5rem_minmax(0,1fr)] gap-x-4 gap-y-6 md:grid-cols-[17rem_minmax(0,1fr)] md:grid-rows-[auto_auto_1fr] md:gap-x-8 md:gap-y-8 min-[90rem]:grid-cols-[20rem_minmax(0,1fr)_minmax(0,26rem)] min-[90rem]:grid-rows-[auto_1fr] min-[90rem]:gap-x-10">
+      <div className="md:row-span-3 min-[90rem]:row-span-2">
         <div className="overflow-hidden rounded-lg border border-line/50 md:sticky md:top-22">
           <Poster src={post.poster_url} title={post.title} eager />
         </div>
@@ -89,7 +89,7 @@ function PostView({ post }: { post: PostDetail }) {
         </div>
       </header>
 
-      <div className="min-w-0 space-y-7 max-md:col-span-2 min-[150rem]:max-w-4xl">
+      <div className="min-w-0 space-y-7 max-md:col-span-2 min-[90rem]:max-w-4xl">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2.5 text-sm">
             <Avatar src={post.author.avatar_url} name={post.author.username} />
@@ -169,7 +169,7 @@ function PostView({ post }: { post: PostDetail }) {
         )}
       </div>
 
-      <div className="min-w-0 max-md:col-span-2 min-[150rem]:col-start-3 min-[150rem]:row-span-2 min-[150rem]:row-start-1">
+      <div className="min-w-0 max-md:col-span-2 min-[90rem]:col-start-3 min-[90rem]:row-span-2 min-[90rem]:row-start-1">
         <Comments postId={post.id} />
       </div>
 

@@ -81,12 +81,11 @@
   }
 }
 
-/* Empty space left and right of the header and pages: 20% each side on computers.
-   Between 768px and 1280px it grows gradually, so the content never gets narrower than on a tablet. */
+/* Empty space left and right of the header and pages: small on phones, 4% each side on computers. */
 :root {
   --gutter: 1rem;
   @variant sm {
-    --gutter: clamp(1.5rem, (100vw - 48rem) / 2, 20vw);
+    --gutter: max(1.5rem, 4vw);
   }
 }
 
@@ -100,14 +99,14 @@
   right: max(var(--gutter) - 0.5rem, env(safe-area-inset-right));
 }
 
-/* As many columns as fit: two on a small phone, eight or so on a wide monitor. */
+/* As many columns as fit: two on a small phone, six or more on a computer. */
 @utility card-grid {
   display: grid;
   gap: 0.75rem;
   grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr));
   @variant sm {
     gap: 1rem;
-    grid-template-columns: repeat(auto-fill, minmax(10.5rem, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(clamp(10.5rem, 13vw, 16rem), 1fr));
   }
 }
 

@@ -204,7 +204,7 @@ function PersonalForm({ userId, details }: { userId: string; details: AccountDet
           save.mutate()
         }}
       >
-        <div className="grid gap-5 sm:grid-cols-2 min-[115rem]:grid-cols-3">
+        <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
           <Field
             id="first-name"
             label="First name"
