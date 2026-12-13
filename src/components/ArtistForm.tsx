@@ -80,7 +80,7 @@ export function ArtistForm({
         </div>
         <div>
           <label htmlFor="artist-bio" className="label">
-            Short bio <span className="font-normal text-ink/70">(optional)</span>
+            Short bio <span className="font-normal text-muted">(optional)</span>
           </label>
           <textarea
             id="artist-bio"

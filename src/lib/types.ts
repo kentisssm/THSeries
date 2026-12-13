@@ -55,3 +55,49 @@ export interface Comment {
   created_at: string
   author: Author
 }
+
+export type AdminRole = 'super_admin' | 'co_admin'
+
+/** The signed-in member's own lock or ban. */
+export interface Moderation {
+  locked: boolean
+  banned: boolean
+  reason: string
+}
+
+export type ReportTarget = 'post' | 'comment' | 'user'
+export type ReportAction = 'dismissed' | 'content_removed' | 'account_banned'
+
+export interface Report {
+  id: string
+  target_type: ReportTarget
+  post_id: string | null
+  comment_id: string | null
+  excerpt: string
+  reason: string
+  details: string
+  status: 'open' | ReportAction
+  created_at: string
+  resolved_at: string | null
+  resolved_by_name: string | null
+  reporter_name: string | null
+  reported_user_id: string | null
+  reported_name: string | null
+  reported_is_admin: boolean
+  poster_url: string | null
+}
+
+export interface Account extends Moderation {
+  id: string
+  username: string
+  avatar_url: string | null
+  email: string
+  created_at: string
+  last_sign_in_at: string | null
+  admin_role: AdminRole | null
+  post_count: number
+  comment_count: number
+}
+
+export type AccountFilter = 'all' | 'admins' | 'locked' | 'banned'
+export type ModerationAction = 'lock' | 'unlock' | 'ban' | 'unban'

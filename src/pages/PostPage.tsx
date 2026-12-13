@@ -6,6 +6,7 @@ import { Comments } from '../components/Comments'
 import { Avatar, Poster } from '../components/Images'
 import { ConfirmModal } from '../components/Modal'
 import { RatingPanel } from '../components/Rating'
+import { ReportButton } from '../components/ReportButton'
 import { ErrorState, Spinner } from '../components/ui'
 import { useAuth } from '../context/AuthContext'
 import { usePostModal } from '../context/PostModalContext'
@@ -28,12 +29,13 @@ export function PostPage() {
 }
 
 function PostView({ post }: { post: PostDetail }) {
-  const { user } = useAuth()
+  const { user, adminRole } = useAuth()
   const toast = useToast()
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   const openPostForm = usePostModal()
   const [confirming, setConfirming] = useState(false)
+  const mine = user?.id === post.user_id
 
   const remove = useMutation({
     mutationFn: () => deletePost(post),
@@ -51,7 +53,7 @@ function PostView({ post }: { post: PostDetail }) {
   return (
     <div className="grid gap-x-10 gap-y-8 md:grid-cols-[minmax(0,17rem)_minmax(0,1fr)] lg:grid-cols-[minmax(0,21rem)_minmax(0,1fr)]">
       <div className="w-full max-w-48 md:max-w-none">
-        <div className="overflow-hidden rounded-lg border border-accent/60 md:sticky md:top-24">
+        <div className="overflow-hidden rounded-lg border border-line/50 md:sticky md:top-24">
           <Poster src={post.poster_url} title={post.title} eager />
         </div>
       </div>
@@ -60,7 +62,7 @@ function PostView({ post }: { post: PostDetail }) {
         <header>
           <h1 className="text-4xl leading-none font-bold break-words sm:text-6xl">{post.title}</h1>
           <div className="mt-4 flex flex-wrap items-center gap-2">
-            <span className="rounded bg-coral px-2.5 py-1 text-sm font-semibold text-ink">{post.type}</span>
+            <span className="rounded bg-teal px-2.5 py-1 text-sm font-semibold text-canvas">{post.type}</span>
             <span className="mr-1 font-medium">{post.release_year}</span>
             {post.genres.map((g) => (
               <Link key={g} to={`/?genre=${encodeURIComponent(g)}`} className="chip">
@@ -75,21 +77,24 @@ function PostView({ post }: { post: PostDetail }) {
                 <Link to={`/profile/${post.author.id}`} className="font-semibold hover:underline">
                   {post.author.username}
                 </Link>
-                <time dateTime={post.created_at} title={fullDate(post.created_at)} className="block text-ink/70">
+                <time dateTime={post.created_at} title={fullDate(post.created_at)} className="block text-muted">
                   Posted {timeAgo(post.created_at)}
                 </time>
               </div>
             </div>
-            {user?.id === post.user_id && (
-              <div className="flex gap-2">
+            <div className="flex gap-2">
+              {mine && (
                 <button type="button" className="btn-outline" onClick={() => openPostForm(post)}>
                   <Pencil className="size-4" aria-hidden /> Edit
                 </button>
+              )}
+              {(mine || adminRole) && (
                 <button type="button" className="btn-outline" onClick={() => setConfirming(true)}>
                   <Trash2 className="size-4" aria-hidden /> Delete
                 </button>
-              </div>
-            )}
+              )}
+              {!mine && !adminRole && <ReportButton target="post" id={post.id} />}
+            </div>
           </div>
         </header>
 
@@ -107,8 +112,8 @@ function PostView({ post }: { post: PostDetail }) {
               {post.artists.map((a) => (
                 <li key={a.id}>
                   <Link to={`/artists/${a.id}`} className="group">
-                    <span className="text-lg text-ink/70 lowercase">{a.role} </span>
-                    <span className="font-semibold uppercase decoration-accent decoration-2 underline-offset-4 group-hover:underline">
+                    <span className="text-lg text-muted lowercase">{a.role} </span>
+                    <span className="font-semibold uppercase decoration-sky decoration-2 underline-offset-4 group-hover:underline">
                       {a.name}
                     </span>
                   </Link>

@@ -10,10 +10,10 @@ import { ErrorState, Spinner } from './ui'
 
 function PostCard({ post }: { post: Post | RatedPost }) {
   return (
-    <article className="card relative flex flex-col overflow-hidden transition-colors hover:border-accent">
+    <article className="card relative flex flex-col overflow-hidden transition-colors hover:border-sky">
       <div className="relative">
         <Poster src={post.poster_url} title={post.title} />
-        <span className="absolute top-2 left-2 rounded bg-coral px-2 py-0.5 text-xs font-semibold text-ink">
+        <span className="absolute top-2 left-2 rounded bg-teal px-2 py-0.5 text-xs font-semibold text-canvas">
           {post.type}
         </span>
       </div>
@@ -24,15 +24,15 @@ function PostCard({ post }: { post: Post | RatedPost }) {
             {post.title}
           </Link>
         </h2>
-        <p className="line-clamp-1 text-sm text-ink/70">{[post.release_year, ...post.genres].join(', ')}</p>
+        <p className="line-clamp-1 text-sm text-muted">{[post.release_year, ...post.genres].join(', ')}</p>
         {'userScore' in post && (
           <p className="inline-flex items-center gap-1 text-sm font-semibold">
-            Rated {post.userScore} <Star className="size-4 fill-coral text-ink" aria-label="stars" />
+            Rated {post.userScore} <Star className="size-4 fill-gold text-gold" aria-label="stars" />
           </p>
         )}
         <div className="mt-auto flex items-center justify-between gap-2 pt-1">
           <RatingBadge post={post} />
-          <span className="inline-flex items-center gap-1 text-sm text-ink/70">
+          <span className="inline-flex items-center gap-1 text-sm text-muted">
             <MessageCircle className="size-4" aria-hidden />
             {post.comment_count.toLocaleString()}
             <span className="sr-only"> comments</span>
@@ -40,7 +40,7 @@ function PostCard({ post }: { post: Post | RatedPost }) {
         </div>
         <Link
           to={`/profile/${post.author.id}`}
-          className="relative z-1 w-fit max-w-full truncate py-0.5 text-sm text-ink/70 hover:text-ink hover:underline"
+          className="relative z-1 w-fit max-w-full truncate py-0.5 text-sm text-muted hover:text-ink hover:underline"
         >
           by {post.author.username}
         </Link>

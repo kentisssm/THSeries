@@ -120,7 +120,7 @@ export function PostForm({ post, userId, onClose }: { post?: PostDetail; userId:
         <div role="group" aria-labelledby="post-genres">
           <span id="post-genres" className="label">
             Genres{' '}
-            <span className="font-normal text-ink/70">
+            <span className="font-normal text-muted">
               ({genres.length} of {MAX_GENRES})
             </span>
           </span>

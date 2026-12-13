@@ -31,7 +31,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
         {toasts.map(({ id, kind, message }) => (
           <div
             key={id}
-            className="pointer-events-auto flex max-w-md items-start gap-2.5 rounded-md bg-ink px-4 py-3 text-sm font-medium text-canvas"
+            className="pointer-events-auto flex max-w-md items-start gap-2.5 rounded-md bg-cloud px-4 py-3 text-sm font-medium text-panel"
           >
             {kind === 'error' ? (
               <CircleAlert className="mt-px size-4.5 shrink-0" aria-label="Error" />

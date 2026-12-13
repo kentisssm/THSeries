@@ -29,3 +29,14 @@ export const USERNAME_PATTERN = '[A-Za-z0-9_]{3,24}'
 export const USERNAME_HINT = '3–24 letters, numbers or underscores'
 
 export const PAGE_SIZE = 20
+
+/** Keys match the CHECK constraint on public.reports.reason. */
+export const REPORT_REASONS: Record<string, string> = {
+  spam: 'Spam or advertising',
+  harassment: 'Harassment or bullying',
+  hate: 'Hate speech',
+  sexual: 'Sexual or graphic content',
+  spoilers: 'Unmarked spoilers',
+  false_info: 'False information',
+  other: 'Something else',
+}

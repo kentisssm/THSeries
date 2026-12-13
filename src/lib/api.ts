@@ -1,6 +1,23 @@
 import { PAGE_SIZE } from './constants'
 import { supabase } from './supabase'
-import type { Artist, ArtistRole, Comment, Post, PostDetail, PostType, Profile, RatedPost } from './types'
+import type {
+  Account,
+  AccountFilter,
+  AdminRole,
+  Artist,
+  ArtistRole,
+  Comment,
+  Moderation,
+  ModerationAction,
+  Post,
+  PostDetail,
+  PostType,
+  Profile,
+  RatedPost,
+  Report,
+  ReportAction,
+  ReportTarget,
+} from './types'
 
 const AUTHOR = 'author:profiles!posts_user_id_fkey(id, username, avatar_url)'
 const COMMENT = '*, author:profiles!comments_user_id_fkey(id, username, avatar_url)'
@@ -301,4 +318,67 @@ export async function saveWithImage<T>(
     if (image.file) await removeImage(url)
     throw error
   }
+}
+
+// ---- Reports and admin ----------------------------------------------------
+// Every admin_* function checks the caller's role again in the database.
+
+async function rpc<T>(name: string, args: Record<string, unknown> = {}) {
+  const { data, error } = await supabase.rpc(name, args)
+  if (error) throw error
+  return data as T
+}
+
+const pageArgs = (page: number) => ({ p_limit: PAGE_SIZE, p_offset: page * PAGE_SIZE })
+
+export const getMyAdminRole = () => rpc<AdminRole | null>('my_admin_role')
+
+export async function getMyModeration(userId: string) {
+  const { data, error } = await supabase
+    .from('account_moderation')
+    .select('locked, banned, reason')
+    .eq('user_id', userId)
+    .maybeSingle()
+  if (error) throw error
+  return data as Moderation | null
+}
+
+export function watchMyModeration(userId: string, onChange: () => void) {
+  const channel = supabase
+    .channel(`moderation:${userId}`)
+    .on(
+      'postgres_changes',
+      { event: '*', schema: 'public', table: 'account_moderation', filter: `user_id=eq.${userId}` },
+      onChange,
+    )
+    .subscribe()
+  return () => void supabase.removeChannel(channel)
+}
+
+export const submitReport = (target: ReportTarget, id: string, reason: string, details: string) =>
+  rpc<void>('submit_report', { p_target_type: target, p_target_id: id, p_reason: reason, p_details: details })
+
+export const listReports = (open: boolean, page: number) =>
+  rpc<Report[]>('admin_list_reports', { p_open: open, ...pageArgs(page) })
+
+export async function resolveReport(report: Report, action: ReportAction) {
+  await rpc<void>('admin_resolve_report', { p_report_id: report.id, p_action: action })
+  if (action === 'content_removed' && report.target_type === 'post') await removeImage(report.poster_url)
+}
+
+export const listAccounts = (search: string, filter: AccountFilter, page: number) =>
+  rpc<Account[]>('admin_list_accounts', { p_search: search, p_filter: filter, ...pageArgs(page) })
+
+export const moderateAccount = (userId: string, action: ModerationAction, reason = '') =>
+  rpc<void>('admin_moderate_account', { p_user_id: userId, p_action: action, p_reason: reason })
+
+export const setAdmin = (userId: string, on: boolean) =>
+  rpc<void>('admin_set_admin', { p_user_id: userId, p_on: on })
+
+export const deleteAccount = (userId: string) => rpc<void>('admin_delete_account', { p_user_id: userId })
+
+export async function deleteArtist(artist: Pick<Artist, 'id' | 'photo_url'>) {
+  const { error } = await supabase.from('artists').delete().eq('id', artist.id)
+  if (error) throw error
+  await removeImage(artist.photo_url)
 }

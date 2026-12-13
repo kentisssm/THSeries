@@ -20,8 +20,8 @@ export function Poster({ src, title, eager = false }: { src: string | null; titl
         />
       ) : (
         // No poster: set the title like one.
-        <div aria-hidden className="flex size-full items-center bg-accent p-4">
-          <span className="line-clamp-5 font-display text-3xl leading-[0.95] font-bold break-words hyphens-auto text-ink uppercase">
+        <div aria-hidden className="flex size-full items-center bg-navy p-4">
+          <span className="line-clamp-5 font-display text-3xl leading-[0.95] font-bold break-words hyphens-auto text-white uppercase">
             {title}
           </span>
         </div>
@@ -43,7 +43,7 @@ export function Avatar({
   return (
     <span
       aria-hidden
-      className={`inline-flex shrink-0 items-center justify-center overflow-hidden rounded-full bg-accent font-display font-bold text-ink uppercase ${className}`}
+      className={`inline-flex shrink-0 items-center justify-center overflow-hidden rounded-full bg-navy font-display font-bold text-white uppercase ${className}`}
     >
       {ok ? <img src={src!} alt="" onError={onError} className="size-full object-cover" /> : name.charAt(0)}
     </span>
@@ -64,7 +64,7 @@ export function ArtistPhoto({ src, name }: { src: string | null; name: string })
       ) : (
         <div
           aria-hidden
-          className="flex size-full items-center justify-center bg-accent font-display text-5xl font-bold text-ink uppercase"
+          className="flex size-full items-center justify-center bg-navy font-display text-5xl font-bold text-white uppercase"
         >
           {initials}
         </div>

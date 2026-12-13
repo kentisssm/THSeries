@@ -50,7 +50,7 @@ export function ProfileForm({ profile, onClose }: { profile: Profile; onClose: (
             value={username}
             onChange={(e) => setUsername(e.target.value)}
           />
-          <p className="mt-1.5 text-sm text-ink/70">{USERNAME_HINT}</p>
+          <p className="mt-1.5 text-sm text-muted">{USERNAME_HINT}</p>
         </div>
         <div>
           <label htmlFor="profile-bio" className="label">

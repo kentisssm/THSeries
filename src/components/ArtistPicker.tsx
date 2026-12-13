@@ -52,7 +52,7 @@ export function ArtistPicker({
       {value.length > 0 && (
         <ul className="mb-2 flex flex-wrap gap-2">
           {value.map((a) => (
-            <li key={a.id} className="flex items-center rounded-full bg-coral pl-3 text-sm font-medium text-ink">
+            <li key={a.id} className="flex items-center rounded-full bg-teal pl-3 text-sm font-medium text-canvas">
               {a.name}, {a.role.toLowerCase()}
               <button
                 type="button"
@@ -84,25 +84,25 @@ export function ArtistPicker({
         }}
       />
       {name && (
-        <div className="mt-2 rounded-md border border-accent/60">
+        <div className="mt-2 rounded-md border border-line/50">
           {search === name && options.length > 0 && (
             <ul>
               {options.map((a) => (
-                <li key={a.id} className="border-b border-accent/60">
+                <li key={a.id} className="border-b border-line/50">
                   <button
                     type="button"
                     onClick={() => add(a)}
                     className="flex min-h-10 w-full items-center justify-between gap-3 px-3 text-left text-sm hover:bg-accent/25"
                   >
                     <span className="truncate font-medium">{a.name}</span>
-                    <span className="text-ink/70">{a.role}</span>
+                    <span className="text-muted">{a.role}</span>
                   </button>
                 </li>
               ))}
             </ul>
           )}
           <div className="flex flex-wrap items-center gap-2 p-3 text-sm">
-            <span className="min-w-0 flex-1 basis-40 break-words text-ink/70">
+            <span className="min-w-0 flex-1 basis-40 break-words text-muted">
               {isFetching ? 'Searching…' : `Not listed? Add “${name}” as`}
             </span>
             <select

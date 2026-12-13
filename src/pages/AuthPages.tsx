@@ -86,13 +86,13 @@ function PasswordField({
         value={value}
         onChange={(e) => onChange(e.target.value)}
       />
-      {isNew && <p className="mt-1.5 text-sm text-ink/70">At least {MIN_PASSWORD} characters</p>}
+      {isNew && <p className="mt-1.5 text-sm text-muted">At least {MIN_PASSWORD} characters</p>}
     </div>
   )
 }
 
 export function LoginPage({ mode }: { mode: 'login' | 'signup' }) {
-  const { user, loading } = useAuth()
+  const { user, loading, adminRole, roleLoading } = useAuth()
   const location = useLocation()
   const { busy, error, run } = useRequest()
   const from = (location.state as { from?: string } | null)?.from ?? '/'
@@ -106,6 +106,7 @@ export function LoginPage({ mode }: { mode: 'login' | 'signup' }) {
 
   async function logIn() {
     const { error } = await supabase.auth.signInWithPassword({ email, password })
+    if (error?.code === 'user_banned') throw new Error('This account has been banned.')
     if (error) throw error
     // The auth listener now sets the user, which redirects below.
   }
@@ -127,11 +128,13 @@ export function LoginPage({ mode }: { mode: 'login' | 'signup' }) {
   }
 
   if (loading) return <Spinner />
-  if (user) return <Navigate to={from} replace />
+  if (roleLoading) return <Spinner />
+  // Admins land on their dashboard unless they were on their way somewhere.
+  if (user) return <Navigate to={adminRole && from === '/' ? '/admin' : from} replace />
   if (sent) {
     return (
       <Shell title="Check your email">
-        <p className="text-ink/70">
+        <p className="text-muted">
           We sent a link to <strong className="font-semibold break-words text-ink">{email}</strong>. Open it to confirm
           your account.
         </p>
@@ -156,10 +159,10 @@ export function LoginPage({ mode }: { mode: 'login' | 'signup' }) {
               </button>
             ))}
           </div>
-          <div className="my-5 flex items-center gap-3 text-sm text-ink/70">
-            <span className="h-px flex-1 bg-accent/60" />
+          <div className="my-5 flex items-center gap-3 text-sm text-muted">
+            <span className="h-px flex-1 bg-line/50" />
             or use your email
-            <span className="h-px flex-1 bg-accent/60" />
+            <span className="h-px flex-1 bg-line/50" />
           </div>
         </>
       )}
@@ -179,7 +182,7 @@ export function LoginPage({ mode }: { mode: 'login' | 'signup' }) {
               value={username}
               onChange={(e) => setUsername(e.target.value)}
             />
-            <p className="mt-1.5 text-sm text-ink/70">{USERNAME_HINT}. Shown on your posts.</p>
+            <p className="mt-1.5 text-sm text-muted">{USERNAME_HINT}. Shown on your posts.</p>
           </div>
         )}
         <EmailField value={email} onChange={setEmail} />
@@ -189,7 +192,7 @@ export function LoginPage({ mode }: { mode: 'login' | 'signup' }) {
           {signup ? 'Create account' : 'Log in'}
         </button>
       </form>
-      <div className="mt-6 space-y-2 text-sm text-ink/70">
+      <div className="mt-6 space-y-2 text-sm text-muted">
         {signup ? (
           <p>
             Already have an account?{' '}
@@ -233,7 +236,7 @@ export function ForgotPasswordPage() {
   if (sent) {
     return (
       <Shell title="Check your email">
-        <p className="text-ink/70">If there is an account for {email}, a link to set a new password is on its way.</p>
+        <p className="text-muted">If there is an account for {email}, a link to set a new password is on its way.</p>
       </Shell>
     )
   }
@@ -269,7 +272,7 @@ export function ResetPasswordPage() {
   if (!user) {
     return (
       <Shell title="That link has expired">
-        <p className="mb-5 text-ink/70">Reset links work once and only for a short time.</p>
+        <p className="mb-5 text-muted">Reset links work once and only for a short time.</p>
         <Link to="/forgot-password" className="btn-primary">
           Get a new link
         </Link>

@@ -1,4 +1,4 @@
-import { Clapperboard, LogIn, Plus, UserRound, UsersRound } from 'lucide-react'
+import { Clapperboard, Lock, LogIn, Plus, ShieldCheck, UserRound, UsersRound } from 'lucide-react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { usePostModal } from '../context/PostModalContext'
@@ -6,16 +6,16 @@ import { Avatar } from './Images'
 
 const topLink = ({ isActive }: { isActive: boolean }) =>
   `flex h-full items-center border-b-2 px-1 pt-0.5 font-semibold transition-colors ${
-    isActive ? 'border-accent text-ink' : 'border-transparent text-ink/70 hover:text-ink'
+    isActive ? 'border-sky text-ink' : 'border-transparent text-muted hover:text-ink'
   }`
 
 const bottomLink = ({ isActive }: { isActive: boolean }) =>
   `flex flex-1 flex-col items-center gap-1 border-t-2 py-2 text-xs font-medium ${
-    isActive ? 'border-accent text-ink' : 'border-transparent text-ink/70'
+    isActive ? 'border-sky text-ink' : 'border-transparent text-muted'
   }`
 
 export function Layout() {
-  const { user, profile, loading } = useAuth()
+  const { user, profile, loading, adminRole, moderation } = useAuth()
   const openPostForm = usePostModal()
   const { pathname, search } = useLocation()
   // Where to return after logging in, unless we are already on an auth page.
@@ -26,15 +26,15 @@ export function Layout() {
     <div className="flex min-h-dvh flex-col">
       <a
         href="#main"
-        className="sr-only rounded bg-coral px-4 py-2 font-semibold text-ink focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50"
+        className="sr-only rounded bg-teal px-4 py-2 font-semibold text-canvas focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50"
       >
         Skip to content
       </a>
 
-      <header className="sticky top-0 z-30 border-b border-accent/60 bg-canvas">
+      <header className="sticky top-0 z-30 border-b border-line/50 bg-panel">
         <div className="mx-auto flex h-15 max-w-7xl items-center gap-8 px-4 sm:px-6">
           <Link to="/" className="font-display text-3xl font-bold tracking-tight">
-            TH<span className="ml-0.5 rounded bg-coral px-1.5">Series</span>
+            TH<span className="text-sky">Series</span>
           </Link>
           <nav aria-label="Main" className="hidden h-full gap-6 md:flex">
             <NavLink to="/" end className={topLink}>
@@ -43,6 +43,11 @@ export function Layout() {
             <NavLink to="/artists" className={topLink}>
               Artists
             </NavLink>
+            {adminRole && (
+              <NavLink to="/admin" className={topLink}>
+                Admin
+              </NavLink>
+            )}
           </nav>
           {!loading && (
             <div className="ml-auto hidden items-center gap-3 md:flex">
@@ -65,13 +70,21 @@ export function Layout() {
         </div>
       </header>
 
+      {moderation?.locked && (
+        <p role="status" className="border-b border-line/50 bg-navy px-4 py-3 text-center text-sm font-medium text-white">
+          <Lock className="mr-2 inline size-4 align-[-3px]" aria-hidden />
+          Your account is locked. You can look around, but you can't post, rate or comment.
+          {moderation.reason && ` Reason: ${moderation.reason}`}
+        </p>
+      )}
+
       <main id="main" className="mx-auto w-full max-w-7xl flex-1 px-4 pt-6 pb-28 sm:px-6 md:pt-8 md:pb-16">
         <Outlet />
       </main>
 
       <nav
         aria-label="Main"
-        className="fixed inset-x-0 bottom-0 z-30 flex border-t border-accent/60 bg-canvas pb-[env(safe-area-inset-bottom)] md:hidden"
+        className="fixed inset-x-0 bottom-0 z-30 flex border-t border-line/50 bg-panel pb-[env(safe-area-inset-bottom)] md:hidden"
       >
         <NavLink to="/" end className={bottomLink}>
           <Clapperboard className="size-5.5" aria-hidden /> Feed
@@ -82,6 +95,11 @@ export function Layout() {
         <button type="button" className={bottomLink({ isActive: false })} onClick={() => openPostForm()}>
           <Plus className="size-5.5" aria-hidden /> New post
         </button>
+        {adminRole && (
+          <NavLink to="/admin" className={bottomLink}>
+            <ShieldCheck className="size-5.5" aria-hidden /> Admin
+          </NavLink>
+        )}
         {user ? (
           <NavLink to={`/profile/${user.id}`} className={bottomLink}>
             <UserRound className="size-5.5" aria-hidden /> Profile

@@ -9,6 +9,7 @@ import { errorMessage, fullDate, timeAgo } from '../lib/format'
 import type { Comment } from '../lib/types'
 import { Avatar } from './Images'
 import { ConfirmModal } from './Modal'
+import { ReportButton } from './ReportButton'
 import { ErrorState, Spinner } from './ui'
 
 const MAX_LENGTH = 2000
@@ -50,7 +51,7 @@ export function Comments({ postId }: { postId: string }) {
     <section aria-labelledby="comments-heading">
       <h2 id="comments-heading" className="text-3xl">
         Comments{' '}
-        {comments.data && <span className="text-ink/70">{comments.data.length.toLocaleString()}</span>}
+        {comments.data && <span className="text-muted">{comments.data.length.toLocaleString()}</span>}
       </h2>
 
       {user ? (
@@ -71,7 +72,7 @@ export function Comments({ postId }: { postId: string }) {
           </div>
         </form>
       ) : (
-        <p className="mt-3 text-ink/70">
+        <p className="mt-3 text-muted">
           <Link to="/login" state={{ from: location.pathname }} className="link">
             Log in
           </Link>{' '}
@@ -85,7 +86,7 @@ export function Comments({ postId }: { postId: string }) {
         ) : !comments.data ? (
           <ErrorState error={comments.error} onRetry={() => comments.refetch()} />
         ) : comments.data.length === 0 ? (
-          <p className="text-ink/70">No comments yet.</p>
+          <p className="text-muted">No comments yet.</p>
         ) : (
           <ul className="space-y-3">
             {comments.data.map((c) => (
@@ -99,6 +100,7 @@ export function Comments({ postId }: { postId: string }) {
 }
 
 function CommentItem({ comment, mine }: { comment: Comment; mine: boolean }) {
+  const { adminRole } = useAuth()
   const toast = useToast()
   const queryClient = useQueryClient()
   const [draft, setDraft] = useState<string | null>(null)
@@ -136,18 +138,33 @@ function CommentItem({ comment, mine }: { comment: Comment; mine: boolean }) {
             <Link to={`/profile/${comment.author.id}`} className="truncate font-semibold hover:underline">
               {comment.author.username}
             </Link>
-            <time dateTime={comment.created_at} title={fullDate(comment.created_at)} className="text-sm text-ink/70">
+            <time dateTime={comment.created_at} title={fullDate(comment.created_at)} className="text-sm text-muted">
               {timeAgo(comment.created_at)}
             </time>
           </div>
-          {mine && draft === null && (
+          {draft === null && (
             <div className="-mt-1 -mr-2 flex">
-              <button type="button" className="btn-icon" aria-label="Edit comment" onClick={() => setDraft(comment.body)}>
-                <Pencil className="size-4" />
-              </button>
-              <button type="button" className="btn-icon" aria-label="Delete comment" onClick={() => setConfirming(true)}>
-                <Trash2 className="size-4" />
-              </button>
+              {mine && (
+                <button
+                  type="button"
+                  className="btn-icon"
+                  aria-label="Edit comment"
+                  onClick={() => setDraft(comment.body)}
+                >
+                  <Pencil className="size-4" />
+                </button>
+              )}
+              {(mine || adminRole) && (
+                <button
+                  type="button"
+                  className="btn-icon"
+                  aria-label="Delete comment"
+                  onClick={() => setConfirming(true)}
+                >
+                  <Trash2 className="size-4" />
+                </button>
+              )}
+              {!mine && !adminRole && <ReportButton target="comment" id={comment.id} iconOnly />}
             </div>
           )}
         </div>

@@ -13,10 +13,10 @@ const SCORES = Array.from({ length: MAX_SCORE }, (_, i) => i + 1)
 
 /** Average and vote count, compact enough for a card. */
 export function RatingBadge({ post }: { post: Post }) {
-  if (post.avg_rating === null) return <span className="text-sm text-ink/70">No ratings yet</span>
+  if (post.avg_rating === null) return <span className="text-sm text-muted">No ratings yet</span>
   return (
-    <span className="inline-flex items-center gap-1 text-sm text-ink/70">
-      <Star className="size-4 fill-coral text-ink" aria-hidden />
+    <span className="inline-flex items-center gap-1 text-sm text-muted">
+      <Star className="size-4 fill-gold text-gold" aria-hidden />
       <span className="sr-only">Average rating</span>
       <strong className="font-semibold text-ink">{post.avg_rating.toFixed(1)}</strong>
       <span>
@@ -41,9 +41,9 @@ function StarRow({ className }: { className: string }) {
 function AverageStars({ value }: { value: number }) {
   return (
     <span aria-hidden className="relative inline-block">
-      <StarRow className="text-ink" />
+      <StarRow className="text-gold" />
       <span className="absolute inset-y-0 left-0 overflow-hidden" style={{ width: `${(value / MAX_SCORE) * 100}%` }}>
-        <StarRow className="fill-coral text-ink" />
+        <StarRow className="fill-gold text-gold" />
       </span>
     </span>
   )
@@ -78,9 +78,9 @@ export function RatingPanel({ post }: { post: Post }) {
   const shown = hovered ?? current
 
   return (
-    <section aria-label="Ratings" className="grid gap-6 border-y border-accent/60 py-5 sm:grid-cols-2">
+    <section aria-label="Ratings" className="grid gap-6 border-y border-line/50 py-5 sm:grid-cols-2">
       <div>
-        <h2 className="font-sans text-sm font-medium text-ink/70">Community rating</h2>
+        <h2 className="font-sans text-sm font-medium text-muted">Community rating</h2>
         {post.avg_rating === null ? (
           <p className="mt-1.5 text-lg font-medium">No ratings yet</p>
         ) : (
@@ -88,7 +88,7 @@ export function RatingPanel({ post }: { post: Post }) {
             <span className="font-display text-5xl leading-none font-bold">{post.avg_rating.toFixed(1)}</span>
             <div>
               <AverageStars value={post.avg_rating} />
-              <p className="text-sm text-ink/70">
+              <p className="text-sm text-muted">
                 out of {MAX_SCORE}, {plural(post.rating_count, 'vote')}
               </p>
             </div>
@@ -97,7 +97,7 @@ export function RatingPanel({ post }: { post: Post }) {
       </div>
 
       <div>
-        <h2 className="font-sans text-sm font-medium text-ink/70">Your rating</h2>
+        <h2 className="font-sans text-sm font-medium text-muted">Your rating</h2>
         {user ? (
           <>
             <div className="mt-1 -ml-1.5 flex w-fit" onPointerLeave={() => setHovered(null)}>
@@ -112,11 +112,11 @@ export function RatingPanel({ post }: { post: Post }) {
                   onClick={() => rate.mutate(n)}
                   className="rounded p-1.5"
                 >
-                  <Star className={`size-8 text-ink transition-colors ${n <= shown ? 'fill-coral' : ''}`} />
+                  <Star className={`size-8 text-gold transition-colors ${n <= shown ? 'fill-gold' : ''}`} />
                 </button>
               ))}
             </div>
-            <p className="min-h-5 text-sm text-ink/70">
+            <p className="min-h-5 text-sm text-muted">
               {mine === null ? (
                 'Pick a star to rate it.'
               ) : (

@@ -36,11 +36,11 @@ export function Modal({
         e.preventDefault()
         onClose()
       }}
-      className={`m-auto max-h-[calc(100dvh-1.5rem)] w-[calc(100%-1.5rem)] overflow-y-auto overscroll-contain rounded-lg border border-accent/60 bg-canvas text-ink ${
+      className={`m-auto max-h-[calc(100dvh-1.5rem)] w-[calc(100%-1.5rem)] overflow-y-auto overscroll-contain rounded-lg border border-line/50 bg-panel text-ink ${
         wide ? 'max-w-2xl' : 'max-w-md'
       }`}
     >
-      <header className="sticky top-0 z-10 flex items-center justify-between gap-4 border-b border-accent/60 bg-canvas py-3 pr-3 pl-5">
+      <header className="sticky top-0 z-10 flex items-center justify-between gap-4 border-b border-line/50 bg-panel py-3 pr-3 pl-5">
         <h2 id={titleId} className="text-2xl">
           {title}
         </h2>
@@ -70,7 +70,7 @@ export function ConfirmModal({
 }) {
   return (
     <Modal title={title} onClose={onClose}>
-      <p className="text-ink/70">{body}</p>
+      <p className="text-muted">{body}</p>
       <div className="mt-6 flex justify-end gap-2">
         <button type="button" className="btn-outline" onClick={onClose}>
           Cancel

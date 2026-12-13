@@ -5,6 +5,7 @@ import { useNavigate, useParams } from 'react-router-dom'
 import { Avatar } from '../components/Images'
 import { PostGrid } from '../components/PostGrid'
 import { ProfileForm } from '../components/ProfileForm'
+import { ReportButton } from '../components/ReportButton'
 import { EmptyState, ErrorState, Segmented, Spinner } from '../components/ui'
 import { useAuth } from '../context/AuthContext'
 import { usePostModal } from '../context/PostModalContext'
@@ -16,7 +17,7 @@ import { NotFoundPage } from './NotFoundPage'
 
 export function ProfilePage() {
   const { id = '' } = useParams()
-  const { user } = useAuth()
+  const { user, adminRole } = useAuth()
   const navigate = useNavigate()
   const openPostForm = usePostModal()
   const [tab, setTab] = useState<'posts' | 'rated'>('posts')
@@ -42,10 +43,10 @@ export function ProfilePage() {
         <Avatar src={profile.avatar_url} name={profile.username} className="size-28 text-6xl" />
         <div className="min-w-0 flex-1">
           <h1 className="text-4xl leading-none font-bold break-words sm:text-5xl">{profile.username}</h1>
-          <p className="mt-2 text-ink/70">Joined {monthYear(profile.created_at)}</p>
+          <p className="mt-2 text-muted">Joined {monthYear(profile.created_at)}</p>
           {profile.bio && <p className="mt-2 max-w-2xl break-words whitespace-pre-wrap">{profile.bio}</p>}
         </div>
-        {mine && (
+        {mine ? (
           <div className="flex gap-2">
             <button type="button" className="btn-outline" onClick={() => setEditing(true)}>
               <Pencil className="size-4" aria-hidden /> Edit profile
@@ -54,6 +55,12 @@ export function ProfilePage() {
               <LogOut className="size-4" aria-hidden /> Log out
             </button>
           </div>
+        ) : (
+          !adminRole && (
+            <div>
+              <ReportButton target="user" id={profile.id} />
+            </div>
+          )
         )}
       </header>
 

@@ -82,12 +82,12 @@ function ArtistCard({ artist }: { artist: Artist }) {
   return (
     <Link
       to={`/artists/${artist.id}`}
-      className="card flex flex-col overflow-hidden transition-colors hover:border-accent"
+      className="card flex flex-col overflow-hidden transition-colors hover:border-sky"
     >
       <ArtistPhoto src={artist.photo_url} name={artist.name} />
       <div className="p-3">
         <h2 className="text-xl leading-tight break-words">{artist.name}</h2>
-        <p className="text-sm font-medium text-ink/70">{artist.role}</p>
+        <p className="text-sm font-medium text-muted">{artist.role}</p>
         {artist.bio && <p className="mt-1.5 line-clamp-3 text-sm">{artist.bio}</p>}
       </div>
     </Link>

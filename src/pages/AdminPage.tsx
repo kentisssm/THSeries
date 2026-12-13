@@ -1,0 +1,499 @@
+import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { useState, type ReactNode } from 'react'
+import { Link, Navigate, useSearchParams } from 'react-router-dom'
+import { Avatar } from '../components/Images'
+import { ConfirmModal, Modal } from '../components/Modal'
+import { LoadMore } from '../components/PostGrid'
+import { SearchBox } from '../components/SearchBox'
+import { EmptyState, ErrorState, FormError, Segmented, Spinner } from '../components/ui'
+import { useAuth } from '../context/AuthContext'
+import { useToast } from '../context/ToastContext'
+import {
+  deleteAccount,
+  deletePost,
+  listAccounts,
+  listFeed,
+  listReports,
+  moderateAccount,
+  resolveReport,
+  setAdmin,
+} from '../lib/api'
+import { REPORT_REASONS } from '../lib/constants'
+import { errorMessage, fullDate, plural, timeAgo } from '../lib/format'
+import { usePaged, useTitle } from '../lib/hooks'
+import type { Account, AccountFilter, Post, Report, ReportAction } from '../lib/types'
+import { NotFoundPage } from './NotFoundPage'
+
+type Tab = 'reports' | 'accounts' | 'posts'
+
+export default function AdminPage() {
+  useTitle('Admin')
+  const { user, loading, adminRole, roleLoading } = useAuth()
+  const [params, setParams] = useSearchParams()
+  const param = params.get('tab')
+  const tab: Tab = param === 'accounts' || param === 'posts' ? param : 'reports'
+
+  if (loading || roleLoading) return <Spinner />
+  if (!user) return <Navigate to="/login" state={{ from: '/admin' }} replace />
+  if (!adminRole) return <NotFoundPage />
+
+  return (
+    <>
+      <h1 className="text-4xl sm:text-5xl">Admin</h1>
+      <p className="mt-1 text-muted">You are {adminRole === 'super_admin' ? 'the super admin' : 'an admin'}.</p>
+      <div className="mt-6 mb-6 w-fit">
+        <Segmented
+          label="Section"
+          options={[
+            { value: 'reports', label: 'Reports' },
+            { value: 'accounts', label: 'Accounts' },
+            { value: 'posts', label: 'Posts' },
+          ]}
+          value={tab}
+          onChange={(v) => setParams({ tab: v }, { replace: true })}
+        />
+      </div>
+      {tab === 'reports' && <Reports />}
+      {tab === 'accounts' && <Accounts isSuper={adminRole === 'super_admin'} />}
+      {tab === 'posts' && <Posts />}
+    </>
+  )
+}
+
+/** Runs an admin action, then refreshes everything: a ban or removal can change any page. */
+function useAdminAction<T>(action: (input: T) => Promise<unknown>, done: string, onDone: () => void) {
+  const toast = useToast()
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: action,
+    onSuccess: () => {
+      onDone()
+      toast(done)
+      return queryClient.invalidateQueries()
+    },
+  })
+}
+
+function PagedList<T extends { id: string }>({
+  query,
+  empty,
+  children,
+}: {
+  query: ReturnType<typeof usePaged<T>>
+  empty: string
+  children: (item: T) => ReactNode
+}) {
+  if (query.isPending) return <Spinner />
+  if (query.isError && !query.items.length) return <ErrorState error={query.error} onRetry={() => query.refetch()} />
+  if (!query.items.length) return <EmptyState title={empty} />
+  return (
+    <>
+      <ul className="space-y-3">
+        {query.items.map((item) => (
+          <li key={item.id} className="card p-4">
+            {children(item)}
+          </li>
+        ))}
+      </ul>
+      <LoadMore query={query} />
+    </>
+  )
+}
+
+// ---- Reports --------------------------------------------------------------
+
+const TARGET_LABEL = { post: 'Post', comment: 'Comment', user: 'Member' }
+const OUTCOME = { dismissed: 'Dismissed', content_removed: 'Content removed', account_banned: 'Account banned' }
+
+function Reports() {
+  const [view, setView] = useState<'open' | 'closed'>('open')
+  const query = usePaged(['admin', 'reports', view], (page) => listReports(view === 'open', page))
+  const [pending, setPending] = useState<{ report: Report; action: ReportAction } | null>(null)
+
+  return (
+    <>
+      <div className="mb-4 w-fit">
+        <Segmented
+          label="Show"
+          options={[
+            { value: 'open', label: 'Open' },
+            { value: 'closed', label: 'Resolved' },
+          ]}
+          value={view}
+          onChange={setView}
+        />
+      </div>
+      <PagedList query={query} empty={view === 'open' ? 'No open reports' : 'Nothing resolved yet'}>
+        {(r) => (
+          <ReportRow report={r} onAction={(action) => setPending({ report: r, action })} />
+        )}
+      </PagedList>
+      {pending && <ResolveModal {...pending} onClose={() => setPending(null)} />}
+    </>
+  )
+}
+
+function ReportRow({ report: r, onAction }: { report: Report; onAction: (action: ReportAction) => void }) {
+  const link = r.target_type === 'user' ? r.reported_user_id && `/profile/${r.reported_user_id}` : r.post_id && `/post/${r.post_id}`
+  return (
+    <>
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+        <span className="rounded bg-teal px-2 py-0.5 text-xs font-semibold text-canvas">{TARGET_LABEL[r.target_type]}</span>
+        <strong className="font-semibold">{REPORT_REASONS[r.reason] ?? r.reason}</strong>
+        <time dateTime={r.created_at} title={fullDate(r.created_at)} className="text-sm text-muted">
+          {timeAgo(r.created_at)}
+        </time>
+      </div>
+      <blockquote className="mt-3 line-clamp-6 border-l-2 border-line pl-3 break-words whitespace-pre-wrap">
+        {r.excerpt}
+      </blockquote>
+      {r.details && <p className="mt-3 text-sm break-words whitespace-pre-wrap">Note: {r.details}</p>}
+      <p className="mt-3 text-sm text-muted">
+        By {r.reported_name ?? 'a deleted account'}. Reported by {r.reporter_name ?? 'a deleted account'}.
+        {link && r.status !== 'content_removed' && (
+          <>
+            {' '}
+            <Link to={link} className="link">
+              Open
+            </Link>
+          </>
+        )}
+      </p>
+      {r.status === 'open' ? (
+        <div className="mt-4 flex flex-wrap gap-2">
+          <button type="button" className="btn-outline" onClick={() => onAction('dismissed')}>
+            Dismiss
+          </button>
+          {(r.target_type === 'post' ? r.post_id : r.comment_id) && (
+            <button type="button" className="btn-outline" onClick={() => onAction('content_removed')}>
+              Remove {r.target_type}
+            </button>
+          )}
+          {r.reported_user_id && !r.reported_is_admin && (
+            <button type="button" className="btn-outline" onClick={() => onAction('account_banned')}>
+              Ban account
+            </button>
+          )}
+        </div>
+      ) : (
+        <p className="mt-3 text-sm font-medium">
+          {OUTCOME[r.status]}
+          {r.resolved_by_name && ` by ${r.resolved_by_name}`}
+          {r.resolved_at && `, ${timeAgo(r.resolved_at)}`}
+        </p>
+      )}
+    </>
+  )
+}
+
+function ResolveModal({ report, action, onClose }: { report: Report; action: ReportAction; onClose: () => void }) {
+  const toast = useToast()
+  const run = useAdminAction(() => resolveReport(report, action), OUTCOME[action], onClose)
+  const copy = {
+    dismissed: {
+      title: 'Dismiss report?',
+      body: 'Nothing happens to what was reported.',
+      confirm: 'Dismiss report',
+    },
+    content_removed: {
+      title: `Remove this ${report.target_type}?`,
+      body: `The ${report.target_type} is deleted for everyone, and other open reports about it are closed. This can't be undone.`,
+      confirm: `Remove ${report.target_type}`,
+    },
+    account_banned: {
+      title: `Ban ${report.reported_name}?`,
+      body: 'They are signed out and can no longer log in. Everything they posted is hidden. You can unban them under Accounts.',
+      confirm: 'Ban account',
+    },
+  }[action]
+  return (
+    <ConfirmModal
+      title={copy.title}
+      body={copy.body}
+      confirmLabel={copy.confirm}
+      busy={run.isPending}
+      onClose={onClose}
+      onConfirm={() =>
+        run.mutate(undefined, {
+          onError: (e) => {
+            onClose()
+            toast(errorMessage(e), 'error')
+          },
+        })
+      }
+    />
+  )
+}
+
+// ---- Accounts -------------------------------------------------------------
+
+type AccountAction = 'lock' | 'unlock' | 'ban' | 'unban' | 'delete' | 'make-admin' | 'remove-admin'
+
+function Accounts({ isSuper }: { isSuper: boolean }) {
+  const [search, setSearch] = useState('')
+  const [filter, setFilter] = useState<AccountFilter>('all')
+  const [pending, setPending] = useState<{ account: Account; action: AccountAction } | null>(null)
+  const query = usePaged(['admin', 'accounts', search, filter], (page) => listAccounts(search, filter, page))
+
+  return (
+    <>
+      <div className="mb-4 flex flex-col gap-3 md:flex-row md:items-center">
+        <SearchBox label="Search username or email" value={search} onChange={setSearch} />
+        <Segmented
+          label="Filter"
+          options={[
+            { value: 'all', label: 'All' },
+            { value: 'admins', label: 'Admins' },
+            { value: 'locked', label: 'Locked' },
+            { value: 'banned', label: 'Banned' },
+          ]}
+          value={filter}
+          onChange={setFilter}
+        />
+      </div>
+      <PagedList query={query} empty="No accounts match">
+        {(a) => <AccountRow account={a} isSuper={isSuper} onAction={(action) => setPending({ account: a, action })} />}
+      </PagedList>
+      {pending && <AccountModal {...pending} onClose={() => setPending(null)} />}
+    </>
+  )
+}
+
+function AccountRow({
+  account: a,
+  isSuper,
+  onAction,
+}: {
+  account: Account
+  isSuper: boolean
+  onAction: (action: AccountAction) => void
+}) {
+  const actions: [AccountAction, string][] = a.admin_role
+    ? isSuper && a.admin_role === 'co_admin'
+      ? [['remove-admin', 'Remove admin']]
+      : []
+    : [
+        a.locked ? ['unlock', 'Unlock'] : ['lock', 'Lock'],
+        a.banned ? ['unban', 'Unban'] : ['ban', 'Ban'],
+        ['delete', 'Delete'],
+        ...(isSuper && !a.locked && !a.banned ? ([['make-admin', 'Make admin']] as [AccountAction, string][]) : []),
+      ]
+  return (
+    <div className="flex flex-col gap-4 lg:flex-row lg:items-center">
+      <div className="flex min-w-0 flex-1 gap-3">
+        <Avatar src={a.avatar_url} name={a.username} />
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center gap-2">
+            {/* A banned member's public profile is hidden, so there is nothing to link to. */}
+            {a.banned ? (
+              <span className="font-semibold break-all">{a.username}</span>
+            ) : (
+              <Link to={`/profile/${a.id}`} className="font-semibold break-all hover:underline">
+                {a.username}
+              </Link>
+            )}
+            {a.admin_role && <Badge>{a.admin_role === 'super_admin' ? 'Super admin' : 'Admin'}</Badge>}
+            {a.locked && <Badge warn>Locked</Badge>}
+            {a.banned && <Badge warn>Banned</Badge>}
+          </div>
+          <p className="text-sm break-all text-muted">{a.email}</p>
+          <p className="text-sm text-muted">
+            {plural(a.post_count, 'post')}, {plural(a.comment_count, 'comment')}. Joined {timeAgo(a.created_at)}.{' '}
+            {a.last_sign_in_at ? `Last login ${timeAgo(a.last_sign_in_at)}.` : 'Never logged in.'}
+          </p>
+          {(a.locked || a.banned) && a.reason && <p className="mt-1 text-sm break-words">Reason: {a.reason}</p>}
+        </div>
+      </div>
+      {actions.length > 0 && (
+        <div className="flex flex-wrap gap-2">
+          {actions.map(([action, label]) => (
+            <button key={action} type="button" className="btn-outline" onClick={() => onAction(action)}>
+              {label}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  )
+}
+
+function Badge({ warn = false, children }: { warn?: boolean; children: ReactNode }) {
+  return (
+    <span className={`rounded px-2 py-0.5 text-xs font-semibold text-canvas ${warn ? 'bg-gold' : 'bg-teal'}`}>
+      {children}
+    </span>
+  )
+}
+
+function AccountModal({ account, action, onClose }: { account: Account; action: AccountAction; onClose: () => void }) {
+  const { id, username } = account
+  const [reason, setReason] = useState('')
+  const [typed, setTyped] = useState('')
+  const copy: Record<AccountAction, { title: string; body: string; confirm: string; done: string }> = {
+    lock: {
+      title: `Lock ${username}?`,
+      body: "They can still log in and look around, but can't post, rate, comment or change anything. Their posts stay up.",
+      confirm: 'Lock account',
+      done: 'Account locked',
+    },
+    unlock: {
+      title: `Unlock ${username}?`,
+      body: 'They can post, rate and comment again.',
+      confirm: 'Unlock account',
+      done: 'Account unlocked',
+    },
+    ban: {
+      title: `Ban ${username}?`,
+      body: 'They are signed out and can no longer log in. Everything they posted is hidden until you unban them.',
+      confirm: 'Ban account',
+      done: 'Account banned',
+    },
+    unban: {
+      title: `Unban ${username}?`,
+      body: 'They can log in again, and their posts, ratings and comments come back.',
+      confirm: 'Unban account',
+      done: 'Account unbanned',
+    },
+    delete: {
+      title: `Delete ${username}?`,
+      body: "Their account and all their posts, ratings and comments are erased. This can't be undone. To only hide them, ban the account instead.",
+      confirm: 'Delete account',
+      done: 'Account deleted',
+    },
+    'make-admin': {
+      title: `Make ${username} an admin?`,
+      body: 'They can handle reports, remove any post or comment, see email addresses, and lock, ban or delete members. They cannot add other admins.',
+      confirm: 'Make admin',
+      done: 'Admin added',
+    },
+    'remove-admin': {
+      title: `Remove ${username} as admin?`,
+      body: 'They become an ordinary member again.',
+      confirm: 'Remove admin',
+      done: 'Admin removed',
+    },
+  }
+  const run = useAdminAction(
+    () => {
+      if (action === 'delete') return deleteAccount(id)
+      if (action === 'make-admin') return setAdmin(id, true)
+      if (action === 'remove-admin') return setAdmin(id, false)
+      return moderateAccount(id, action, reason)
+    },
+    copy[action].done,
+    onClose,
+  )
+
+  return (
+    <Modal title={copy[action].title} onClose={() => !run.isPending && onClose()}>
+      <form
+        className="space-y-5"
+        onSubmit={(e) => {
+          e.preventDefault()
+          run.mutate(undefined)
+        }}
+      >
+        <p className="text-muted">{copy[action].body}</p>
+        {(action === 'lock' || action === 'ban') && (
+          <div>
+            <label htmlFor="moderation-reason" className="label">
+              Reason <span className="font-normal text-muted">(optional)</span>
+            </label>
+            <input
+              id="moderation-reason"
+              className="field"
+              maxLength={500}
+              value={reason}
+              onChange={(e) => setReason(e.target.value)}
+            />
+            <p className="mt-1.5 text-sm text-muted">
+              {action === 'lock' ? 'The member sees this.' : 'Shown to admins in the accounts list.'}
+            </p>
+          </div>
+        )}
+        {action === 'delete' && (
+          <div>
+            <label htmlFor="delete-confirm" className="label">
+              Type {username} to confirm
+            </label>
+            <input
+              id="delete-confirm"
+              className="field"
+              autoComplete="off"
+              value={typed}
+              onChange={(e) => setTyped(e.target.value)}
+            />
+          </div>
+        )}
+        <FormError message={run.isError ? errorMessage(run.error) : null} />
+        <div className="flex justify-end gap-2">
+          <button type="button" className="btn-outline" onClick={onClose} disabled={run.isPending}>
+            Cancel
+          </button>
+          <button className="btn-primary" disabled={run.isPending || (action === 'delete' && typed !== username)}>
+            {copy[action].confirm}
+          </button>
+        </div>
+      </form>
+    </Modal>
+  )
+}
+
+// ---- Posts ----------------------------------------------------------------
+
+function Posts() {
+  const toast = useToast()
+  const [search, setSearch] = useState('')
+  const [deleting, setDeleting] = useState<Post | null>(null)
+  const query = usePaged(['posts', 'admin', search], (page) =>
+    listFeed({ search, type: null, genre: null, sort: 'newest' }, page),
+  )
+  const remove = useAdminAction((post: Post) => deletePost(post), 'Post deleted', () => setDeleting(null))
+
+  return (
+    <>
+      <div className="mb-4 flex">
+        <SearchBox label="Search titles" value={search} onChange={setSearch} />
+      </div>
+      <PagedList query={query} empty={search ? 'No posts match' : 'No posts yet'}>
+        {(p) => (
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="min-w-0">
+              <Link to={`/post/${p.id}`} className="font-semibold break-words hover:underline">
+                {p.title}
+              </Link>
+              <p className="text-sm text-muted">
+                {p.type}, {p.release_year}. Posted by {p.author.username} {timeAgo(p.created_at)}.
+              </p>
+            </div>
+            <button
+              type="button"
+              className="btn-outline"
+              aria-label={`Delete ${p.title}`}
+              onClick={() => setDeleting(p)}
+            >
+              Delete
+            </button>
+          </div>
+        )}
+      </PagedList>
+      {deleting && (
+        <ConfirmModal
+          title="Delete post?"
+          body={`“${deleting.title}” will be removed along with its ratings and comments. This can't be undone.`}
+          confirmLabel="Delete post"
+          busy={remove.isPending}
+          onClose={() => setDeleting(null)}
+          onConfirm={() =>
+            remove.mutate(deleting, {
+              onError: (e) => {
+                setDeleting(null)
+                toast(errorMessage(e), 'error')
+              },
+            })
+          }
+        />
+      )}
+    </>
+  )
+}

@@ -5,7 +5,7 @@ import { errorMessage } from '../lib/format'
 export function Spinner({ label = 'Loading' }: { label?: string }) {
   return (
     <div role="status" className="flex justify-center py-16">
-      <LoaderCircle className="size-7 animate-spin text-ink" aria-hidden />
+      <LoaderCircle className="size-7 animate-spin text-sky" aria-hidden />
       <span className="sr-only">{label}</span>
     </div>
   )
@@ -13,9 +13,9 @@ export function Spinner({ label = 'Loading' }: { label?: string }) {
 
 export function EmptyState({ title, children }: { title: string; children?: ReactNode }) {
   return (
-    <div className="rounded-lg border border-dashed border-accent/70 px-6 py-14 text-center">
+    <div className="rounded-lg border border-dashed border-line/50 px-6 py-14 text-center">
       <h2 className="text-2xl">{title}</h2>
-      {children && <div className="mt-2 flex flex-col items-center gap-5 text-ink/70">{children}</div>}
+      {children && <div className="mt-2 flex flex-col items-center gap-5 text-muted">{children}</div>}
     </div>
   )
 }
@@ -62,7 +62,7 @@ export function Segmented<T extends string>({
   onChange: (value: T) => void
 }) {
   return (
-    <div role="group" aria-label={label} className="flex rounded-md border border-accent/60 p-1">
+    <div role="group" aria-label={label} className="flex rounded-md border border-line/50 p-1">
       {options.map((o) => (
         <button
           key={o.value}
@@ -70,7 +70,7 @@ export function Segmented<T extends string>({
           aria-pressed={o.value === value}
           onClick={() => onChange(o.value)}
           className={`min-h-8 flex-1 rounded px-2.5 text-sm sm:px-3.5 font-semibold whitespace-nowrap transition-colors ${
-            o.value === value ? 'bg-accent text-ink' : 'text-ink/70 hover:text-ink'
+            o.value === value ? 'bg-accent text-white' : 'text-muted hover:text-ink'
           }`}
         >
           {o.label}

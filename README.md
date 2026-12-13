@@ -7,7 +7,7 @@ React 19, Vite, TypeScript, Tailwind CSS v4, Lucide icons, TanStack Query, Supab
 ## 1. Set up Supabase
 
 1. Create a project at [supabase.com](https://supabase.com).
-2. Open **SQL Editor**, paste all of [`supabase/migrations/20261214000000_init.sql`](supabase/migrations/20261214000000_init.sql) and run it once. It creates the tables, security policies, sign-up trigger, realtime publication and storage buckets.
+2. Open **SQL Editor**, paste all of [`supabase/migrations/20261214000000_init.sql`](supabase/migrations/20261214000000_init.sql) and run it once. It creates the tables, security policies, sign-up trigger, realtime publication and storage buckets. Then do the same with [`20261215000000_admin.sql`](supabase/migrations/20261215000000_admin.sql), which adds admins and reports.
 3. In **Authentication > URL Configuration**:
    - **Site URL**: your production URL, e.g. `https://your-firebase-project-id.web.app`
    - **Redirect URLs**: add `http://localhost:5173/**` and `https://your-firebase-project-id.web.app/**`
@@ -49,6 +49,35 @@ You don't need `firebase init`. `firebase.json` is already configured, and init 
 
 `firebase.json` serves `/index.html` for every route so deep links work. The exception is `/assets/**`: those files are fingerprinted and cached for a year, so a missing one returns a 404 instead of a cached HTML page.
 
+## Admin accounts
+
+There is one super admin, who can add and remove other admins. Admins log in on the normal login page and land on `/admin`. Use a separate email for the admin account:
+
+1. Sign up on the site with the admin email and confirm it.
+2. In the Supabase SQL Editor, put that email in this query and run it:
+
+   ```sql
+   begin;
+   update public.app_admins set role = 'co_admin' where role = 'super_admin';
+   insert into public.app_admins (user_id, role)
+   select id, 'super_admin' from auth.users where lower(email) = lower('admin@example.com')
+   on conflict (user_id) do update set role = 'super_admin'
+   returning user_id, role;
+   commit;
+   ```
+
+Running it again with another email hands over the super admin role, and the previous super admin becomes a normal admin. If no account has that email, nobody is left as super admin, so check the spelling and run it again.
+
+The dashboard has three sections:
+
+- **Reports**: members can report posts, comments and other members. Dismiss a report, remove the content, or ban the account.
+- **Accounts**: search by username or email. Lock, ban or delete a member. The super admin also adds and removes admins here.
+- **Posts**: find and delete any post. Admins also get a delete button on every post, comment and artist, and can edit any artist.
+
+**Locked** members can log in and look around but not change anything. **Banned** members are signed out, can't log in, and everything they posted is hidden until they are unbanned. Admins can't be locked, banned or deleted until the super admin removes their admin access.
+
+Images uploaded by a deleted account stay in Storage. Remove them from the Supabase dashboard if needed.
+
 ## Project structure
 
 ```
@@ -64,7 +93,7 @@ src/
     hooks.ts, format.ts       Paging, dates, error messages
   context/                    Auth session, toasts, create/edit post modal
   components/                 Post cards, forms, ratings, comments, layout
-  pages/                      Feed, post, artists, artist, profile, login
+  pages/                      Feed, post, artists, artist, profile, login, admin
 ```
 
 ## Theme
@@ -73,13 +102,19 @@ Tailwind v4 is configured in CSS, so the theme is the `@theme` block in [`src/in
 
 | Token | Value | Used for |
 | --- | --- | --- |
-| `canvas` | `#FFEFD2` | Page, navigation, modals |
-| `surface` | `#FFF2A5` | Cards, comments, inputs |
-| `accent` | `#6AB0AF` | Primary buttons, active tabs, borders |
-| `coral` | `#F5A89A` | Star fills, badges, selected genres |
-| `ink` | `#12302F` | Text and icons (`ink/70` for metadata) |
-
-The first four are [this Color Hunt palette](https://colorhunt.co/palette/ffefd26ab0aff5a89afff2a5). `ink` is an addition: the palette has no color dark enough for readable text.
+| `canvas` | `#0B1120` | Page background |
+| `panel` | `#0F172A` | Navigation, modals |
+| `surface` | `#1E293B` | Cards, comments, inputs |
+| `line` | `#64748B` | Borders |
+| `accent` | `#2563EB` | Primary buttons, active tabs, selected genres |
+| `navy` | `#1E3A8A` | Button hover, avatars, placeholder posters |
+| `sky` | `#60A5FA` | Link underlines, focus rings, hover borders, logo |
+| `teal` | `#2DD4BF` | Movie/Series badges, tagged artists |
+| `gold` | `#FBBF24` | Stars |
+| `white` | `#FFFFFF` | Text on blue |
+| `ink` | `#F8FAFC` | Main text and icons |
+| `muted` | `#CBD5E1` | Secondary text |
+| `cloud` | `#F1F5F9` | Toasts |
 
 Tailwind's default colours are removed, so a class like `bg-red-500` produces nothing.
 
@@ -91,7 +126,7 @@ The browser is never trusted. Postgres enforces these:
 - People can edit and delete only their own posts and comments, and edit only their own profile.
 - One rating per person per post, from a `unique (post_id, user_id)` constraint. Rating again updates it.
 - Only a post's author can change which artists it links to.
-- Anyone signed in can add an artist, and whoever added it can edit it. Nobody can delete artists from the app, because that would strip them from other people's posts. Use the Supabase dashboard.
+- Anyone signed in can add an artist, and whoever added it can edit it. Only admins can delete artists, because that strips them from other people's posts.
 - Uploads must be images up to 5 MB, stored in the uploader's own folder.
 
 Averages and vote counts come from the `posts_with_stats` view, so they are always current.

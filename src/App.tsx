@@ -1,6 +1,7 @@
-import { useEffect } from 'react'
+import { lazy, Suspense, useEffect } from 'react'
 import { Route, Routes, useLocation } from 'react-router-dom'
 import { Layout } from './components/Layout'
+import { Spinner } from './components/ui'
 import { useToast } from './context/ToastContext'
 import { authRedirectError } from './lib/supabase'
 import { ArtistPage } from './pages/ArtistPage'
@@ -10,6 +11,9 @@ import { FeedPage } from './pages/FeedPage'
 import { NotFoundPage } from './pages/NotFoundPage'
 import { PostPage } from './pages/PostPage'
 import { ProfilePage } from './pages/ProfilePage'
+
+// Loaded on demand: most visitors never open it.
+const AdminPage = lazy(() => import('./pages/AdminPage'))
 
 export function App() {
   const { pathname } = useLocation()
@@ -31,6 +35,14 @@ export function App() {
         <Route path="artists" element={<ArtistsPage />} />
         <Route path="artists/:id" element={<ArtistPage />} />
         <Route path="profile/:id" element={<ProfilePage />} />
+        <Route
+          path="admin"
+          element={
+            <Suspense fallback={<Spinner />}>
+              <AdminPage />
+            </Suspense>
+          }
+        />
         <Route path="login" element={<LoginPage key="login" mode="login" />} />
         <Route path="signup" element={<LoginPage key="signup" mode="signup" />} />
         <Route path="forgot-password" element={<ForgotPasswordPage />} />
@@ -46,7 +58,7 @@ export function SetupNeeded() {
   return (
     <main className="mx-auto max-w-xl px-6 py-24">
       <h1 className="text-5xl">Connect Supabase to start</h1>
-      <p className="mt-4 text-ink/70">
+      <p className="mt-4 text-muted">
         Copy <code className="text-ink">.env.example</code> to <code className="text-ink">.env.local</code>, fill in
         your project URL and anon key, then restart the dev server. The README walks through every step.
       </p>

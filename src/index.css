@@ -1,17 +1,23 @@
 @import 'tailwindcss';
 
 /* Tailwind v4 is configured here instead of tailwind.config.js.
-   Each --color-* token generates utilities: bg-canvas, text-ink/70, border-accent/60... */
+   Each --color-* token generates utilities: bg-canvas, text-muted, border-line/50... */
 @theme {
   /* The palette is closed: Tailwind's default colours are removed on purpose. */
   --color-*: initial;
-  --color-canvas: #ffefd2; /* page, navigation, modals */
-  --color-surface: #fff2a5; /* cards, comment boxes, inputs */
-  --color-accent: #6ab0af; /* primary buttons, active tabs, borders, link underlines */
-  --color-coral: #f5a89a; /* star fills, badges, selected genres, button hover */
-  /* Not in the palette: its four colours are all too light to read as text on each
-     other, so this is a very dark shade of the teal. /70 for metadata. */
-  --color-ink: #12302f;
+  --color-canvas: #0b1120; /* page background, text on teal */
+  --color-panel: #0f172a; /* navigation, modals */
+  --color-surface: #1e293b; /* cards, comment boxes, inputs */
+  --color-line: #64748b; /* borders */
+  --color-accent: #2563eb; /* primary buttons, active tabs, selected genres */
+  --color-navy: #1e3a8a; /* button hover, avatars, placeholder posters */
+  --color-sky: #60a5fa; /* link underlines, focus rings, hover borders, logo */
+  --color-teal: #2dd4bf; /* Movie/Series badges, tagged artists */
+  --color-gold: #fbbf24; /* stars */
+  --color-white: #ffffff; /* text on blue */
+  --color-ink: #f8fafc; /* main text and icons */
+  --color-muted: #cbd5e1; /* secondary text */
+  --color-cloud: #f1f5f9; /* toasts */
   --color-transparent: transparent;
   --color-current: currentColor;
 
@@ -21,8 +27,8 @@
 
 @layer base {
   html {
-    color-scheme: light;
-    scrollbar-color: var(--color-accent) var(--color-canvas);
+    color-scheme: dark;
+    scrollbar-color: var(--color-line) var(--color-canvas);
   }
   body {
     @apply bg-canvas font-sans text-ink antialiased;
@@ -41,10 +47,10 @@
     cursor: not-allowed;
   }
   ::selection {
-    @apply bg-accent text-ink;
+    @apply bg-accent text-white;
   }
   :focus-visible {
-    outline: 2px solid var(--color-ink);
+    outline: 2px solid var(--color-sky);
     outline-offset: 2px;
   }
   @media (prefers-reduced-motion: reduce) {
@@ -63,37 +69,37 @@
 
 @layer components {
   .btn-primary {
-    @apply btn bg-accent text-ink enabled:hover:bg-coral;
+    @apply btn bg-accent text-white enabled:hover:bg-navy;
   }
   a.btn-primary {
-    @apply hover:bg-coral;
+    @apply hover:bg-navy;
   }
   .btn-outline {
-    @apply btn border border-accent text-ink hover:border-ink hover:bg-accent/20;
+    @apply btn border border-line text-ink hover:border-sky hover:bg-accent/20;
   }
   .btn-icon {
-    @apply inline-flex size-10 shrink-0 items-center justify-center rounded-md text-ink/70 transition-colors hover:bg-accent/25 hover:text-ink;
+    @apply inline-flex size-10 shrink-0 items-center justify-center rounded-md text-muted transition-colors hover:bg-accent/25 hover:text-ink;
   }
   .card {
-    @apply rounded-lg border border-accent/60 bg-surface;
+    @apply rounded-lg border border-line/50 bg-surface;
   }
   .field {
-    @apply min-h-10 w-full rounded-md border border-accent/60 bg-surface px-3 py-2 text-base text-ink placeholder:text-ink/70 focus:border-accent focus:outline-2 focus:outline-offset-0 focus:outline-accent sm:text-sm;
+    @apply min-h-10 w-full rounded-md border border-line/50 bg-surface px-3 py-2 text-base text-ink placeholder:text-muted focus:border-sky focus:outline-2 focus:outline-offset-0 focus:outline-sky sm:text-sm;
   }
   .label {
     @apply mb-1.5 block text-sm font-medium text-ink;
   }
   .link {
-    @apply font-medium text-ink underline decoration-accent decoration-2 underline-offset-4 hover:decoration-ink;
+    @apply font-medium text-ink underline decoration-sky decoration-2 underline-offset-4 hover:decoration-ink;
   }
   .chip {
-    @apply inline-flex min-h-9 items-center gap-1.5 rounded-full border border-accent/70 px-3.5 text-sm font-medium text-ink/70 transition-colors hover:border-accent hover:text-ink;
+    @apply inline-flex min-h-9 items-center gap-1.5 rounded-full border border-line/50 px-3.5 text-sm font-medium text-muted transition-colors hover:border-sky hover:text-ink;
   }
   .chip-on {
-    @apply border-ink bg-coral text-ink hover:border-ink hover:text-ink;
+    @apply border-accent bg-accent text-white hover:border-accent hover:text-white;
   }
 }
 
 dialog::backdrop {
-  background: color-mix(in srgb, var(--color-ink) 55%, transparent);
+  background: color-mix(in srgb, var(--color-canvas) 80%, transparent);
 }
