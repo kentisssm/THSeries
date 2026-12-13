@@ -99,14 +99,17 @@
   right: max(var(--gutter) - 0.5rem, env(safe-area-inset-right));
 }
 
-/* As many columns as fit: two on a small phone, six or more on a computer. */
+/* As many columns as fit: two on a small phone. Eight on computers. */
 @utility card-grid {
   display: grid;
   gap: 0.75rem;
   grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr));
   @variant sm {
     gap: 1rem;
-    grid-template-columns: repeat(auto-fill, minmax(clamp(10.5rem, 13vw, 16rem), 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr));
+  }
+  @media (width >= 85rem) {
+    grid-template-columns: repeat(8, minmax(0, 1fr));
   }
 }
 
@@ -156,6 +159,10 @@
   }
 }
 
+/* The page behind an open window doesn't scroll. */
+body:has(dialog[open]) {
+  overflow: hidden;
+}
 dialog::backdrop {
   background: color-mix(in srgb, var(--color-deep) 70%, transparent);
 }

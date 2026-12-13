@@ -47,12 +47,17 @@ export interface FeedFilters {
   sort: 'newest' | 'top' | 'rated' | 'visited'
 }
 
-export async function listFeed({ search, type, genre, year, sort }: FeedFilters, page: number) {
+export async function listFeed(filters: FeedFilters, page: number, byMonth = true): Promise<Post[]> {
+  const { search, type, genre, year, sort } = filters
   let query = supabase.from('posts_with_stats').select(`*, ${AUTHOR}`)
   if (search) query = query.ilike('title', contains(search))
   if (type) query = query.eq('type', type)
   if (genre) query = query.contains('genres', [genre])
   if (year) query = query.eq('release_year', year)
+  if (sort === 'newest') {
+    query = query.order('release_year', { ascending: false })
+    if (byMonth) query = query.order('release_month', { ascending: false, nullsFirst: false })
+  }
   if (sort === 'rated') query = query.order('rating_count', { ascending: false })
   if (sort === 'visited') query = query.order('visit_count', { ascending: false })
   if (sort === 'top') {
@@ -64,7 +69,9 @@ export async function listFeed({ search, type, genre, year, sort }: FeedFilters,
     .order('created_at', { ascending: false })
     .order('id') // tie-breaker, so pages never overlap
     .range(...pageRange(page))
-  // 42703: no such column, so 20261217000000_visits.sql has not been run yet.
+  // 42703: no such column, so 20261219000000_release_month.sql has not been run yet: go by year only.
+  if (error?.code === '42703' && sort === 'newest' && byMonth) return listFeed(filters, page, false)
+  // Likewise for 20261217000000_visits.sql.
   if (error?.code === '42703' && sort === 'visited') {
     throw new Error("Most visited isn't ready yet. Pick another order for now.")
   }
@@ -157,6 +164,8 @@ export interface PostInput {
   type: PostType
   genres: string[]
   release_year: number
+  /** Series only, 1 to 12. */
+  release_month: number | null
   /** Series only. */
   episodes: number | null
   content: string
@@ -176,6 +185,7 @@ export async function savePost(input: PostInput) {
     p_artist_ids: input.artistIds,
     // Left out when blank, which the database stores as "unknown".
     ...(input.episodes !== null && { p_episodes: input.episodes }),
+    ...(input.release_month !== null && { p_release_month: input.release_month }),
   })
   if (error) throw error
   return data as string
@@ -201,6 +211,7 @@ export async function submitEdit(postId: string, input: PostInput, note: string)
     p_artist_ids: input.artistIds,
     p_note: note,
     p_episodes: input.episodes,
+    ...(input.release_month !== null && { p_release_month: input.release_month }),
   })
   if (error) throw error
 }

@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
+import { Plus } from 'lucide-react'
 import { useSearchParams } from 'react-router-dom'
 import { PostGrid } from '../components/PostGrid'
 import { SearchBox } from '../components/SearchBox'
@@ -48,11 +49,17 @@ export function FeedPage() {
 
   return (
     <>
-      <h1 className="text-4xl sm:text-5xl">What the community is watching</h1>
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <h1 className="text-[1.75rem] leading-tight sm:text-5xl">What the community is watching</h1>
+        {/* Phones have this button in the bottom bar. */}
+        <button type="button" className="btn-primary max-md:hidden" onClick={() => openPostForm()}>
+          <Plus className="size-4" aria-hidden /> New post
+        </button>
+      </div>
 
-      <div className="mt-6 flex flex-col gap-3 lg:flex-row lg:items-center">
+      <div className="mt-3 flex flex-col gap-2 sm:mt-6 sm:gap-3 lg:flex-row lg:items-center">
         <SearchBox label="Search titles" value={filters.search} onChange={(v) => set('q', v)} />
-        <div className="flex flex-col gap-3 sm:flex-row">
+        <div className="flex flex-col gap-2 sm:flex-row sm:gap-3">
           <Segmented
             label="Type"
             options={[
@@ -63,7 +70,7 @@ export function FeedPage() {
             value={filters.type ?? 'all'}
             onChange={(v) => set('type', v === 'all' ? null : v)}
           />
-          <div className="grid flex-1 grid-cols-2 gap-3 lg:grid-cols-[8rem_10rem]">
+          <div className="grid flex-1 grid-cols-2 gap-2 sm:gap-3 lg:grid-cols-[8rem_10rem]">
             <select
               aria-label="Year"
               className="field"
@@ -96,7 +103,7 @@ export function FeedPage() {
       <div
         role="group"
         aria-label="Genre"
-        className="-mx-4 mt-4 mb-6 flex gap-2 overflow-x-auto px-4 py-1 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:px-0"
+        className="-mx-4 mt-2 mb-3 flex gap-2 sm:mt-4 sm:mb-6 overflow-x-auto px-4 py-1 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:px-0"
       >
         <Chip on={!filters.genre} onClick={() => set('genre', null)}>
           All&nbsp;genres

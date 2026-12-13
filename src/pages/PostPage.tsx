@@ -13,7 +13,7 @@ import { useAuth } from '../context/AuthContext'
 import { usePostModal } from '../context/PostModalContext'
 import { useToast } from '../context/ToastContext'
 import { deletePost, getPost, listWaitingEdits, recordVisit } from '../lib/api'
-import { errorMessage, fullDate, plural, timeAgo } from '../lib/format'
+import { errorMessage, fullDate, plural, releaseDate, timeAgo } from '../lib/format'
 import { useTitle } from '../lib/hooks'
 import type { PostDetail } from '../lib/types'
 import { NotFoundPage } from './NotFoundPage'
@@ -78,7 +78,7 @@ function PostView({ post }: { post: PostDetail }) {
         <div className="mt-4 flex flex-wrap items-center gap-2">
           <span className="rounded bg-teal px-2.5 py-1 text-sm font-semibold text-deep">{post.type}</span>
           <span className="mr-1 font-medium">
-            {post.release_year}
+            {releaseDate(post)}
             {post.type === 'Series' && post.episodes && <> · {plural(post.episodes, 'episode')}</>}
           </span>
           {post.genres.map((g) => (
@@ -89,7 +89,7 @@ function PostView({ post }: { post: PostDetail }) {
         </div>
       </header>
 
-      <div className="min-w-0 space-y-7 max-md:col-span-2 min-[90rem]:max-w-4xl">
+      <div className="min-w-0 space-y-7 max-md:col-span-2 max-sm:space-y-5 min-[90rem]:max-w-4xl">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2.5 text-sm">
             <Avatar src={post.author.avatar_url} name={post.author.username} />
@@ -105,7 +105,7 @@ function PostView({ post }: { post: PostDetail }) {
               </p>
             </div>
           </div>
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap gap-2 max-sm:w-full max-sm:*:flex-1">
             {!loading && !mine && waiting.length === 0 && (
               <button type="button" className="btn-outline" onClick={() => openPostForm(post)}>
                 <Pencil className="size-4" aria-hidden /> Suggest edit
@@ -145,19 +145,19 @@ function PostView({ post }: { post: PostDetail }) {
 
         <RatingPanel post={post} />
 
-        <p className="text-lg leading-relaxed break-words whitespace-pre-wrap">{post.content}</p>
+        <p className="leading-relaxed sm:text-lg break-words whitespace-pre-wrap">{post.content}</p>
 
         {post.artists.length > 0 && (
           <section aria-labelledby="cast-heading">
             <h2 id="cast-heading" className="text-3xl">
-              Cast and artists
+              Cast and Artist
             </h2>
             {/* Set like the billing block at the foot of a film poster. */}
             <ul className="mt-3 flex flex-wrap gap-x-5 gap-y-2 font-display text-2xl leading-tight">
               {post.artists.map((a) => (
                 <li key={a.id}>
                   <Link to={`/artists/${a.id}`} className="group">
-                    <span className="text-lg text-muted lowercase">{a.role} </span>
+                    <span className="text-lg text-muted">{a.role} </span>
                     <span className="font-semibold uppercase decoration-sky decoration-2 underline-offset-4 group-hover:underline">
                       {a.name}
                     </span>

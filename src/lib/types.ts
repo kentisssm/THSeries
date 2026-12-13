@@ -39,6 +39,8 @@ export interface Post {
   visit_count?: number
   /** Series only. Null when unknown, missing until 20261218000000_edits_and_lists.sql has been run. */
   episodes?: number | null
+  /** 1 to 12, series only. Null when unknown, missing until 20261219000000_release_month.sql has been run. */
+  release_month?: number | null
   author: Author
 }
 
@@ -124,7 +126,9 @@ export interface AccountDetails {
 export interface PostEdit {
   id: string
   /** Only the fields that differ from the post. */
-  changes: Partial<Pick<Post, 'title' | 'type' | 'genres' | 'release_year' | 'episodes' | 'content' | 'poster_url'>> & {
+  changes: Partial<
+    Pick<Post, 'title' | 'type' | 'genres' | 'release_year' | 'release_month' | 'episodes' | 'content' | 'poster_url'>
+  > & {
     artist_ids?: string[]
   }
   note: string
@@ -133,7 +137,16 @@ export interface PostEdit {
   author: Author
   post: Pick<
     PostDetail,
-    'id' | 'title' | 'type' | 'genres' | 'release_year' | 'episodes' | 'content' | 'poster_url' | 'artists'
+    | 'id'
+    | 'title'
+    | 'type'
+    | 'genres'
+    | 'release_year'
+    | 'release_month'
+    | 'episodes'
+    | 'content'
+    | 'poster_url'
+    | 'artists'
   >
   /** The artists in changes.artist_ids. */
   artists: Artist[]

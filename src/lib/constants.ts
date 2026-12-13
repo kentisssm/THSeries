@@ -34,6 +34,20 @@ export const MAX_SCORE = 5
 export const MIN_YEAR = 1870
 export const MAX_YEAR = 2100
 export const MAX_EPISODES = 10000
+export const MONTHS = [
+  'January',
+  'February',
+  'March',
+  'April',
+  'May',
+  'June',
+  'July',
+  'August',
+  'September',
+  'October',
+  'November',
+  'December',
+]
 export const USERNAME_PATTERN = '[A-Za-z0-9_]{3,24}'
 export const USERNAME_HINT = '3–24 letters, numbers or underscores'
 

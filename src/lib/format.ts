@@ -1,3 +1,6 @@
+import { MONTHS } from './constants'
+import type { Post } from './types'
+
 const relative = new Intl.RelativeTimeFormat(undefined, { numeric: 'auto' })
 const UNITS: [Intl.RelativeTimeFormatUnit, number][] = [
   ['year', 31_536_000],
@@ -45,6 +48,12 @@ export function chatDivider(iso: string) {
 
 export function monthYear(iso: string) {
   return new Date(iso).toLocaleDateString(undefined, { month: 'long', year: 'numeric' })
+}
+
+/** "October 2026", or only the year when no month is set. */
+export function releaseDate(post: Pick<Post, 'release_year' | 'release_month'>, short = false) {
+  const month = post.release_month ? MONTHS[post.release_month - 1] : null
+  return month ? `${short ? month.slice(0, 3) : month} ${post.release_year}` : String(post.release_year)
 }
 
 export function plural(n: number, word: string) {

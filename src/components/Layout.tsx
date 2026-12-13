@@ -25,6 +25,7 @@ export function Layout() {
   const { pathname, search } = useLocation()
   // Where to return after logging in, unless we are already on an auth page.
   const isAuthPage = /^\/(login|signup|forgot-password|reset-password)/.test(pathname)
+  const onAdmin = pathname.startsWith('/admin')
   const from = isAuthPage ? undefined : pathname + search
 
   return (
@@ -48,17 +49,18 @@ export function Layout() {
             <NavLink to="/artists" className={topLink}>
               Artists
             </NavLink>
-            {adminRole && (
-              <NavLink to="/admin" className={topLink}>
-                Admin
-              </NavLink>
-            )}
           </nav>
           <div className="ml-auto flex items-center sm:gap-1">
-            {!loading && (
-              <button type="button" className="btn-primary mr-2 max-md:hidden" onClick={() => openPostForm()}>
-                <Plus className="size-4" aria-hidden /> New post
-              </button>
+            {adminRole && (
+              // Works like the theme button: one press opens the admin page, another leaves it.
+              <Link
+                to={onAdmin ? '/' : '/admin'}
+                className={`btn-icon max-md:hidden ${onAdmin ? 'bg-accent text-white' : ''}`}
+                aria-label={onAdmin ? 'Leave admin' : 'Admin'}
+                title={onAdmin ? 'Leave admin' : 'Admin'}
+              >
+                <ShieldCheck className="size-5" aria-hidden />
+              </Link>
             )}
             <ThemeToggle />
             {user && (
@@ -113,7 +115,7 @@ export function Layout() {
           <UsersRound className="size-5.5" aria-hidden /> Artists
         </NavLink>
         <button type="button" className={bottomLink({ isActive: false })} onClick={() => openPostForm()}>
-          <Plus className="size-5.5" aria-hidden /> New post
+          <Plus className="h-5.5 w-9 rounded-full bg-accent p-0.5 text-white" aria-hidden /> New post
         </button>
         {adminRole && (
           <NavLink to="/admin" className={bottomLink}>

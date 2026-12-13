@@ -28,7 +28,7 @@ export function FavoritesPage() {
         fetchPage={(page) => listFavorites(user.id, page)}
         empty={
           <EmptyState title="No favorites yet">
-            <p>Open a movie or series and choose Add to favorites.</p>
+            <p>Open a movie or series and choose Add to Favorites.</p>
             {browse}
           </EmptyState>
         }
@@ -65,7 +65,7 @@ export function WatchlistPage() {
         fetchPage={(page) => listWatchlist(user.id, status, page)}
         empty={
           <EmptyState title={status ? `Nothing under ${WATCH_STATUS[status]}` : 'Your watchlist is empty'}>
-            <p>Open a movie or series and choose Add to watchlist.</p>
+            <p>Open a movie or series and choose Add to Watchlist.</p>
             {browse}
           </EmptyState>
         }

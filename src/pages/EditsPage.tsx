@@ -9,6 +9,7 @@ import { EmptyState, ErrorState, Segmented, Spinner } from '../components/ui'
 import { useAuth } from '../context/AuthContext'
 import { useToast } from '../context/ToastContext'
 import { listEdits, reviewEdit, withdrawEdit } from '../lib/api'
+import { MONTHS } from '../lib/constants'
 import { errorMessage, timeAgo } from '../lib/format'
 import { usePaged, useTitle } from '../lib/hooks'
 import type { Artist, PostEdit } from '../lib/types'
@@ -35,6 +36,8 @@ const COPY: Record<Action, { title: string; body: string; confirm: string; done:
     done: 'Edit withdrawn',
   },
 }
+
+const monthName = (month?: number | null) => (month ? MONTHS[month - 1] : 'Not set')
 
 /** Edits other members suggested for your posts, and the ones you suggested for theirs. */
 export function EditsPage() {
@@ -166,11 +169,12 @@ function EditCard({ edit, sent, onAction }: { edit: PostEdit; sent: boolean; onA
         {c.title !== undefined && text('Title', post.title, c.title)}
         {c.type !== undefined && text('Type', post.type, c.type)}
         {c.release_year !== undefined && text('Release year', String(post.release_year), String(c.release_year))}
+        {c.release_month !== undefined && text('Release month', monthName(post.release_month), monthName(c.release_month))}
         {c.episodes !== undefined &&
           text('Number of episodes', String(post.episodes ?? 'Not set'), String(c.episodes ?? 'Not set'))}
         {c.genres !== undefined && text('Genres', post.genres.join(', ') || 'None', c.genres.join(', '))}
         {c.content !== undefined && text('Synopsis or review', post.content, c.content)}
-        {c.artist_ids !== undefined && text('Cast and artists', names(post.artists), names(edit.artists))}
+        {c.artist_ids !== undefined && text('Cast and Artist', names(post.artists), names(edit.artists))}
         {c.poster_url !== undefined && (
           <Change
             label="Poster"

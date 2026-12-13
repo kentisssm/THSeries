@@ -3,12 +3,12 @@ import { useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useToast } from '../context/ToastContext'
 import { savePost, saveWithImage, submitEdit, type ImageValue, type PostInput } from '../lib/api'
-import { GENRES, MAX_EPISODES, MAX_GENRES, MAX_YEAR, MIN_YEAR, POST_TYPES } from '../lib/constants'
+import { GENRES, MAX_EPISODES, MAX_GENRES, MAX_YEAR, MIN_YEAR, MONTHS, POST_TYPES } from '../lib/constants'
 import { errorMessage } from '../lib/format'
 import type { Artist, PostDetail, PostType } from '../lib/types'
 import { ArtistPicker } from './ArtistPicker'
 import { ImageField } from './ImageField'
-import { Modal } from './Modal'
+import { ConfirmModal, Modal } from './Modal'
 import { Chip, FormError, Segmented } from './ui'
 
 /** Creates a post, edits your own, or suggests an edit to someone else's. */
@@ -23,14 +23,16 @@ export function PostForm({ post, userId, onClose }: { post?: PostDetail; userId:
   const [type, setType] = useState<PostType>(post?.type ?? 'Movie')
   const [genres, setGenres] = useState<string[]>(post?.genres ?? [])
   const [year, setYear] = useState(String(post?.release_year ?? new Date().getFullYear()))
+  const [month, setMonth] = useState(String(post?.release_month ?? ''))
   const [episodes, setEpisodes] = useState(String(post?.episodes ?? ''))
   const [content, setContent] = useState(post?.content ?? '')
   const [poster, setPoster] = useState<ImageValue>({ url: post?.poster_url ?? '', file: null })
   const [artists, setArtists] = useState<Artist[]>(post?.artists ?? [])
+  const [discarding, setDiscarding] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
   const snapshot = JSON.stringify([
-    title, type, genres, year, episodes, content, poster.url, poster.file?.name, artists.map((a) => a.id),
+    title, type, genres, year, month, episodes, content, poster.url, poster.file?.name, artists.map((a) => a.id),
   ])
   const [initial] = useState(snapshot)
 
@@ -42,6 +44,7 @@ export function PostForm({ post, userId, onClose }: { post?: PostDetail; userId:
         type,
         genres,
         release_year: Number(year),
+        release_month: type === 'Series' && month ? Number(month) : null,
         episodes: type === 'Series' && episodes ? Number(episodes) : null,
         content: content.trim(),
         poster_url,
@@ -67,7 +70,7 @@ export function PostForm({ post, userId, onClose }: { post?: PostDetail; userId:
 
   function close() {
     if (save.isPending) return
-    if (snapshot !== initial && !window.confirm('Discard what you have written?')) return
+    if (snapshot !== initial) return setDiscarding(true)
     onClose()
   }
 
@@ -86,133 +89,169 @@ export function PostForm({ post, userId, onClose }: { post?: PostDetail; userId:
   }
 
   return (
-    <Modal title={suggesting ? 'Suggest an edit' : post ? 'Edit post' : 'New post'} onClose={close} wide>
-      <form onSubmit={submit} className="space-y-5">
-        {suggesting && (
-          <p className="text-muted">
-            Change what needs fixing. The post stays as it is until {post.author.username} approves your edit.
-          </p>
-        )}
-        <div>
-          <label htmlFor="post-title" className="label">
-            Title
-          </label>
-          <input
-            id="post-title"
-            className="field"
-            required
-            maxLength={200}
-            value={title}
-            onChange={(e) => setTitle(e.target.value)}
-          />
-        </div>
+    <>
+      <Modal title={suggesting ? 'Suggest an edit' : post ? 'Edit post' : 'New post'} onClose={close} wide>
+        <form onSubmit={submit} className="space-y-5">
+          {suggesting && (
+            <p className="text-muted">
+              Change what needs fixing. The post stays as it is until {post.author.username} approves your edit.
+            </p>
+          )}
+          <div className="grid gap-x-8 gap-y-5 lg:grid-cols-2">
+            <div className="min-w-0 space-y-5">
+              <div>
+                <label htmlFor="post-title" className="label">
+                  Title
+                </label>
+                <input
+                  id="post-title"
+                  className="field"
+                  required
+                  maxLength={200}
+                  value={title}
+                  onChange={(e) => setTitle(e.target.value)}
+                />
+              </div>
 
-        <div className="grid gap-5 sm:grid-cols-2">
-          <div>
-            <span className="label">Type</span>
-            <Segmented
-              label="Type"
-              options={POST_TYPES.map((t) => ({ value: t, label: t }))}
-              value={type}
-              onChange={setType}
-            />
+              <div className="grid grid-cols-2 items-end gap-x-3 gap-y-5 sm:gap-x-5">
+                <div className="max-sm:col-span-2">
+                  <span className="label">Type</span>
+                  <Segmented
+                    label="Type"
+                    options={POST_TYPES.map((t) => ({ value: t, label: t }))}
+                    value={type}
+                    onChange={setType}
+                  />
+                </div>
+                <div>
+                  <label htmlFor="post-year" className="label">
+                    Release year
+                  </label>
+                  <input
+                    id="post-year"
+                    className="field"
+                    type="number"
+                    inputMode="numeric"
+                    required
+                    min={MIN_YEAR}
+                    max={MAX_YEAR}
+                    value={year}
+                    onChange={(e) => setYear(e.target.value)}
+                  />
+                </div>
+                {type === 'Series' && (
+                  <div>
+                    <label htmlFor="post-month" className="label">
+                      Release month <span className="font-normal text-muted">(optional)</span>
+                    </label>
+                    <select id="post-month" className="field" value={month} onChange={(e) => setMonth(e.target.value)}>
+                      <option value="">Not set</option>
+                      {MONTHS.map((m, i) => (
+                        <option key={m} value={i + 1}>
+                          {m}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                )}
+                {type === 'Series' && (
+                  <div className="max-sm:col-span-2">
+                    <label htmlFor="post-episodes" className="label">
+                      Number of episodes <span className="font-normal text-muted">(optional)</span>
+                    </label>
+                    <input
+                      id="post-episodes"
+                      className="field"
+                      type="number"
+                      inputMode="numeric"
+                      min={1}
+                      max={MAX_EPISODES}
+                      value={episodes}
+                      onChange={(e) => setEpisodes(e.target.value)}
+                    />
+                  </div>
+                )}
+              </div>
+
+              <div>
+                <label htmlFor="post-content" className="label">
+                  Synopsis or review
+                </label>
+                <textarea
+                  id="post-content"
+                  className="field"
+                  required
+                  rows={9}
+                  maxLength={10000}
+                  value={content}
+                  onChange={(e) => setContent(e.target.value)}
+                />
+              </div>
+            </div>
+
+            <div className="min-w-0 space-y-5">
+              <div role="group" aria-labelledby="post-genres">
+                <span id="post-genres" className="label">
+                  Genres{' '}
+                  <span className="font-normal text-muted">
+                    ({genres.length} of {MAX_GENRES})
+                  </span>
+                </span>
+                <div className="flex flex-wrap gap-2">
+                  {/* Include any genre already on the post, even if it is no longer in the list. */}
+                  {[...new Set([...GENRES, ...(post?.genres ?? [])])].map((g) => (
+                    <Chip key={g} on={genres.includes(g)} onClick={() => toggleGenre(g)}>
+                      {g}
+                    </Chip>
+                  ))}
+                </div>
+              </div>
+
+              <ImageField label="Poster" value={poster} onChange={setPoster} />
+              <ArtistPicker userId={userId} value={artists} onChange={setArtists} />
+            </div>
           </div>
-          <div>
-            <label htmlFor="post-year" className="label">
-              Release year
-            </label>
-            <input
-              id="post-year"
-              className="field"
-              type="number"
-              inputMode="numeric"
-              required
-              min={MIN_YEAR}
-              max={MAX_YEAR}
-              value={year}
-              onChange={(e) => setYear(e.target.value)}
-            />
-          </div>
-          {type === 'Series' && (
+
+          {suggesting && (
             <div>
-              <label htmlFor="post-episodes" className="label">
-                Number of episodes <span className="font-normal text-muted">(optional)</span>
+              <label htmlFor="edit-note" className="label">
+                Message to {post.author.username} <span className="font-normal text-muted">(optional)</span>
               </label>
               <input
-                id="post-episodes"
+                id="edit-note"
                 className="field"
-                type="number"
-                inputMode="numeric"
-                min={1}
-                max={MAX_EPISODES}
-                value={episodes}
-                onChange={(e) => setEpisodes(e.target.value)}
+                placeholder="What did you change, and why?"
+                maxLength={500}
+                value={note}
+                onChange={(e) => setNote(e.target.value)}
               />
             </div>
           )}
-        </div>
 
-        <div role="group" aria-labelledby="post-genres">
-          <span id="post-genres" className="label">
-            Genres{' '}
-            <span className="font-normal text-muted">
-              ({genres.length} of {MAX_GENRES})
-            </span>
-          </span>
-          <div className="flex flex-wrap gap-2">
-            {/* Include any genre already on the post, even if it is no longer in the list. */}
-            {[...new Set([...GENRES, ...(post?.genres ?? [])])].map((g) => (
-              <Chip key={g} on={genres.includes(g)} onClick={() => toggleGenre(g)}>
-                {g}
-              </Chip>
-            ))}
+          {/* On phones the buttons stay at the bottom of the screen. */}
+          <div className="max-sm:sticky max-sm:bottom-0 max-sm:z-10 max-sm:-mx-4 max-sm:-mb-4 max-sm:border-t max-sm:border-line/50 max-sm:bg-panel max-sm:px-4 max-sm:pt-3 max-sm:pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+            <FormError message={error} />
+            <div className="flex justify-end gap-2 max-sm:*:flex-1 not-first:mt-3">
+              <button type="button" className="btn-outline" onClick={close} disabled={save.isPending}>
+                Cancel
+              </button>
+              <button className="btn-primary" disabled={save.isPending}>
+                {save.isPending ? 'Saving…' : suggesting ? 'Send edit' : post ? 'Save changes' : 'Publish post'}
+              </button>
+            </div>
           </div>
-        </div>
-
-        <div>
-          <label htmlFor="post-content" className="label">
-            Synopsis or review
-          </label>
-          <textarea
-            id="post-content"
-            className="field"
-            required
-            rows={6}
-            maxLength={10000}
-            value={content}
-            onChange={(e) => setContent(e.target.value)}
-          />
-        </div>
-
-        <ImageField label="Poster" value={poster} onChange={setPoster} />
-        <ArtistPicker userId={userId} value={artists} onChange={setArtists} />
-
-        {suggesting && (
-          <div>
-            <label htmlFor="edit-note" className="label">
-              Message to {post.author.username} <span className="font-normal text-muted">(optional)</span>
-            </label>
-            <input
-              id="edit-note"
-              className="field"
-              placeholder="What did you change, and why?"
-              maxLength={500}
-              value={note}
-              onChange={(e) => setNote(e.target.value)}
-            />
-          </div>
-        )}
-
-        <FormError message={error} />
-        <div className="flex justify-end gap-2">
-          <button type="button" className="btn-outline" onClick={close} disabled={save.isPending}>
-            Cancel
-          </button>
-          <button className="btn-primary" disabled={save.isPending}>
-            {save.isPending ? 'Saving…' : suggesting ? 'Send edit' : post ? 'Save changes' : 'Publish post'}
-          </button>
-        </div>
-      </form>
-    </Modal>
+        </form>
+      </Modal>
+      {discarding && (
+        <ConfirmModal
+          title="Discard what you have written?"
+          body="Your changes haven't been saved and will be lost."
+          confirmLabel="Discard"
+          busy={false}
+          onConfirm={onClose}
+          onClose={() => setDiscarding(false)}
+        />
+      )}
+    </>
   )
 }

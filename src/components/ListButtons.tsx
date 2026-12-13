@@ -44,28 +44,28 @@ export function ListButtons({ postId }: { postId: string }) {
     <div className="flex flex-wrap gap-2">
       <button
         type="button"
-        className="btn-outline"
+        className="btn-outline max-sm:flex-auto"
         aria-pressed={data?.favorite ?? false}
         disabled={save.isPending}
         onClick={() => (data ? save.mutate({ favorite: !data.favorite }) : logIn())}
       >
         <Heart className={`size-4 ${data?.favorite ? 'fill-danger text-danger' : ''}`} aria-hidden />
-        {data?.favorite ? 'Favorited' : 'Add to favorites'}
+        {data?.favorite ? 'Favorited' : 'Add to Favorites'}
       </button>
       {data ? (
-        <div className="relative">
+        <div className="relative max-sm:flex-auto">
           <Bookmark
             className={`pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 ${data.status ? 'fill-sky text-sky' : ''}`}
             aria-hidden
           />
           <select
             aria-label="My Watchlist"
-            className="field w-auto pl-9 font-semibold"
+            className="field w-auto pl-9 max-sm:min-w-full font-semibold"
             disabled={save.isPending}
             value={data.status ?? ''}
             onChange={(e) => save.mutate({ status: (e.target.value || null) as WatchStatus | null })}
           >
-            <option value="">{data.status ? 'Remove from watchlist' : 'Add to watchlist'}</option>
+            <option value="">{data.status ? 'Remove from Watchlist' : 'Add to Watchlist'}</option>
             {Object.entries(WATCH_STATUS).map(([value, label]) => (
               <option key={value} value={value}>
                 {label}
@@ -74,8 +74,8 @@ export function ListButtons({ postId }: { postId: string }) {
           </select>
         </div>
       ) : (
-        <button type="button" className="btn-outline" onClick={logIn}>
-          <Bookmark className="size-4" aria-hidden /> Add to watchlist
+        <button type="button" className="btn-outline max-sm:flex-auto" onClick={logIn}>
+          <Bookmark className="size-4" aria-hidden /> Add to Watchlist
         </button>
       )}
     </div>

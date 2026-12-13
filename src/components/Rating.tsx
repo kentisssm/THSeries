@@ -80,7 +80,7 @@ export function RatingPanel({ post }: { post: Post }) {
   return (
     <section aria-label="Ratings" className="grid gap-6 border-y border-line/50 py-5 sm:grid-cols-2">
       <div>
-        <h2 className="font-sans text-sm font-medium text-muted">Community rating</h2>
+        <h2 className="font-sans text-sm font-medium text-muted">Community Rating</h2>
         {post.avg_rating === null ? (
           <p className="mt-1.5 text-lg font-medium">No ratings yet</p>
         ) : (
@@ -97,10 +97,10 @@ export function RatingPanel({ post }: { post: Post }) {
       </div>
 
       <div>
-        <h2 className="font-sans text-sm font-medium text-muted">Your rating</h2>
+        <h2 className="font-sans text-sm font-medium text-muted">Your Rating</h2>
         {user ? (
           <>
-            <div className="mt-1 -ml-1.5 flex w-fit" onPointerLeave={() => setHovered(null)}>
+            <div className="mt-1 -ml-1.5 flex w-fit max-sm:gap-2" onPointerLeave={() => setHovered(null)}>
               {SCORES.map((n) => (
                 <button
                   key={n}
@@ -112,7 +112,7 @@ export function RatingPanel({ post }: { post: Post }) {
                   onClick={() => rate.mutate(n)}
                   className="rounded p-1.5"
                 >
-                  <Star className={`size-8 text-star transition-colors ${n <= shown ? 'fill-gold' : ''}`} />
+                  <Star className={`size-8 text-star max-sm:size-9 transition-colors ${n <= shown ? 'fill-gold' : ''}`} />
                 </button>
               ))}
             </div>

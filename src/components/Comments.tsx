@@ -50,7 +50,7 @@ export function Comments({ postId }: { postId: string }) {
   return (
     <section aria-labelledby="comments-heading">
       <h2 id="comments-heading" className="text-3xl">
-        Comments{' '}
+        Comment{' '}
         {comments.data && <span className="text-muted">{comments.data.length.toLocaleString()}</span>}
       </h2>
 

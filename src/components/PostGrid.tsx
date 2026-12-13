@@ -3,6 +3,7 @@ import { Eye, MessageCircle, Star } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { WATCH_STATUS } from '../lib/constants'
+import { releaseDate } from '../lib/format'
 import { usePaged } from '../lib/hooks'
 import type { Post, RatedPost, WatchlistPost } from '../lib/types'
 import { Poster } from './Images'
@@ -18,14 +19,14 @@ function PostCard({ post }: { post: Post | RatedPost | WatchlistPost }) {
           {post.type}
         </span>
       </div>
-      <div className="flex flex-1 flex-col gap-1 p-3">
-        <h2 className="line-clamp-2 text-xl leading-tight">
+      <div className="flex flex-1 flex-col gap-1 p-2.5 sm:p-3">
+        <h2 className="line-clamp-2 text-lg leading-tight sm:text-xl">
           {/* The ::after overlay makes the whole card clickable with one link. */}
           <Link to={`/post/${post.id}`} className="after:absolute after:inset-0">
             {post.title}
           </Link>
         </h2>
-        <p className="line-clamp-1 text-sm text-muted">{[post.release_year, ...post.genres].join(', ')}</p>
+        <p className="line-clamp-1 text-sm text-muted">{[releaseDate(post, true), ...post.genres].join(', ')}</p>
         {'watchStatus' in post && <p className="text-sm font-semibold">{WATCH_STATUS[post.watchStatus]}</p>}
         {'userScore' in post && (
           <p className="inline-flex items-center gap-1 text-sm font-semibold">

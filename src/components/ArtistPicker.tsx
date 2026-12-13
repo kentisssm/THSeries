@@ -47,7 +47,7 @@ export function ArtistPicker({
   return (
     <div>
       <label htmlFor={id} className="label">
-        Cast and artists
+        Cast and Artist
       </label>
       {value.length > 0 && (
         <ul className="mb-2 flex flex-wrap gap-2">
