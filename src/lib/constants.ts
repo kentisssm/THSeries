@@ -1,18 +1,26 @@
-import type { ArtistRole, PostType } from './types'
+import type { ArtistRole, PostType, WatchStatus } from './types'
 
 export const POST_TYPES: PostType[] = ['Movie', 'Series']
 export const ARTIST_ROLES: ArtistRole[] = ['Actor', 'Director', 'Writer', 'Creator']
+
+export const WATCH_STATUS: Record<WatchStatus, string> = {
+  plan: 'Plan to Watch',
+  watching: 'Currently Watching',
+  completed: 'Completed',
+}
 
 export const GENRES = [
   'Action',
   'Adventure',
   'Animation',
   'Anime',
+  'Boys Love',
   'Comedy',
   'Crime',
   'Documentary',
   'Drama',
   'Fantasy',
+  'Girls Love',
   'Horror',
   'Mystery',
   'Romance',
@@ -25,6 +33,7 @@ export const MAX_GENRES = 6
 export const MAX_SCORE = 5
 export const MIN_YEAR = 1870
 export const MAX_YEAR = 2100
+export const MAX_EPISODES = 10000
 export const USERNAME_PATTERN = '[A-Za-z0-9_]{3,24}'
 export const USERNAME_HINT = '3–24 letters, numbers or underscores'
 

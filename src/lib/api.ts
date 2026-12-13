@@ -17,12 +17,15 @@ import type {
   NotificationPreferences,
   Post,
   PostDetail,
+  PostEdit,
   PostType,
   Profile,
   RatedPost,
   Report,
   ReportAction,
   ReportTarget,
+  WatchlistPost,
+  WatchStatus,
 } from './types'
 
 const AUTHOR = 'author:profiles!posts_user_id_fkey(id, username, avatar_url)'
@@ -154,6 +157,8 @@ export interface PostInput {
   type: PostType
   genres: string[]
   release_year: number
+  /** Series only. */
+  episodes: number | null
   content: string
   poster_url: string | null
   artistIds: string[]
@@ -169,6 +174,8 @@ export async function savePost(input: PostInput) {
     p_content: input.content,
     p_poster_url: input.poster_url,
     p_artist_ids: input.artistIds,
+    // Left out when blank, which the database stores as "unknown".
+    ...(input.episodes !== null && { p_episodes: input.episodes }),
   })
   if (error) throw error
   return data as string
@@ -178,6 +185,155 @@ export async function deletePost(post: Pick<Post, 'id' | 'poster_url'>) {
   const { error } = await supabase.from('posts').delete().eq('id', post.id)
   if (error) throw error
   await removeImage(post.poster_url)
+}
+
+// ---- Suggested edits ------------------------------------------------------
+
+export async function submitEdit(postId: string, input: PostInput, note: string) {
+  const { error } = await supabase.rpc('submit_post_edit', {
+    p_post_id: postId,
+    p_title: input.title,
+    p_type: input.type,
+    p_genres: input.genres,
+    p_release_year: input.release_year,
+    p_content: input.content,
+    p_poster_url: input.poster_url,
+    p_artist_ids: input.artistIds,
+    p_note: note,
+    p_episodes: input.episodes,
+  })
+  if (error) throw error
+}
+
+/** 'review': waiting edits to this member's posts. 'sent': every edit they suggested. */
+export async function listEdits(userId: string, tab: 'review' | 'sent', page: number): Promise<PostEdit[]> {
+  const base = supabase
+    .from('post_edits')
+    .select(
+      'id, changes, note, status, created_at, author:profiles!post_edits_user_id_fkey(id, username, avatar_url), ' +
+        'post:posts!post_edits_post_id_fkey!inner(*, post_artists(artist:artists(*)))',
+    )
+  // Row level security only returns edits this member sent or received.
+  const query = tab === 'sent' ? base.eq('user_id', userId) : base.neq('user_id', userId).eq('status', 'pending')
+  const { data, error } = await query
+    .order('created_at', { ascending: false })
+    .order('id')
+    .range(...pageRange(page))
+  if (error) throw error
+  const rows = data as unknown as (Omit<PostEdit, 'artists' | 'post'> & {
+    post: Omit<PostEdit['post'], 'artists'> & { post_artists: { artist: Artist }[] }
+  })[]
+
+  const ids = [...new Set(rows.flatMap((r) => r.changes.artist_ids ?? []))]
+  let suggested: Artist[] = []
+  if (ids.length) {
+    const found = await supabase.from('artists').select('*').in('id', ids)
+    if (found.error) throw found.error
+    suggested = found.data as Artist[]
+  }
+  const byName = (a: Artist, b: Artist) => a.name.localeCompare(b.name)
+  return rows.map((r) => ({
+    ...r,
+    post: { ...r.post, artists: r.post.post_artists.map((l) => l.artist).sort(byName) },
+    artists: suggested.filter((a) => r.changes.artist_ids?.includes(a.id)).sort(byName),
+  }))
+}
+
+/** Who has an edit waiting on this post. The publisher sees all of them, others only their own. */
+export async function listWaitingEdits(postId: string) {
+  const { data, error } = await supabase
+    .from('post_edits')
+    .select('user_id')
+    .eq('post_id', postId)
+    .eq('status', 'pending')
+  if (error) throw error
+  return data.map((e) => e.user_id as string)
+}
+
+export async function reviewEdit(edit: PostEdit, approve: boolean, userId: string) {
+  const review = async (poster: string | null) => {
+    const { error } = await supabase.rpc('review_post_edit', {
+      p_edit_id: edit.id,
+      p_approve: approve,
+      p_poster_url: poster,
+    })
+    if (error) throw error
+  }
+  const url = edit.changes.poster_url
+  if (!approve || url === undefined) return review(null)
+
+  // An uploaded poster is copied to the publisher's folder, so it stays if the other member leaves.
+  const stored = storedFile(url)
+  let file: File | null = null
+  if (stored) {
+    const { data, error } = await supabase.storage.from(stored.bucket).download(stored.path)
+    if (error) throw error
+    file = new File([data], 'poster', { type: data.type })
+  }
+  return saveWithImage('posters', userId, { url: url ?? '', file }, edit.post.poster_url, review)
+}
+
+export async function withdrawEdit(edit: PostEdit) {
+  const { error } = await supabase.rpc('withdraw_post_edit', { p_edit_id: edit.id })
+  if (error) throw error
+  // Storage rules only let members remove files they uploaded themselves.
+  await removeImage(edit.changes.poster_url ?? null)
+}
+
+// ---- Favorites and watchlist ----------------------------------------------
+// Private: row level security only returns the signed-in member's own rows.
+
+export async function getMyLists(postId: string, userId: string) {
+  const [favorite, watch] = await Promise.all([
+    supabase.from('favorites').select('post_id').eq('post_id', postId).eq('user_id', userId).maybeSingle(),
+    supabase.from('watchlist').select('status').eq('post_id', postId).eq('user_id', userId).maybeSingle(),
+  ])
+  if (favorite.error) throw favorite.error
+  if (watch.error) throw watch.error
+  return { favorite: favorite.data !== null, status: (watch.data?.status as WatchStatus | undefined) ?? null }
+}
+
+export async function setFavorite(postId: string, userId: string, on: boolean) {
+  const { error } = on
+    ? await supabase.from('favorites').insert({ user_id: userId, post_id: postId })
+    : await supabase.from('favorites').delete().eq('user_id', userId).eq('post_id', postId)
+  if (error && error.code !== '23505') throw error // 23505: already a favorite, from another tab
+}
+
+/** null takes the post off the watchlist. */
+export async function setWatchStatus(postId: string, userId: string, status: WatchStatus | null) {
+  const { error } = status
+    ? await supabase
+        .from('watchlist')
+        .upsert({ user_id: userId, post_id: postId, status }, { onConflict: 'user_id,post_id' })
+    : await supabase.from('watchlist').delete().eq('user_id', userId).eq('post_id', postId)
+  if (error) throw error
+}
+
+export async function listFavorites(userId: string, page: number): Promise<Post[]> {
+  const { data, error } = await supabase
+    .from('favorites')
+    .select(`post:posts_with_stats!favorites_post_id_fkey!inner(*, ${AUTHOR})`)
+    .eq('user_id', userId)
+    .order('created_at', { ascending: false })
+    .order('post_id')
+    .range(...pageRange(page))
+  if (error) throw error
+  return (data as unknown as { post: Post }[]).map((f) => f.post)
+}
+
+export async function listWatchlist(userId: string, status: WatchStatus | null, page: number): Promise<WatchlistPost[]> {
+  let query = supabase
+    .from('watchlist')
+    .select(`status, post:posts_with_stats!watchlist_post_id_fkey!inner(*, ${AUTHOR})`)
+    .eq('user_id', userId)
+  if (status) query = query.eq('status', status)
+  const { data, error } = await query
+    .order('created_at', { ascending: false })
+    .order('post_id')
+    .range(...pageRange(page))
+  if (error) throw error
+  return (data as unknown as { status: WatchStatus; post: Post }[]).map((w) => ({ ...w.post, watchStatus: w.status }))
 }
 
 // ---- Ratings --------------------------------------------------------------
@@ -342,15 +498,22 @@ async function uploadImage(bucket: Bucket, userId: string, file: File) {
   return supabase.storage.from(bucket).getPublicUrl(path).data.publicUrl
 }
 
-/** Best effort: a leftover file should never block the action that replaced it. */
-async function removeImage(url: string | null) {
+/** Where an image lives in our storage, or null for a link to another site. */
+function storedFile(url: string | null) {
   const marker = '/storage/v1/object/public/'
   const base = supabase.storage.from('posters').getPublicUrl('').data.publicUrl.split(marker)[0]
-  if (!url?.startsWith(base + marker)) return
+  if (!url?.startsWith(base + marker)) return null
   const [bucket, ...path] = url.slice((base + marker).length).split('/')
+  return { bucket, path: path.join('/') }
+}
+
+/** Best effort: a leftover file should never block the action that replaced it. */
+async function removeImage(url: string | null) {
+  const file = storedFile(url)
+  if (!file) return
   await supabase.storage
-    .from(bucket)
-    .remove([path.join('/')])
+    .from(file.bucket)
+    .remove([file.path])
     .catch(() => undefined)
 }
 
@@ -525,14 +688,14 @@ async function listMyFiles(userId: string) {
 export async function getNotificationPreferences(userId: string): Promise<NotificationPreferences> {
   const { data, error } = await supabase
     .from('notification_preferences')
-    .select('comments, ratings, messages')
+    .select('*')
     .eq('user_id', userId)
     .maybeSingle()
   if (error) throw error
-  return data ?? { comments: true, ratings: true, messages: true }
+  return data ?? { comments: true, ratings: true, messages: true, edits: true }
 }
 
-export async function saveNotificationPreferences(userId: string, prefs: NotificationPreferences) {
+export async function saveNotificationPreferences(userId: string, prefs: Partial<NotificationPreferences>) {
   const { error } = await supabase.from('notification_preferences').upsert({ user_id: userId, ...prefs })
   if (error) throw error
 }

@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Bell, MessageCircle, MessageSquareText, Star } from 'lucide-react'
+import { Bell, MessageCircle, MessageSquareText, Pencil, Star } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useChat } from '../context/ChatContext'
@@ -10,11 +10,23 @@ import type { Notification } from '../lib/types'
 import { Avatar } from './Images'
 import { CountBadge, ErrorState, Spinner } from './ui'
 
-const ICONS = { comment: MessageSquareText, rating: Star, message: MessageCircle }
+const ICONS = {
+  comment: MessageSquareText,
+  rating: Star,
+  message: MessageCircle,
+  edit_request: Pencil,
+  edit_approved: Pencil,
+  edit_rejected: Pencil,
+}
 
 function summary(n: Notification) {
   if (n.kind === 'message') return `: ${n.excerpt}`
   if (n.kind === 'rating') return ` rated ${n.post?.title ?? 'your post'} ${n.excerpt} out of 5`
+  if (n.kind === 'edit_request') {
+    return ` suggested an edit to ${n.post?.title ?? 'your post'}${n.excerpt && `: ${n.excerpt}`}`
+  }
+  if (n.kind === 'edit_approved') return ` approved your edit to ${n.post?.title ?? 'their post'}`
+  if (n.kind === 'edit_rejected') return ` didn't approve your edit to ${n.post?.title ?? 'their post'}`
   return ` commented on ${n.post?.title ?? 'your post'}: ${n.excerpt}`
 }
 
@@ -41,6 +53,7 @@ export function NotificationBell({ userId }: { userId: string }) {
     setOpen(false)
     if (!n.read_at) markRead.mutate(n.id)
     if (n.conversation_id) openChat(n.conversation_id)
+    else if (n.kind === 'edit_request') navigate('/edits')
     else if (n.post_id) navigate(`/post/${n.post_id}`)
   }
 
@@ -81,7 +94,7 @@ export function NotificationBell({ userId }: { userId: string }) {
               <ErrorState error={query.error} onRetry={() => query.refetch()} />
             ) : items.length === 0 ? (
               <p className="px-4 py-10 text-center text-muted">
-                Nothing yet. Comments and ratings on your posts show up here.
+                Nothing yet. Comments, ratings and suggested edits on your posts show up here.
               </p>
             ) : (
               <ul>

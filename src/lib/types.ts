@@ -37,6 +37,8 @@ export interface Post {
   comment_count: number
   /** Missing until 20261217000000_visits.sql has been run. */
   visit_count?: number
+  /** Series only. Null when unknown, missing until 20261218000000_edits_and_lists.sql has been run. */
+  episodes?: number | null
   author: Author
 }
 
@@ -47,6 +49,13 @@ export interface PostDetail extends Post {
 export interface RatedPost extends Post {
   /** The score given by the profile being viewed, not the community average. */
   userScore: number
+}
+
+export type WatchStatus = 'plan' | 'watching' | 'completed'
+
+/** A post on the signed-in member's watchlist. */
+export interface WatchlistPost extends Post {
+  watchStatus: WatchStatus
 }
 
 export interface Comment {
@@ -111,15 +120,36 @@ export interface AccountDetails {
   last_name: string
 }
 
+/** An edit a member suggested for someone else's post. */
+export interface PostEdit {
+  id: string
+  /** Only the fields that differ from the post. */
+  changes: Partial<Pick<Post, 'title' | 'type' | 'genres' | 'release_year' | 'episodes' | 'content' | 'poster_url'>> & {
+    artist_ids?: string[]
+  }
+  note: string
+  status: 'pending' | 'approved' | 'rejected'
+  created_at: string
+  author: Author
+  post: Pick<
+    PostDetail,
+    'id' | 'title' | 'type' | 'genres' | 'release_year' | 'episodes' | 'content' | 'poster_url' | 'artists'
+  >
+  /** The artists in changes.artist_ids. */
+  artists: Artist[]
+}
+
 export interface NotificationPreferences {
   comments: boolean
   ratings: boolean
   messages: boolean
+  /** Missing until 20261218000000_edits_and_lists.sql has been run. */
+  edits?: boolean
 }
 
 export interface Notification {
   id: string
-  kind: 'comment' | 'rating' | 'message'
+  kind: 'comment' | 'rating' | 'message' | 'edit_request' | 'edit_approved' | 'edit_rejected'
   post_id: string | null
   conversation_id: string | null
   /** The comment or message text, or the score for a rating. */

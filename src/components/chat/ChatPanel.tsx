@@ -70,7 +70,7 @@ export default function ChatPanel({ userId }: { userId: string }) {
       }}
       style={area ? ({ '--top': `${area.top}px`, '--height': `${area.height}px` } as CSSProperties) : undefined}
       className={`fixed z-40 flex overflow-hidden bg-panel outline-none max-md:inset-x-0 max-md:top-(--top,0px) max-md:h-(--height,100dvh) md:right-page md:top-16 md:h-[min(44rem,calc(100dvh-5rem))] md:w-96 md:rounded-xl md:border md:border-line/50 md:shadow-xl md:shadow-deep/30 ${
-        expanded ? 'lg:w-[min(60rem,calc(100vw-3rem))]' : ''
+        expanded ? 'lg:w-[min(60rem,calc(100vw-var(--gutter)-1rem))]' : ''
       }`}
     >
       <div

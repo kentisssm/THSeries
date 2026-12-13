@@ -81,31 +81,33 @@
   }
 }
 
-/* Page gutters that also clear a notch when the phone is held sideways. */
-@utility px-page {
-  padding-left: max(1rem, env(safe-area-inset-left));
-  padding-right: max(1rem, env(safe-area-inset-right));
+/* Empty space left and right of the header and pages: 20% each side on computers.
+   Between 768px and 1280px it grows gradually, so the content never gets narrower than on a tablet. */
+:root {
+  --gutter: 1rem;
   @variant sm {
-    padding-left: max(1.5rem, env(safe-area-inset-left));
-    padding-right: max(1.5rem, env(safe-area-inset-right));
+    --gutter: clamp(1.5rem, (100vw - 48rem) / 2, 20vw);
   }
 }
 
-/* Shared width of the header and pages, and the matching right edge for menus and chat. */
-@utility max-w-page {
-  max-width: 130rem;
+/* Also clears a notch when the phone is held sideways. */
+@utility px-page {
+  padding-left: max(var(--gutter), env(safe-area-inset-left));
+  padding-right: max(var(--gutter), env(safe-area-inset-right));
 }
+/* Lines menus and the chat window up with the right edge of the page. */
 @utility right-page {
-  right: max(0.5rem, env(safe-area-inset-right), calc((100vw - 130rem) / 2 + 1rem));
+  right: max(var(--gutter) - 0.5rem, env(safe-area-inset-right));
 }
 
-/* As many columns as fit: two on a small phone, nine or so on a wide monitor. */
+/* As many columns as fit: two on a small phone, eight or so on a wide monitor. */
 @utility card-grid {
   display: grid;
   gap: 0.75rem;
-  grid-template-columns: repeat(auto-fill, minmax(clamp(8.5rem, 13vw, 12rem), 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr));
   @variant sm {
     gap: 1rem;
+    grid-template-columns: repeat(auto-fill, minmax(10.5rem, 1fr));
   }
 }
 

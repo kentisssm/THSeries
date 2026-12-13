@@ -2,13 +2,14 @@ import type { QueryKey } from '@tanstack/react-query'
 import { Eye, MessageCircle, Star } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
+import { WATCH_STATUS } from '../lib/constants'
 import { usePaged } from '../lib/hooks'
-import type { Post, RatedPost } from '../lib/types'
+import type { Post, RatedPost, WatchlistPost } from '../lib/types'
 import { Poster } from './Images'
 import { RatingBadge } from './Rating'
 import { ErrorState, Spinner } from './ui'
 
-function PostCard({ post }: { post: Post | RatedPost }) {
+function PostCard({ post }: { post: Post | RatedPost | WatchlistPost }) {
   return (
     <article className="card relative flex flex-col overflow-hidden transition-colors hover:border-sky">
       <div className="relative">
@@ -25,6 +26,7 @@ function PostCard({ post }: { post: Post | RatedPost }) {
           </Link>
         </h2>
         <p className="line-clamp-1 text-sm text-muted">{[post.release_year, ...post.genres].join(', ')}</p>
+        {'watchStatus' in post && <p className="text-sm font-semibold">{WATCH_STATUS[post.watchStatus]}</p>}
         {'userScore' in post && (
           <p className="inline-flex items-center gap-1 text-sm font-semibold">
             Rated {post.userScore} <Star className="size-4 fill-gold text-star" aria-label="stars" />

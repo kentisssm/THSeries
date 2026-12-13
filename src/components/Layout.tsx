@@ -37,7 +37,7 @@ export function Layout() {
       </a>
 
       <header className="sticky top-0 z-30 border-b border-line/50 bg-panel">
-        <div className="mx-auto flex h-15 max-w-page items-center gap-8 px-page">
+        <div className="flex h-15 items-center gap-8 px-page">
           <Link to="/" className="font-display text-3xl font-bold tracking-tight">
             TH<span className="text-sky">Series</span>
           </Link>
@@ -98,7 +98,7 @@ export function Layout() {
         </p>
       )}
 
-      <main id="main" className="mx-auto w-full max-w-page flex-1 px-page pt-4 pb-28 md:pt-7 md:pb-16">
+      <main id="main" className="w-full flex-1 px-page pt-4 pb-28 md:pt-7 md:pb-16">
         <Outlet />
       </main>
 

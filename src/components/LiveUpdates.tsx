@@ -1,5 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { useEffect } from 'react'
+import { useAuth } from '../context/AuthContext'
 import { watchTables } from '../lib/api'
 
 /** What to load again when a table changes. Keys match by prefix, and only what is on screen refetches. */
@@ -14,6 +15,15 @@ const AFFECTED: Record<string, string[]> = {
 /** Keeps every open page in step with what other people do. */
 export function LiveUpdates() {
   const queryClient = useQueryClient()
+  const { user } = useAuth()
+  const userId = user?.id
+
+  // Suggested edits are private: the database only sends members their own.
+  useEffect(() => {
+    if (!userId) return
+    return watchTables('edits', ['post_edits'], () => queryClient.invalidateQueries({ queryKey: ['edits'] }))
+  }, [queryClient, userId])
+
   useEffect(() => {
     const waiting = new Set<string>()
     let everything = false

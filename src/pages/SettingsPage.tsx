@@ -204,7 +204,7 @@ function PersonalForm({ userId, details }: { userId: string; details: AccountDet
           save.mutate()
         }}
       >
-        <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
+        <div className="grid gap-5 sm:grid-cols-2 min-[115rem]:grid-cols-3">
           <Field
             id="first-name"
             label="First name"
@@ -508,6 +508,7 @@ const SWITCHES: { key: keyof NotificationPreferences; label: string; note: strin
     label: 'Chat messages',
     note: 'When someone sends you a message. Unread chats are still counted on the chat button.',
   },
+  { key: 'edits', label: 'Edit requests', note: 'When someone suggests an edit to your post, or answers yours' },
 ]
 
 function Notifications({ userId }: { userId: string }) {
@@ -516,8 +517,9 @@ function Notifications({ userId }: { userId: string }) {
   const key = ['notification-preferences', userId]
   const query = useQuery({ queryKey: key, queryFn: () => getNotificationPreferences(userId) })
   const save = useMutation({
-    mutationFn: (prefs: NotificationPreferences) => saveNotificationPreferences(userId, prefs),
-    onMutate: (prefs) => queryClient.setQueryData(key, prefs),
+    mutationFn: (change: Partial<NotificationPreferences>) => saveNotificationPreferences(userId, change),
+    onMutate: (change) =>
+      queryClient.setQueryData<NotificationPreferences>(key, (prefs) => prefs && { ...prefs, ...change }),
     onError: (e) => {
       toast(errorMessage(e), 'error')
       queryClient.invalidateQueries({ queryKey: key })
@@ -539,8 +541,8 @@ function Notifications({ userId }: { userId: string }) {
             <input
               type="checkbox"
               role="switch"
-              checked={prefs[key]}
-              onChange={(e) => save.mutate({ ...prefs, [key]: e.target.checked })}
+              checked={prefs[key] ?? true}
+              onChange={(e) => save.mutate({ [key]: e.target.checked })}
               className="relative h-7 w-12 shrink-0 cursor-pointer appearance-none rounded-full bg-line transition-colors before:absolute before:top-1 before:left-1 before:size-5 before:rounded-full before:bg-white before:transition-transform checked:bg-accent checked:before:translate-x-5"
             />
           </label>

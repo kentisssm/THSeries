@@ -7,7 +7,9 @@ import { authRedirectError, authRedirectMessage } from './lib/supabase'
 import { ArtistPage } from './pages/ArtistPage'
 import { ArtistsPage } from './pages/ArtistsPage'
 import { ForgotPasswordPage, LoginPage, ResetPasswordPage } from './pages/AuthPages'
+import { EditsPage } from './pages/EditsPage'
 import { FeedPage } from './pages/FeedPage'
+import { FavoritesPage, WatchlistPage } from './pages/ListPages'
 import { NotFoundPage } from './pages/NotFoundPage'
 import { PostPage } from './pages/PostPage'
 import { ProfilePage } from './pages/ProfilePage'
@@ -36,6 +38,9 @@ export function App() {
         <Route path="post/:id" element={<PostPage />} />
         <Route path="artists" element={<ArtistsPage />} />
         <Route path="artists/:id" element={<ArtistPage />} />
+        <Route path="favorites" element={<FavoritesPage />} />
+        <Route path="watchlist" element={<WatchlistPage />} />
+        <Route path="edits" element={<EditsPage />} />
         <Route path="profile/:id" element={<ProfilePage />} />
         <Route
           path="admin"
