@@ -40,14 +40,18 @@ export interface FeedFilters {
   search: string
   type: PostType | null
   genre: string | null
-  sort: 'newest' | 'top'
+  year: number | null
+  sort: 'newest' | 'top' | 'rated' | 'visited'
 }
 
-export async function listFeed({ search, type, genre, sort }: FeedFilters, page: number) {
+export async function listFeed({ search, type, genre, year, sort }: FeedFilters, page: number) {
   let query = supabase.from('posts_with_stats').select(`*, ${AUTHOR}`)
   if (search) query = query.ilike('title', contains(search))
   if (type) query = query.eq('type', type)
   if (genre) query = query.contains('genres', [genre])
+  if (year) query = query.eq('release_year', year)
+  if (sort === 'rated') query = query.order('rating_count', { ascending: false })
+  if (sort === 'visited') query = query.order('visit_count', { ascending: false })
   if (sort === 'top') {
     query = query
       .order('avg_rating', { ascending: false, nullsFirst: false })
@@ -57,8 +61,41 @@ export async function listFeed({ search, type, genre, sort }: FeedFilters, page:
     .order('created_at', { ascending: false })
     .order('id') // tie-breaker, so pages never overlap
     .range(...pageRange(page))
+  // 42703: no such column, so 20261217000000_visits.sql has not been run yet.
+  if (error?.code === '42703' && sort === 'visited') {
+    throw new Error("Most visited isn't ready yet. Pick another order for now.")
+  }
   if (error) throw error
   return data as unknown as Post[]
+}
+
+/** Release years that have posts, newest first. Supabase returns at most 1,000 rows, so very old years can drop off. */
+export async function listPostYears() {
+  const { data, error } = await supabase.from('posts').select('release_year').order('release_year', { ascending: false })
+  if (error) throw error
+  return [...new Set(data.map((p) => p.release_year as number))]
+}
+
+/** Counts a visit, at most once a day for each post in this browser. */
+export async function recordVisit(postId: string) {
+  const key = 'thseries-visits'
+  const today = new Date().toDateString()
+  let seen: { day: string; ids: string[] } = { day: today, ids: [] }
+  try {
+    const saved = JSON.parse(localStorage.getItem(key) ?? 'null')
+    if (saved?.day === today) seen = saved
+  } catch {
+    // Storage is blocked or damaged: count the visit anyway.
+  }
+  if (seen.ids.includes(postId)) return
+  // Remembered before sending, so two quick calls can't both count.
+  try {
+    localStorage.setItem(key, JSON.stringify({ day: today, ids: [...seen.ids, postId] }))
+  } catch {
+    // Same as above.
+  }
+  // Errors are ignored: a missed count is not worth telling the visitor about.
+  await supabase.rpc('record_visit', { p_post_id: postId })
 }
 
 export async function listPostsByUser(userId: string, page: number) {
@@ -393,6 +430,10 @@ export async function resolveReport(report: Report, action: ReportAction) {
 
 export const listAccounts = (search: string, filter: AccountFilter, page: number) =>
   rpc<Account[]>('admin_list_accounts', { p_search: search, p_filter: filter, ...pageArgs(page) })
+
+/** Super admin and admins together. 100 is the most the database returns at once. */
+export const listAdmins = (search: string) =>
+  rpc<Account[]>('admin_list_accounts', { p_search: search, p_filter: 'admins', p_limit: 100, p_offset: 0 })
 
 export const moderateAccount = (userId: string, action: ModerationAction, reason = '') =>
   rpc<void>('admin_moderate_account', { p_user_id: userId, p_action: action, p_reason: reason })

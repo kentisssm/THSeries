@@ -27,15 +27,23 @@ import { NotFoundPage } from './NotFoundPage'
 
 const SECTIONS = {
   personal: { title: 'Personal Details', note: 'Your first, middle and last name', icon: UserRound },
-  security: { title: 'Login and Security', note: 'Username, emails and password', icon: ShieldCheck },
+  security: { title: 'Login and Security', note: 'Your username, emails and password', icon: ShieldCheck },
   notifications: { title: 'Notifications', note: 'What you hear about in the app', icon: Bell },
   account: { title: 'Manage Account', note: 'Delete your account', icon: CircleUserRound },
 }
 type Section = keyof typeof SECTIONS
 
+/** Login and Security is a list of these. Each opens on its own at /settings/security/<item>. */
+const SECURITY_ITEMS = {
+  username: { title: 'Username', note: 'The name everyone sees.' },
+  emails: { title: 'Emails', note: 'You log in with your login email. Password resets go there too.' },
+  password: { title: 'Change password', note: 'Changing it logs you out on your other devices.' },
+}
+type SecurityItem = keyof typeof SECURITY_ITEMS
+
 /** Computers show the menu beside the section. Phones show the menu first, then one section at a time. */
 export default function SettingsPage() {
-  const { section } = useParams()
+  const { section, item } = useParams()
   const { user, profile, loading } = useAuth()
   useTitle('Settings')
   const wasLoggedIn = useRef(false)
@@ -45,17 +53,23 @@ export default function SettingsPage() {
   // Logged out, or deleted the account, while on this page.
   if (!user && wasLoggedIn.current) return <Navigate to="/" replace />
   if (!user) {
-    return <Navigate to="/login" state={{ from: section ? `/settings/${section}` : '/settings' }} replace />
+    const from = ['/settings', section, item].filter(Boolean).join('/')
+    return <Navigate to="/login" state={{ from }} replace />
   }
   if (section && !(section in SECTIONS)) return <NotFoundPage what="page" />
+  if (item && !(section === 'security' && item in SECURITY_ITEMS)) return <NotFoundPage what="page" />
   if (!profile) return <Spinner />
   const current = (section ?? 'personal') as Section
+  const heading = item ? SECURITY_ITEMS[item as SecurityItem] : SECTIONS[current]
 
   return (
     <div className="mx-auto max-w-6xl">
-      <h1 className={`text-4xl sm:text-5xl ${section ? 'max-md:hidden' : ''}`}>Settings</h1>
-      <div className="mt-6 grid items-start gap-8 max-md:mt-4 md:grid-cols-[17rem_minmax(0,1fr)]">
-        <nav aria-label="Settings" className={`space-y-1.5 md:sticky md:top-22 ${section ? 'max-md:hidden' : ''}`}>
+      <header className={section ? 'max-md:hidden' : ''}>
+        <h1 className="text-4xl sm:text-5xl">Settings</h1>
+        <p className="mt-1 text-muted">Manage your personal details, login and account.</p>
+      </header>
+      <div className="grid items-start max-md:mt-4 md:mt-6 md:grid-cols-[16rem_minmax(0,1fr)] md:border-t md:border-line/50">
+        <nav aria-label="Settings" className={`space-y-2 md:sticky md:top-16 md:py-6 md:pr-6 ${section ? 'max-md:hidden' : ''}`}>
           {(Object.keys(SECTIONS) as Section[]).map((key) => {
             const { title, note, icon: Icon } = SECTIONS[key]
             return (
@@ -63,10 +77,8 @@ export default function SettingsPage() {
                 key={key}
                 to={`/settings/${key}`}
                 // Below md nothing is selected until a section is opened.
-                className={`flex min-h-14 items-center gap-3 rounded-lg border px-3.5 py-2 transition-colors ${
-                  key === current
-                    ? 'border-line/50 bg-surface md:border-accent md:bg-accent md:text-white'
-                    : 'border-line/50 bg-surface hover:border-sky md:border-transparent md:bg-transparent'
+                className={`flex min-h-14 items-center gap-3 rounded-lg border border-line/50 bg-surface px-3.5 py-2 transition-colors md:min-h-11 md:border-transparent ${
+                  key === current ? 'md:bg-accent/15 md:text-sky' : 'hover:border-sky md:bg-line/10 md:hover:border-line/50'
                 }`}
               >
                 <Icon className="size-5 shrink-0" aria-hidden />
@@ -80,26 +92,27 @@ export default function SettingsPage() {
           })}
         </nav>
 
-        <section aria-labelledby="settings-heading" className={section ? '' : 'max-md:hidden'}>
+        <section
+          aria-labelledby="settings-heading"
+          className={`min-w-0 md:min-h-96 md:border-l md:border-line/50 md:py-6 md:pl-8 ${section ? '' : 'max-md:hidden'}`}
+        >
           <Link
-            to="/settings"
-            className="mb-3 inline-flex min-h-10 items-center gap-2 font-semibold text-muted md:hidden"
+            to={item ? '/settings/security' : '/settings'}
+            className={`mb-3 inline-flex min-h-10 items-center gap-2 font-semibold text-muted hover:text-ink ${item ? '' : 'md:hidden'}`}
           >
-            <ArrowLeft className="size-4.5" aria-hidden /> Settings
+            <ArrowLeft className="size-4.5" aria-hidden /> {item ? SECTIONS.security.title : 'Settings'}
           </Link>
-          <h2 id="settings-heading" className="mb-4 text-3xl">
-            {SECTIONS[current].title}
+          <h2 id="settings-heading" className="text-3xl">
+            {heading.title}
           </h2>
+          <p className="mt-1 mb-5 text-muted">{heading.note}</p>
           {current === 'personal' && <PersonalDetails userId={user.id} />}
-          {current === 'security' && (
-            <div className="grid items-start gap-4 xl:grid-cols-2">
-              <Emails userId={user.id} email={user.email ?? ''} pendingEmail={user.new_email} />
-              <div className="space-y-4">
-                <Username profile={profile} />
-                <Password email={user.email ?? ''} />
-              </div>
-            </div>
+          {current === 'security' && !item && (
+            <SecurityList username={profile.username} email={user.email ?? ''} pendingEmail={user.new_email} />
           )}
+          {item === 'username' && <Username profile={profile} />}
+          {item === 'emails' && <Emails userId={user.id} email={user.email ?? ''} pendingEmail={user.new_email} />}
+          {item === 'password' && <Password email={user.email ?? ''} />}
           {current === 'notifications' && <Notifications userId={user.id} />}
           {current === 'account' && <ManageAccount userId={user.id} />}
         </section>
@@ -230,19 +243,47 @@ function PersonalForm({ userId, details }: { userId: string; details: AccountDet
 
 // ---- Login and Security ---------------------------------------------------
 
+function SecurityList({ username, email, pendingEmail }: { username: string; email: string; pendingEmail?: string }) {
+  const values: Record<SecurityItem, string> = {
+    username,
+    emails: pendingEmail ? `${email} · ${pendingEmail} (not confirmed yet)` : email,
+    password: "Use a strong password you don't use anywhere else",
+  }
+  return (
+    <ul className="card divide-y divide-line/50 overflow-hidden">
+      {(Object.keys(SECURITY_ITEMS) as SecurityItem[]).map((key) => (
+        <li key={key}>
+          <Link
+            to={`/settings/security/${key}`}
+            className="flex min-h-18 items-center gap-4 px-4 py-3 -outline-offset-2 transition-colors hover:bg-line/10 sm:px-5"
+          >
+            <span className="min-w-0 flex-1">
+              <span className="block font-semibold">{SECURITY_ITEMS[key].title}</span>
+              <span className="block text-sm break-words text-muted">{values[key]}</span>
+            </span>
+            <ChevronRight className="size-5 shrink-0 text-muted" aria-hidden />
+          </Link>
+        </li>
+      ))}
+    </ul>
+  )
+}
+
 function Username({ profile }: { profile: Profile }) {
   const toast = useToast()
   const queryClient = useQueryClient()
+  const navigate = useNavigate()
   const [username, setUsername] = useState(profile.username)
   const save = useMutation({
     mutationFn: () => updateProfile(profile.id, { username }),
     onSuccess: () => {
       queryClient.invalidateQueries() // the name also appears on posts and comments
       toast('Username changed')
+      navigate('/settings/security', { replace: true })
     },
   })
   return (
-    <Card title="Username" note="The name everyone sees.">
+    <Card>
       <form
         className="space-y-4"
         onSubmit={(e) => {
@@ -308,7 +349,7 @@ function Emails({ userId, email, pendingEmail }: { userId: string; email: string
   })
 
   return (
-    <Card title="Emails" note="You log in with your login email. Password resets go there too.">
+    <Card>
       <ul className="divide-y divide-line/50 rounded-md border border-line/50">
         <li className="p-3">
           <p className="font-medium break-all">{email}</p>
@@ -396,6 +437,7 @@ function Emails({ userId, email, pendingEmail }: { userId: string; email: string
 
 function Password({ email }: { email: string }) {
   const toast = useToast()
+  const navigate = useNavigate()
   const [current, setCurrent] = useState('')
   const [next, setNext] = useState('')
   const [again, setAgain] = useState('')
@@ -405,14 +447,12 @@ function Password({ email }: { email: string }) {
       await changePassword(email, current, next)
     },
     onSuccess: () => {
-      setCurrent('')
-      setNext('')
-      setAgain('')
       toast('Password changed')
+      navigate('/settings/security', { replace: true })
     },
   })
   return (
-    <Card title="Password" note="Changing it logs you out on your other devices.">
+    <Card>
       <form
         className="space-y-4"
         onSubmit={(e) => {

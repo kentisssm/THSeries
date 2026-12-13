@@ -35,6 +35,8 @@ export interface Post {
   avg_rating: number | null
   rating_count: number
   comment_count: number
+  /** Missing until 20261217000000_visits.sql has been run. */
+  visit_count?: number
   author: Author
 }
 

@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Pencil, Trash2 } from 'lucide-react'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { Comments } from '../components/Comments'
 import { Avatar, Poster } from '../components/Images'
@@ -11,8 +11,8 @@ import { ErrorState, Spinner } from '../components/ui'
 import { useAuth } from '../context/AuthContext'
 import { usePostModal } from '../context/PostModalContext'
 import { useToast } from '../context/ToastContext'
-import { deletePost, getPost } from '../lib/api'
-import { errorMessage, fullDate, timeAgo } from '../lib/format'
+import { deletePost, getPost, recordVisit } from '../lib/api'
+import { errorMessage, fullDate, plural, timeAgo } from '../lib/format'
 import { useTitle } from '../lib/hooks'
 import type { PostDetail } from '../lib/types'
 import { NotFoundPage } from './NotFoundPage'
@@ -29,13 +29,19 @@ export function PostPage() {
 }
 
 function PostView({ post }: { post: PostDetail }) {
-  const { user, adminRole } = useAuth()
+  const { user, adminRole, loading } = useAuth()
   const toast = useToast()
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   const openPostForm = usePostModal()
   const [confirming, setConfirming] = useState(false)
   const mine = user?.id === post.user_id
+
+  // Wait for the login check, so authors opening their own post are not counted.
+  const countable = !loading && !mine
+  useEffect(() => {
+    if (countable) recordVisit(post.id)
+  }, [countable, post.id])
 
   const remove = useMutation({
     mutationFn: () => deletePost(post),
@@ -81,9 +87,12 @@ function PostView({ post }: { post: PostDetail }) {
               <Link to={`/profile/${post.author.id}`} className="font-semibold hover:underline">
                 {post.author.username}
               </Link>
-              <time dateTime={post.created_at} title={fullDate(post.created_at)} className="block text-muted">
-                Posted {timeAgo(post.created_at)}
-              </time>
+              <p className="text-muted">
+                <time dateTime={post.created_at} title={fullDate(post.created_at)}>
+                  Posted {timeAgo(post.created_at)}
+                </time>
+                {post.visit_count !== undefined && <> · {plural(post.visit_count, 'visit')}</>}
+              </p>
             </div>
           </div>
           <div className="flex gap-2">

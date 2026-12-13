@@ -46,7 +46,7 @@ export function App() {
           }
         />
         <Route
-          path="settings/:section?"
+          path="settings/:section?/:item?"
           element={
             <Suspense fallback={<Spinner />}>
               <SettingsPage />

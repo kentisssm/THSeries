@@ -1,11 +1,19 @@
+import { useQuery } from '@tanstack/react-query'
 import { useSearchParams } from 'react-router-dom'
 import { PostGrid } from '../components/PostGrid'
 import { SearchBox } from '../components/SearchBox'
 import { Chip, EmptyState, Segmented } from '../components/ui'
 import { usePostModal } from '../context/PostModalContext'
-import { listFeed, type FeedFilters } from '../lib/api'
-import { GENRES } from '../lib/constants'
+import { listFeed, listPostYears, type FeedFilters } from '../lib/api'
+import { GENRES, MAX_YEAR, MIN_YEAR } from '../lib/constants'
 import { useTitle } from '../lib/hooks'
+
+const SORTS: Record<FeedFilters['sort'], string> = {
+  newest: 'Newest',
+  top: 'Highest rated',
+  rated: 'Most rated',
+  visited: 'Most visited',
+}
 
 export function FeedPage() {
   useTitle()
@@ -14,13 +22,21 @@ export function FeedPage() {
   const [params, setParams] = useSearchParams()
   const type = params.get('type')
   const genre = params.get('genre')
+  const year = Number(params.get('year'))
+  const sort = params.get('sort') ?? ''
   const filters: FeedFilters = {
     search: params.get('q') ?? '',
     type: type === 'Movie' || type === 'Series' ? type : null,
     genre: genre && GENRES.includes(genre) ? genre : null,
-    sort: params.get('sort') === 'top' ? 'top' : 'newest',
+    year: Number.isInteger(year) && year >= MIN_YEAR && year <= MAX_YEAR ? year : null,
+    sort: Object.hasOwn(SORTS, sort) ? (sort as FeedFilters['sort']) : 'newest',
   }
-  const filtered = Boolean(filters.search || filters.type || filters.genre)
+  const filtered = Boolean(filters.search || filters.type || filters.genre || filters.year)
+
+  // Starts with 'posts' so it refreshes whenever posts change.
+  const { data: years = [] } = useQuery({ queryKey: ['posts', 'years'], queryFn: listPostYears })
+  // A shared link can hold a year that has no posts (any more).
+  const yearOptions = filters.year && !years.includes(filters.year) ? [filters.year, ...years] : years
 
   function set(key: string, value: string | null) {
     // Read the live URL: the search box reports late, after other filters may have changed.
@@ -32,74 +48,87 @@ export function FeedPage() {
 
   return (
     <>
-      <h1 className="text-3xl sm:text-5xl">What the community is watching</h1>
+      <h1 className="text-4xl sm:text-5xl">What the community is watching</h1>
 
-      {/* Wide screens: filters beside the posts. Otherwise above them. */}
-      <div className="mt-4 grid items-start gap-x-8 gap-y-5 sm:mt-6 lg:grid-cols-[16rem_minmax(0,1fr)]">
-        <div className="min-w-0 space-y-3 lg:sticky lg:top-22 lg:space-y-4">
-          <SearchBox label="Search titles" value={filters.search} onChange={(v) => set('q', v)} />
-          <div className="flex flex-col gap-3 min-[30rem]:flex-row min-[30rem]:*:flex-1 lg:flex-col">
-            <Segmented
-              label="Type"
-              options={[
-                { value: 'all', label: 'All' },
-                { value: 'Movie', label: 'Movies' },
-                { value: 'Series', label: 'Series' },
-              ]}
-              value={filters.type ?? 'all'}
-              onChange={(v) => set('type', v === 'all' ? null : v)}
-            />
-            <Segmented
-              label="Sort by"
-              options={[
-                { value: 'newest', label: 'Newest' },
-                { value: 'top', label: 'Highest rated' },
-              ]}
-              value={filters.sort}
-              onChange={(v) => set('sort', v === 'newest' ? null : v)}
-            />
-          </div>
-
-          <div
-            role="group"
-            aria-label="Genre"
-            className="-mx-4 flex gap-2 overflow-x-auto px-4 py-1 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:px-0"
-          >
-            <Chip on={!filters.genre} onClick={() => set('genre', null)}>
-              All&nbsp;genres
-            </Chip>
-            {GENRES.map((g) => (
-              <Chip key={g} on={filters.genre === g} onClick={() => set('genre', filters.genre === g ? null : g)}>
-                {g}
-              </Chip>
-            ))}
-          </div>
-        </div>
-
-        <div className="min-w-0">
-          <PostGrid
-            queryKey={['feed', filters]}
-            fetchPage={(page) => listFeed(filters, page)}
-            empty={
-              filtered ? (
-                <EmptyState title="Nothing matches">
-                  <p>Try another search, or clear the filters.</p>
-                  <button type="button" className="btn-outline" onClick={() => setParams({}, { replace: true })}>
-                    Clear filters
-                  </button>
-                </EmptyState>
-              ) : (
-                <EmptyState title="No posts yet">
-                  <p>Be the first to post a movie or series.</p>
-                  <button type="button" className="btn-primary" onClick={() => openPostForm()}>
-                    New post
-                  </button>
-                </EmptyState>
-              )
-            }
+      <div className="mt-6 flex flex-col gap-3 lg:flex-row lg:items-center">
+        <SearchBox label="Search titles" value={filters.search} onChange={(v) => set('q', v)} />
+        <div className="flex flex-col gap-3 sm:flex-row">
+          <Segmented
+            label="Type"
+            options={[
+              { value: 'all', label: 'All' },
+              { value: 'Movie', label: 'Movies' },
+              { value: 'Series', label: 'Series' },
+            ]}
+            value={filters.type ?? 'all'}
+            onChange={(v) => set('type', v === 'all' ? null : v)}
           />
+          <div className="grid flex-1 grid-cols-2 gap-3 lg:grid-cols-[8rem_10rem]">
+            <select
+              aria-label="Year"
+              className="field"
+              value={filters.year ?? ''}
+              onChange={(e) => set('year', e.target.value || null)}
+            >
+              <option value="">All years</option>
+              {yearOptions.map((y) => (
+                <option key={y} value={y}>
+                  {y}
+                </option>
+              ))}
+            </select>
+            <select
+              aria-label="Sort by"
+              className="field"
+              value={filters.sort}
+              onChange={(e) => set('sort', e.target.value === 'newest' ? null : e.target.value)}
+            >
+              {Object.entries(SORTS).map(([value, label]) => (
+                <option key={value} value={value}>
+                  {label}
+                </option>
+              ))}
+            </select>
+          </div>
         </div>
       </div>
+
+      <div
+        role="group"
+        aria-label="Genre"
+        className="-mx-4 mt-4 mb-6 flex gap-2 overflow-x-auto px-4 py-1 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:px-0"
+      >
+        <Chip on={!filters.genre} onClick={() => set('genre', null)}>
+          All&nbsp;genres
+        </Chip>
+        {GENRES.map((g) => (
+          <Chip key={g} on={filters.genre === g} onClick={() => set('genre', filters.genre === g ? null : g)}>
+            {g}
+          </Chip>
+        ))}
+      </div>
+
+      <PostGrid
+        queryKey={['feed', filters]}
+        fetchPage={(page) => listFeed(filters, page)}
+        empty={
+          filtered ? (
+            <EmptyState title="Nothing matches">
+              <p>Try another search, or clear the filters.</p>
+              <button type="button" className="btn-outline" onClick={() => setParams({}, { replace: true })}>
+                Clear filters
+              </button>
+            </EmptyState>
+          ) : (
+            <EmptyState title="No posts yet">
+              <p>Be the first to post a movie or series.</p>
+              <button type="button" className="btn-primary" onClick={() => openPostForm()}>
+                New post
+              </button>
+            </EmptyState>
+          )
+        }
+      />
     </>
   )
 }

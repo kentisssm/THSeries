@@ -1,5 +1,5 @@
 import type { QueryKey } from '@tanstack/react-query'
-import { MessageCircle, Star } from 'lucide-react'
+import { Eye, MessageCircle, Star } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { usePaged } from '../lib/hooks'
@@ -38,12 +38,21 @@ function PostCard({ post }: { post: Post | RatedPost }) {
             <span className="sr-only"> comments</span>
           </span>
         </div>
-        <Link
-          to={`/profile/${post.author.id}`}
-          className="relative z-1 w-fit max-w-full truncate py-0.5 text-sm text-muted hover:text-ink hover:underline"
-        >
-          by {post.author.username}
-        </Link>
+        <div className="flex items-center justify-between gap-2 text-sm text-muted">
+          <Link
+            to={`/profile/${post.author.id}`}
+            className="relative z-1 min-w-0 truncate py-0.5 hover:text-ink hover:underline"
+          >
+            by {post.author.username}
+          </Link>
+          {post.visit_count !== undefined && (
+            <span className="inline-flex shrink-0 items-center gap-1">
+              <Eye className="size-4" aria-hidden />
+              {post.visit_count.toLocaleString()}
+              <span className="sr-only"> visits</span>
+            </span>
+          )}
+        </div>
       </div>
     </article>
   )

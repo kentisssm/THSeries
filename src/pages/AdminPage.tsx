@@ -1,4 +1,4 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useState, type ReactNode } from 'react'
 import { Link, Navigate, useSearchParams } from 'react-router-dom'
 import { Avatar } from '../components/Images'
@@ -12,6 +12,7 @@ import {
   deleteAccount,
   deletePost,
   listAccounts,
+  listAdmins,
   listFeed,
   listReports,
   moderateAccount,
@@ -242,7 +243,19 @@ function Accounts({ isSuper }: { isSuper: boolean }) {
   const [search, setSearch] = useState('')
   const [filter, setFilter] = useState<AccountFilter>('all')
   const [pending, setPending] = useState<{ account: Account; action: AccountAction } | null>(null)
+  const staff = useQuery({ queryKey: ['admin', 'staff', search], queryFn: () => listAdmins(search) })
   const query = usePaged(['admin', 'accounts', search, filter], (page) => listAccounts(search, filter, page))
+
+  // Admins can't be locked or banned, so those filters only ever list members.
+  const showStaff = filter === 'all' || filter === 'admins'
+  const superAdmins = showStaff ? (staff.data ?? []).filter((a) => a.admin_role === 'super_admin') : []
+  const admins = showStaff ? (staff.data ?? []).filter((a) => a.admin_role === 'co_admin') : []
+  const members = query.items.filter((a) => !a.admin_role)
+  const moreMembers = filter !== 'admins' && query.hasNextPage
+  const failed = staff.isError && !staff.data ? staff : query.isError && !query.items.length ? query : null
+  const row = (a: Account) => (
+    <AccountRow account={a} isSuper={isSuper} onAction={(action) => setPending({ account: a, action })} />
+  )
 
   return (
     <>
@@ -260,11 +273,62 @@ function Accounts({ isSuper }: { isSuper: boolean }) {
           onChange={setFilter}
         />
       </div>
-      <PagedList query={query} empty="No accounts match">
-        {(a) => <AccountRow account={a} isSuper={isSuper} onAction={(action) => setPending({ account: a, action })} />}
-      </PagedList>
+      {failed ? (
+        <ErrorState error={failed.error} onRetry={() => failed.refetch()} />
+      ) : staff.isPending || query.isPending ? (
+        <Spinner />
+      ) : !superAdmins.length && !admins.length && !members.length && !moreMembers ? (
+        <EmptyState title="No accounts match" />
+      ) : (
+        <div className="space-y-10">
+          <AccountSection title="Super Admin" accounts={superAdmins} row={row} />
+          <AccountSection
+            title="Admins"
+            accounts={admins}
+            row={row}
+            empty={showStaff && !search ? 'No admins yet.' : undefined}
+          />
+          <AccountSection title="Members" accounts={members} row={row}>
+            {moreMembers && <LoadMore query={query} />}
+          </AccountSection>
+        </div>
+      )}
       {pending && <AccountModal {...pending} onClose={() => setPending(null)} />}
     </>
+  )
+}
+
+/** Left out when it has nothing to show. */
+function AccountSection({
+  title,
+  accounts,
+  row,
+  empty,
+  children,
+}: {
+  title: string
+  accounts: Account[]
+  row: (account: Account) => ReactNode
+  empty?: string
+  children?: ReactNode
+}) {
+  if (!accounts.length && !empty && !children) return null
+  return (
+    <section aria-label={title}>
+      <h2 className="mb-4 border-b border-line pb-2 text-2xl">{title}</h2>
+      {accounts.length > 0 ? (
+        <ul className="space-y-3">
+          {accounts.map((a) => (
+            <li key={a.id} className="card p-4">
+              {row(a)}
+            </li>
+          ))}
+        </ul>
+      ) : (
+        empty && <p className="text-muted">{empty}</p>
+      )}
+      {children}
+    </section>
   )
 }
 
@@ -301,9 +365,8 @@ function AccountRow({
                 {a.username}
               </Link>
             )}
-            {a.admin_role && <Badge>{a.admin_role === 'super_admin' ? 'Super admin' : 'Admin'}</Badge>}
-            {a.locked && <Badge warn>Locked</Badge>}
-            {a.banned && <Badge warn>Banned</Badge>}
+            {a.locked && <Badge>Locked</Badge>}
+            {a.banned && <Badge>Banned</Badge>}
           </div>
           <p className="text-sm break-all text-muted">{a.email}</p>
           <p className="text-sm text-muted">
@@ -326,11 +389,9 @@ function AccountRow({
   )
 }
 
-function Badge({ warn = false, children }: { warn?: boolean; children: ReactNode }) {
+function Badge({ children }: { children: ReactNode }) {
   return (
-    <span className={`rounded px-2 py-0.5 text-xs font-semibold text-deep ${warn ? 'bg-gold' : 'bg-teal'}`}>
-      {children}
-    </span>
+    <span className="rounded bg-gold px-2 py-0.5 text-xs font-semibold text-deep">{children}</span>
   )
 }
 
@@ -455,7 +516,7 @@ function Posts() {
   const [search, setSearch] = useState('')
   const [deleting, setDeleting] = useState<Post | null>(null)
   const query = usePaged(['posts', 'admin', search], (page) =>
-    listFeed({ search, type: null, genre: null, sort: 'newest' }, page),
+    listFeed({ search, type: null, genre: null, year: null, sort: 'newest' }, page),
   )
   const remove = useAdminAction(
     (post: Post) => deletePost(post),
