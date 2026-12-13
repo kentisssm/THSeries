@@ -62,7 +62,8 @@ export function ArtistsPage() {
         </EmptyState>
       ) : (
         <>
-          <div className="card-grid">
+          {/* The cards space themselves, so their lines can share rows without gaps between them. */}
+          <div className="card-grid gap-y-0!">
             {query.items.map((a) => (
               <ArtistCard key={a.id} artist={a} />
             ))}
@@ -82,14 +83,16 @@ function ArtistCard({ artist }: { artist: Artist }) {
   return (
     <Link
       to={`/artists/${artist.id}`}
-      className="card flex flex-col overflow-hidden transition-colors hover:border-sky"
+      // Five shared rows, so names, roles and bios line up across the cards beside each other.
+      className="card row-span-5 mb-3 grid grid-rows-subgrid overflow-hidden pb-3 transition-colors hover:border-sky sm:mb-4"
     >
       <ArtistPhoto src={artist.photo_url} name={artist.name} />
-      <div className="p-3">
-        <h2 className="text-xl leading-tight break-words">{artist.name}</h2>
-        {artist.native_name && <p className="text-sm break-words">{artist.native_name}</p>}
-        <p className="text-sm font-medium text-muted">{artist.role}</p>
-        {artist.bio && <p className="mt-1.5 line-clamp-3 text-sm">{artist.bio}</p>}
+      <h2 className="px-3 pt-3 text-xl leading-tight break-words">{artist.name}</h2>
+      <p className="px-3 text-sm break-words">{artist.native_name}</p>
+      <p className="px-3 text-sm font-medium text-muted">{artist.role}</p>
+      {/* The inner text is cut to three lines; the row itself can be taller. */}
+      <div className="px-3 pt-1.5">
+        <p className="line-clamp-3 text-sm">{artist.bio}</p>
       </div>
     </Link>
   )
