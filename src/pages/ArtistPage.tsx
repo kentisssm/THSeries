@@ -128,7 +128,7 @@ export function ArtistPage() {
         )}
       </header>
 
-      <h2 className="mt-10 mb-4 text-3xl">Movies and series</h2>
+      <h2 className="mt-10 mb-4 text-3xl">Movies &amp; Series</h2>
       <PostGrid
         queryKey={['artist', id]}
         fetchPage={(page) => listPostsByArtist(id, page)}
@@ -163,7 +163,7 @@ function ArtistEvents({ id }: { id: string }) {
   return (
     <section aria-labelledby="artist-events">
       <h2 id="artist-events" className="mt-10 mb-4 text-3xl">
-        FanMeets and Events
+        FanMeets &amp; Events
       </h2>
       {query.isPending ? (
         <Spinner label="Loading events" />
