@@ -4,7 +4,7 @@ import type { ReactNode } from 'react'
 import { Link, Navigate, useSearchParams } from 'react-router-dom'
 import { Poster } from '../components/Images'
 import { PopupLink } from '../components/PopupLink'
-import { PostCard } from '../components/PostGrid'
+import { PosterSlides } from '../components/PosterSlides'
 import { ErrorState, Spinner } from '../components/ui'
 import { listRunningSeries, listSchedule } from '../lib/api'
 import { WEEKDAYS } from '../lib/constants'
@@ -93,11 +93,8 @@ export function HomePage() {
         ) : !data ? (
           <ErrorState error={error} onRetry={() => refetch()} />
         ) : airing.length ? (
-          <div className="card-grid">
-            {airing.map((post) => (
-              <PostCard key={post.id} post={post} />
-            ))}
-          </div>
+          // A new day brings other series, so it starts again from the first.
+          <PosterSlides key={airing.map((p) => p.id).join()} posts={airing} />
         ) : (
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-dashed border-line/50 p-4">
             <p className="font-medium">No series on {day}s right now.</p>
