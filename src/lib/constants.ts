@@ -1,4 +1,4 @@
-import type { ArtistRole, CastPart, Gender, PostType, WatchStatus } from './types'
+import type { ArtistRole, CastPart, Gender, PostType, Social, WatchStatus } from './types'
 
 export const POST_TYPES: PostType[] = ['Movie', 'Series']
 export const ARTIST_ROLES: ArtistRole[] = ['Actor', 'Director', 'Writer', 'Creator']
@@ -6,6 +6,12 @@ export const ARTIST_ROLES: ArtistRole[] = ['Actor', 'Director', 'Writer', 'Creat
 export const CAST_PARTS: CastPart[] = ['Actor', 'Support Role', 'Guest Role', 'Director', 'Writer']
 
 export const GENDERS: Gender[] = ['Male', 'Female', 'Non-binary', 'Other']
+
+export const SOCIALS: { key: Social; label: string; url: string }[] = [
+  { key: 'instagram', label: 'Instagram', url: 'https://www.instagram.com/' },
+  { key: 'tiktok', label: 'TikTok', url: 'https://www.tiktok.com/@' },
+  { key: 'x', label: 'X', url: 'https://x.com/' },
+]
 
 export const WATCH_STATUS: Record<WatchStatus, string> = {
   plan: 'Plan to Watch',

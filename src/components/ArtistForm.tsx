@@ -2,8 +2,8 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState, type FormEvent } from 'react'
 import { useToast } from '../context/ToastContext'
 import { createArtist, saveWithImage, updateArtist, type ImageValue } from '../lib/api'
-import { ARTIST_ROLES, GENDERS } from '../lib/constants'
-import { ageOf, errorMessage, zodiacOf } from '../lib/format'
+import { ARTIST_ROLES, GENDERS, SOCIALS } from '../lib/constants'
+import { ageOf, errorMessage, socialName, zodiacOf } from '../lib/format'
 import type { Artist, ArtistRole, Gender } from '../lib/types'
 import { ImageField } from './ImageField'
 import { Modal } from './Modal'
@@ -29,6 +29,11 @@ export function ArtistForm({
   const [birthday, setBirthday] = useState(artist?.birthday ?? '')
   const [gender, setGender] = useState<Gender | ''>(artist?.gender ?? '')
   const [nationality, setNationality] = useState(artist?.nationality ?? '')
+  const [socials, setSocials] = useState({
+    instagram: artist?.instagram ?? '',
+    tiktok: artist?.tiktok ?? '',
+    x: artist?.x ?? '',
+  })
   const [photo, setPhoto] = useState<ImageValue>({ url: artist?.photo_url ?? '', file: null })
 
   const save = useMutation({
@@ -39,6 +44,9 @@ export function ArtistForm({
           birthday: birthday || null,
           gender: gender || null,
           nationality: nationality.trim() || null,
+          instagram: socialName('instagram', socials.instagram) || null,
+          tiktok: socialName('tiktok', socials.tiktok) || null,
+          x: socialName('x', socials.x) || null,
         }
         const input = {
           name: name.trim(),
@@ -160,6 +168,39 @@ export function ArtistForm({
                 onChange={(e) => setNationality(e.target.value)}
               />
             </div>
+            <fieldset className="min-w-0 sm:col-span-2">
+              <legend className="label">
+                Social media <span className="font-normal text-muted">(username or profile link, optional)</span>
+              </legend>
+              <div className="grid gap-3 sm:grid-cols-3">
+                {SOCIALS.map(({ key, label }) => (
+                  <div key={key} className="min-w-0">
+                    <label htmlFor={`artist-${key}`} className="mb-1 block text-sm text-muted">
+                      {label}
+                    </label>
+                    <input
+                      id={`artist-${key}`}
+                      className="field"
+                      placeholder="@username"
+                      autoCapitalize="none"
+                      autoCorrect="off"
+                      spellCheck={false}
+                      maxLength={300}
+                      value={socials[key]}
+                      onChange={(e) => {
+                        const { value } = e.target
+                        e.target.setCustomValidity(
+                          socialName(key, value) === null
+                            ? `Enter the ${label} username, or the link to their ${label} profile.`
+                            : '',
+                        )
+                        setSocials((s) => ({ ...s, [key]: value }))
+                      }}
+                    />
+                  </div>
+                ))}
+              </div>
+            </fieldset>
           </div>
 
           <div className="min-w-0 space-y-5">

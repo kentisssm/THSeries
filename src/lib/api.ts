@@ -26,6 +26,7 @@ import type {
   Report,
   ReportAction,
   ReportTarget,
+  Social,
   WatchlistPost,
   WatchStatus,
 } from './types'
@@ -449,7 +450,7 @@ export async function getArtist(id: string) {
 
 export type ArtistInput = Pick<
   Artist,
-  'name' | 'role' | 'photo_url' | 'bio' | 'native_name' | 'birthday' | 'gender' | 'nationality'
+  'name' | 'role' | 'photo_url' | 'bio' | 'native_name' | 'birthday' | 'gender' | 'nationality' | Social
 >
 
 export async function createArtist(input: ArtistInput, userId: string) {

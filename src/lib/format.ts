@@ -1,5 +1,5 @@
 import { MONTHS } from './constants'
-import type { Post } from './types'
+import type { Post, Social } from './types'
 
 const relative = new Intl.RelativeTimeFormat(undefined, { numeric: 'auto' })
 const UNITS: [Intl.RelativeTimeFormatUnit, number][] = [
@@ -85,6 +85,21 @@ const ZODIAC: [number, string][] = [
 export function zodiacOf(date: string) {
   const [, month, day] = date.split('-').map(Number)
   return ZODIAC.find(([last]) => month * 100 + day <= last)?.[1] ?? 'Capricorn'
+}
+
+const PROFILE_LINK: Record<Social, RegExp> = {
+  instagram: /^(?:https?:\/\/)?(?:www\.|m\.)?instagram\.com\/([^/?#]+)\/?(?:[?#].*)?$/i,
+  tiktok: /^(?:https?:\/\/)?(?:www\.|m\.)?tiktok\.com\/@([^/?#]+)\/?(?:[?#].*)?$/i,
+  x: /^(?:https?:\/\/)?(?:www\.|mobile\.|m\.)?(?:x|twitter)\.com\/([^/?#]+)\/?(?:[?#].*)?$/i,
+}
+
+/** The username in "name", "@name" or a pasted profile link. Blank stays blank, null means it isn't one. */
+export function socialName(site: Social, text: string) {
+  const value = text.trim()
+  const name = (value.match(PROFILE_LINK[site])?.[1] ?? value).replace(/^@/, '')
+  // A dot is allowed in usernames, so another site's address could pass for one.
+  if (/^www\.|\.com$/i.test(name)) return null
+  return value === '' || /^[A-Za-z0-9._]{1,30}$/.test(name) ? name : null
 }
 
 export function plural(n: number, word: string) {

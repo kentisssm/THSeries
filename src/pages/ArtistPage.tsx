@@ -6,6 +6,7 @@ import { ArtistForm } from '../components/ArtistForm'
 import { ArtistPhoto } from '../components/Images'
 import { ConfirmModal } from '../components/Modal'
 import { PostGrid } from '../components/PostGrid'
+import { SocialLinks } from '../components/SocialLinks'
 import { EmptyState, ErrorState, Spinner } from '../components/ui'
 import { useAuth } from '../context/AuthContext'
 import { useToast } from '../context/ToastContext'
@@ -72,6 +73,7 @@ export function ArtistPage() {
               ))}
             </dl>
           )}
+          <SocialLinks artist={artist} className="mt-5" />
           {artist.bio && (
             <p className="mt-5 max-w-2xl text-justify leading-relaxed whitespace-pre-wrap">{artist.bio}</p>
           )}

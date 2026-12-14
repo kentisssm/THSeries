@@ -5,6 +5,7 @@ import { ArtistForm } from '../components/ArtistForm'
 import { ArtistPhoto } from '../components/Images'
 import { LoadMore } from '../components/PostGrid'
 import { SearchBox } from '../components/SearchBox'
+import { SocialLinks } from '../components/SocialLinks'
 import { EmptyState, ErrorState, Segmented, Spinner } from '../components/ui'
 import { useAuth } from '../context/AuthContext'
 import { listArtists } from '../lib/api'
@@ -81,19 +82,29 @@ export function ArtistsPage() {
 
 function ArtistCard({ artist }: { artist: Artist }) {
   return (
-    <Link
-      to={`/artists/${artist.id}`}
-      // Five shared rows, so names, roles and bios line up across the cards beside each other.
-      className="card row-span-5 mb-3 grid grid-rows-subgrid overflow-hidden pb-3 transition-colors hover:border-sky sm:mb-4"
+    <article
+      // Six shared rows, so names, roles, bios and social icons line up across the cards beside each other.
+      className="card relative row-span-6 mb-3 grid grid-rows-subgrid overflow-hidden pb-3 transition-colors hover:border-sky sm:mb-4"
     >
       <ArtistPhoto src={artist.photo_url} name={artist.name} />
-      <h2 className="px-3 pt-3 text-xl leading-tight break-words">{artist.name}</h2>
+      <h2 className="px-3 pt-3 text-xl leading-tight break-words">
+        {/* Stretched over the whole card. The social links sit above it. */}
+        <Link
+          to={`/artists/${artist.id}`}
+          className="outline-none after:absolute after:inset-0 after:rounded-lg focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-sky"
+        >
+          {artist.name}
+        </Link>
+      </h2>
       <p className="px-3 text-sm break-words">{artist.native_name}</p>
       <p className="px-3 text-sm font-medium text-muted">{artist.role}</p>
       {/* The inner text is cut to three lines; the row itself can be taller. */}
       <div className="px-3 pt-1.5">
         <p className="line-clamp-3 text-sm">{artist.bio}</p>
       </div>
-    </Link>
+      <div className="px-1.5">
+        <SocialLinks artist={artist} compact className="relative z-1 mt-1.5 -mb-1.5 w-fit" />
+      </div>
+    </article>
   )
 }

@@ -13,6 +13,8 @@ export interface Profile {
 
 export type Author = Pick<Profile, 'id' | 'username' | 'avatar_url'>
 
+export type Social = 'instagram' | 'tiktok' | 'x'
+
 export interface Artist {
   id: string
   name: string
@@ -25,6 +27,10 @@ export interface Artist {
   birthday?: string | null
   gender?: Gender | null
   nationality?: string | null
+  // Usernames without the @. Missing until 20261223000000_artist_socials.sql has been run.
+  instagram?: string | null
+  tiktok?: string | null
+  x?: string | null
   created_by: string | null
   created_at: string
 }
