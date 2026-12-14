@@ -85,14 +85,7 @@ export function ArtistPage() {
         <div className="min-w-0 max-sm:col-span-2 sm:col-start-2 lg:col-span-2 lg:row-start-3">
           <SocialLinks artist={artist} className="mt-5" />
           {artist.bio && (
-            // Two columns on wide screens, because lines that long are hard to read. A short bio stays in one.
-            <p
-              className={`mt-5 text-justify leading-relaxed whitespace-pre-wrap ${
-                artist.bio.length > 300 ? 'gap-10 xl:columns-2' : 'max-w-3xl'
-              }`}
-            >
-              {artist.bio}
-            </p>
+            <p className="mt-5 text-justify leading-relaxed whitespace-pre-wrap lg:text-lg lg:leading-loose">{artist.bio}</p>
           )}
           {waiting.length > 0 && (
             <Link
