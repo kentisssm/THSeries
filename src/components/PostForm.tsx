@@ -3,15 +3,16 @@ import { useState, type FormEvent } from 'react'
 import { useAuth } from '../context/AuthContext'
 import { useToast } from '../context/ToastContext'
 import { savePost, saveWithImage, submitEdit, type ImageValue, type PostInput } from '../lib/api'
-import { ACTING_PARTS, GENRES, MAX_EPISODES, POST_TYPES, shownPart, storedPart } from '../lib/constants'
+import { ACTING_PARTS, MAX_EPISODES, POST_TYPES, shownPart, storedPart } from '../lib/constants'
 import { errorMessage, firstDay, statusOf } from '../lib/format'
 import type { CastMember, PostDetail, PostType } from '../lib/types'
 import { ApprovalNote } from './Approvals'
 import { ArtistPicker } from './ArtistPicker'
 import { DateFields, dayOf, partsOf, type DateParts } from './DateFields'
+import { GenrePicker } from './GenrePicker'
 import { ImageField } from './ImageField'
 import { ConfirmModal, Modal } from './Modal'
-import { Chip, FormError, Segmented } from './ui'
+import { FormError, Segmented } from './ui'
 
 /** Creates or edits a post, or requests a change. Admins edit any post; members request changes to published ones, their own too. */
 export function PostForm({ post, userId, onClose }: { post?: PostDetail; userId: string; onClose: () => void }) {
@@ -132,10 +133,6 @@ export function PostForm({ post, userId, onClose }: { post?: PostDetail; userId:
     save.mutate()
   }
 
-  function toggleGenre(genre: string) {
-    setGenres((g) => (g.includes(genre) ? g.filter((x) => x !== genre) : [...g, genre]))
-  }
-
   return (
     <>
       <Modal title={suggesting ? 'Request a change' : post ? 'Edit post' : 'New post'} onClose={close} wide>
@@ -236,20 +233,7 @@ export function PostForm({ post, userId, onClose }: { post?: PostDetail; userId:
             </div>
 
             <div className="min-w-0 space-y-5">
-              <div role="group" aria-labelledby="post-genres">
-                <span id="post-genres" className="label">
-                  Genres{' '}
-                  <span className="font-normal text-muted">(pick all that fit)</span>
-                </span>
-                <div className="flex flex-wrap gap-2">
-                  {/* Include any genre already on the post, even if it is no longer in the list. */}
-                  {[...new Set([...GENRES, ...(post?.genres ?? [])])].map((g) => (
-                    <Chip key={g} on={genres.includes(g)} onClick={() => toggleGenre(g)}>
-                      {g}
-                    </Chip>
-                  ))}
-                </div>
-              </div>
+              <GenrePicker value={genres} saved={post?.genres ?? []} onChange={setGenres} />
 
               <ImageField linkOnly label="Poster" value={poster} onChange={setPoster} />
               <ArtistPicker userId={userId} value={artists} onChange={setArtists} />

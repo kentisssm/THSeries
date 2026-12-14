@@ -1,12 +1,13 @@
 import { useQuery } from '@tanstack/react-query'
 import { Plus } from 'lucide-react'
+import { useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { HeaderToolbar } from '../components/HeaderToolbar'
 import { PostGrid } from '../components/PostGrid'
 import { SearchBox } from '../components/SearchBox'
 import { Chip, EmptyState, Segmented } from '../components/ui'
 import { usePostModal } from '../context/PostModalContext'
-import { listFeed, listPostYears, type FeedFilters } from '../lib/api'
+import { listFeed, listPostFilters, type FeedFilters } from '../lib/api'
 import { GENRES, MAX_YEAR, MIN_YEAR } from '../lib/constants'
 import { useTitle } from '../lib/hooks'
 
@@ -16,6 +17,9 @@ const SORTS: Record<FeedFilters['sort'], string> = {
   rated: 'Most rated',
   visited: 'Most visited',
 }
+
+/** How many genres show before the More button. */
+const TOP_GENRES = 12
 
 export function FeedPage() {
   useTitle('Feed')
@@ -36,7 +40,14 @@ export function FeedPage() {
   const filtered = Boolean(filters.search || filters.type || filters.genre || filters.year)
 
   // Starts with 'posts' so it refreshes whenever posts change.
-  const { data: years = [] } = useQuery({ queryKey: ['posts', 'years'], queryFn: listPostYears })
+  const { data } = useQuery({ queryKey: ['posts', 'filters'], queryFn: listPostFilters })
+  const years = data?.years ?? []
+  // Only genres that have posts, so none of them leads to an empty page.
+  const [allGenres, setAllGenres] = useState(false)
+  const used = data?.genres ?? []
+  const genreOptions = allGenres ? [...used] : used.slice(0, TOP_GENRES)
+  if (filters.genre && !genreOptions.includes(filters.genre)) genreOptions.push(filters.genre)
+  genreOptions.sort((a, b) => a.localeCompare(b))
   // A shared link can hold a year that has no posts (any more).
   const yearOptions = filters.year && !years.includes(filters.year) ? [filters.year, ...years] : years
 
@@ -109,11 +120,21 @@ export function FeedPage() {
         <Chip on={!filters.genre} onClick={() => set('genre', null)}>
           All&nbsp;genres
         </Chip>
-        {GENRES.map((g) => (
+        {genreOptions.map((g) => (
           <Chip key={g} on={filters.genre === g} onClick={() => set('genre', filters.genre === g ? null : g)}>
             {g}
           </Chip>
         ))}
+        {used.length > TOP_GENRES && (
+          <button
+            type="button"
+            className="shrink-0 px-2 text-sm font-semibold whitespace-nowrap underline decoration-sky decoration-2 underline-offset-4"
+            aria-expanded={allGenres}
+            onClick={() => setAllGenres(!allGenres)}
+          >
+            {allGenres ? 'Fewer genres' : 'More genres'}
+          </button>
+        )}
       </div>
 
       <PostGrid

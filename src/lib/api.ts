@@ -215,11 +215,20 @@ export async function removeFromSchedule(postId: string, weekday: number) {
   if (error) throw error
 }
 
-/** Release years that have posts, newest first. Supabase returns at most 1,000 rows, so very old years can drop off. */
-export async function listPostYears() {
-  const { data, error } = await supabase.from('posts').select('release_year').order('release_year', { ascending: false })
+/** Release years that have posts, newest first, and genres that have posts, most used first. Supabase returns at most 1,000 rows, so very old years can drop off. */
+export async function listPostFilters() {
+  const { data, error } = await supabase
+    .from('posts')
+    .select('release_year, genres')
+    .order('release_year', { ascending: false })
   if (error) throw error
-  return [...new Set(data.map((p) => p.release_year as number))]
+  const rows = data as Pick<Post, 'release_year' | 'genres'>[]
+  const uses = new Map<string, number>()
+  for (const genre of rows.flatMap((p) => p.genres)) uses.set(genre, (uses.get(genre) ?? 0) + 1)
+  return {
+    years: [...new Set(rows.map((p) => p.release_year))],
+    genres: [...uses.keys()].sort((a, b) => uses.get(b)! - uses.get(a)! || a.localeCompare(b)),
+  }
 }
 
 /** Counts a visit, at most once a day for each post in this browser. */
