@@ -183,6 +183,8 @@ export interface PostInput {
   release_day: number | null
   /** Series only. */
   release_status: ReleaseStatus | null
+  /** YYYY-MM-DD, on or after the release date. */
+  end_date: string | null
   /** Series only. */
   episodes: number | null
   content: string
@@ -211,6 +213,7 @@ export async function savePost(input: PostInput) {
     ...(input.release_month !== null && { p_release_month: input.release_month }),
     ...(input.release_day !== null && { p_release_day: input.release_day }),
     ...(input.release_status && { p_release_status: input.release_status }),
+    ...(input.end_date && { p_end_date: input.end_date }),
   })
   if (error) throw error
   return data as string
@@ -241,6 +244,7 @@ export async function submitEdit(postId: string, input: PostInput, note: string)
     ...(input.release_month !== null && { p_release_month: input.release_month }),
     ...(input.release_day !== null && { p_release_day: input.release_day }),
     ...(input.release_status && { p_release_status: input.release_status }),
+    ...(input.end_date && { p_end_date: input.end_date }),
   })
   if (error) throw error
 }

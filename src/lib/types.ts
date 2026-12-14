@@ -70,6 +70,8 @@ export interface Post {
   release_day?: number | null
   /** Series only. Null when unknown, missing until 20261225000000_release_status.sql has been run. */
   release_status?: ReleaseStatus | null
+  /** YYYY-MM-DD. Completed from this date on: see statusOf. Missing until 20261228000000_end_date.sql has been run. */
+  end_date?: string | null
   author: Author
 }
 
@@ -179,6 +181,7 @@ export interface PostEdit {
       | 'release_month'
       | 'release_day'
       | 'release_status'
+      | 'end_date'
       | 'episodes'
       | 'content'
       | 'poster_url'
@@ -204,6 +207,7 @@ export interface PostEdit {
     | 'release_month'
     | 'release_day'
     | 'release_status'
+    | 'end_date'
     | 'episodes'
     | 'content'
     | 'poster_url'

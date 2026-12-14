@@ -1,3 +1,4 @@
+import { statusOf } from '../lib/format'
 import type { Post, ReleaseStatus } from '../lib/types'
 
 const LOOK: Record<ReleaseStatus, string> = {
@@ -6,8 +7,9 @@ const LOOK: Record<ReleaseStatus, string> = {
   Completed: 'bg-white text-deep',
 }
 
-/** Movie or Series, then where a series is in its run. The parent lays them out. */
-export function PostBadges({ post, className }: { post: Pick<Post, 'type' | 'release_status'>; className: string }) {
+/** Movie or Series, then where it is in its run. The parent lays them out. */
+export function PostBadges({ post, className }: { post: Pick<Post, 'type' | 'release_status' | 'end_date'>; className: string }) {
+  const status = statusOf(post)
   return (
     <>
       <span
@@ -15,8 +17,8 @@ export function PostBadges({ post, className }: { post: Pick<Post, 'type' | 'rel
       >
         {post.type}
       </span>
-      {post.type === 'Series' && post.release_status && (
-        <span className={`rounded font-semibold ${LOOK[post.release_status]} ${className}`}>{post.release_status}</span>
+      {status && (
+        <span className={`rounded font-semibold ${LOOK[status]} ${className}`}>{status}</span>
       )}
     </>
   )

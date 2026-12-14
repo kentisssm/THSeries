@@ -20,7 +20,7 @@ import {
   type EditTab,
 } from '../lib/api'
 import { SOCIALS } from '../lib/constants'
-import { birthdayText, errorMessage, plural, releaseDate, timeAgo } from '../lib/format'
+import { birthdayText, endDate, errorMessage, plural, releaseDate, timeAgo } from '../lib/format'
 import { usePaged, useTitle } from '../lib/hooks'
 import type { ArtistEdit, CastMember, PostEdit } from '../lib/types'
 
@@ -308,6 +308,8 @@ function PostEditCard({ edit, sent, onAction }: CardProps<PostEdit>) {
       {c.type !== undefined && text('Type', post.type, c.type)}
       {(c.release_year !== undefined || c.release_month !== undefined || c.release_day !== undefined) &&
         text('Release date', releaseDate(post), releaseDate({ ...post, ...c }))}
+      {c.end_date !== undefined &&
+        text('End date', post.end_date ? endDate(post.end_date) : 'Not set', c.end_date ? endDate(c.end_date) : 'Not set')}
       {c.release_status !== undefined &&
         text('Status', post.release_status ?? 'Not set', c.release_status ?? 'Not set')}
       {c.episodes !== undefined &&

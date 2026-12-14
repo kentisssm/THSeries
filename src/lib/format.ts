@@ -1,5 +1,5 @@
 import { MONTHS } from './constants'
-import type { Post, Social } from './types'
+import type { Post, ReleaseStatus, Social } from './types'
 
 const relative = new Intl.RelativeTimeFormat(undefined, { numeric: 'auto' })
 const UNITS: [Intl.RelativeTimeFormatUnit, number][] = [
@@ -59,6 +59,21 @@ export function releaseDate(
   const name = MONTHS[release_month - 1]
   const month = short ? name.slice(0, 3) : name
   return day ? `${month} ${day}, ${year}` : `${month} ${year}`
+}
+
+/** An end date (YYYY-MM-DD) written like a release date. */
+export function endDate(date: string) {
+  const [release_year, release_month, release_day] = date.split('-').map(Number)
+  return releaseDate({ release_year, release_month, release_day })
+}
+
+/** Today here, as YYYY-MM-DD. */
+export const today = () => new Date().toLocaleDateString('en-CA')
+
+/** The status to show: Completed from the end date on, whatever was picked before. */
+export function statusOf(post: Pick<Post, 'type' | 'release_status' | 'end_date'>): ReleaseStatus | null {
+  if (post.end_date && post.end_date <= today()) return 'Completed'
+  return (post.type === 'Series' && post.release_status) || null
 }
 
 export function daysInMonth(year: number, month: number) {

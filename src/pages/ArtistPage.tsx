@@ -62,17 +62,18 @@ export function ArtistPage() {
 
   return (
     <>
-      {/* Phones: the details sit beside the photo, with the name and the rest below. Larger screens: all beside it. */}
-      <header className="grid grid-cols-[min(11rem,46%)_minmax(0,1fr)] gap-x-4 sm:grid-cols-[16rem_minmax(0,1fr)] sm:grid-rows-[auto_auto_1fr] sm:gap-x-8">
-        <div className="self-start overflow-hidden rounded-lg border border-line/50 sm:row-span-3">
+      {/* Phones: the details sit beside the photo, with the name and the rest below. Larger screens: all beside it,
+          and on computers the buttons move up beside the name. */}
+      <header className="grid grid-cols-[min(11rem,46%)_minmax(0,1fr)] gap-x-4 sm:grid-cols-[16rem_minmax(0,1fr)] sm:grid-rows-[auto_auto_auto_1fr] sm:gap-x-8 lg:grid-cols-[16rem_minmax(0,1fr)_auto] lg:grid-rows-[auto_auto_1fr]">
+        <div className="self-start overflow-hidden rounded-lg border border-line/50 sm:row-span-4 lg:col-start-1 lg:row-span-3 lg:row-start-1">
           <ArtistPhoto src={artist.photo_url} name={artist.name} />
         </div>
-        <div className="max-sm:col-span-2 max-sm:row-start-2 max-sm:mt-5">
+        <div className="min-w-0 max-sm:col-span-2 max-sm:row-start-2 max-sm:mt-5 lg:col-start-2 lg:row-start-1">
           <h1 className="text-4xl leading-none font-bold break-words sm:text-6xl">{artist.name}</h1>
           <p className="mt-2 font-medium text-muted">{artist.role}</p>
         </div>
         {details.length > 0 && (
-          <dl className="flex flex-col gap-3 max-sm:col-start-2 max-sm:row-start-1 max-sm:leading-tight sm:col-start-2 sm:mt-5 sm:grid sm:max-w-2xl sm:grid-cols-3 sm:gap-x-6 sm:gap-y-4">
+          <dl className="flex flex-col gap-3 max-sm:col-start-2 max-sm:row-start-1 max-sm:leading-tight sm:col-start-2 sm:mt-5 sm:grid sm:grid-cols-3 sm:gap-x-6 sm:gap-y-4 lg:col-span-2 lg:row-start-2 lg:grid-cols-[repeat(auto-fit,minmax(6.5rem,1fr))] lg:border-y lg:border-line/50 lg:py-4">
             {details.map(([label, value]) => (
               <div key={label} className="min-w-0">
                 <dt className="text-sm text-muted max-sm:leading-tight">{label}</dt>
@@ -81,15 +82,22 @@ export function ArtistPage() {
             ))}
           </dl>
         )}
-        <div className="min-w-0 max-sm:col-span-2 sm:col-start-2">
+        <div className="min-w-0 max-sm:col-span-2 sm:col-start-2 lg:col-span-2 lg:row-start-3">
           <SocialLinks artist={artist} className="mt-5" />
           {artist.bio && (
-            <p className="mt-5 max-w-2xl text-justify leading-relaxed whitespace-pre-wrap">{artist.bio}</p>
+            // Two columns on wide screens, because lines that long are hard to read. A short bio stays in one.
+            <p
+              className={`mt-5 text-justify leading-relaxed whitespace-pre-wrap ${
+                artist.bio.length > 300 ? 'gap-10 xl:columns-2' : 'max-w-3xl'
+              }`}
+            >
+              {artist.bio}
+            </p>
           )}
           {waiting.length > 0 && (
             <Link
               to={adminRole ? '/edits?kind=artists' : '/edits?tab=sent&kind=artists'}
-              className="mt-5 flex max-w-2xl items-center justify-between gap-3 rounded-lg border border-sky bg-accent/15 px-4 py-3 hover:bg-accent/25"
+              className="mt-5 flex items-center justify-between gap-3 rounded-lg border border-sky bg-accent/15 px-4 py-3 hover:bg-accent/25"
             >
               <span>
                 {adminRole
@@ -101,25 +109,25 @@ export function ArtistPage() {
               </span>
             </Link>
           )}
-          {!loading && !roleLoading && (
-            <div className="mt-4 flex gap-2">
-              {(adminRole || !waiting.length) && (
-                <button
-                  type="button"
-                  className="btn-outline"
-                  onClick={() => (user ? setEditing(true) : navigate('/login', { state: { from: `/artists/${id}` } }))}
-                >
-                  <Pencil className="size-4" aria-hidden /> {adminRole ? 'Edit artist' : 'Request change'}
-                </button>
-              )}
-              {adminRole && (
-                <button type="button" className="btn-outline" onClick={() => setConfirming(true)}>
-                  <Trash2 className="size-4" aria-hidden /> Delete
-                </button>
-              )}
-            </div>
-          )}
         </div>
+        {!loading && !roleLoading && (
+          <div className="mt-5 flex items-start gap-2 max-sm:col-span-2 sm:col-start-2 lg:col-start-3 lg:row-start-1 lg:mt-0">
+            {(adminRole || !waiting.length) && (
+              <button
+                type="button"
+                className="btn-outline"
+                onClick={() => (user ? setEditing(true) : navigate('/login', { state: { from: `/artists/${id}` } }))}
+              >
+                <Pencil className="size-4" aria-hidden /> {adminRole ? 'Edit artist' : 'Request change'}
+              </button>
+            )}
+            {adminRole && (
+              <button type="button" className="btn-outline" onClick={() => setConfirming(true)}>
+                <Trash2 className="size-4" aria-hidden /> Delete
+              </button>
+            )}
+          </div>
+        )}
       </header>
 
       <h2 className="mt-10 mb-4 text-3xl">Movies and series</h2>
