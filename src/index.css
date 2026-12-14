@@ -169,6 +169,9 @@
   .kind-series {
     --kind: var(--color-teal);
   }
+  .kind-upcoming {
+    --kind: var(--color-gold);
+  }
   .kind-event {
     --kind: var(--color-pink);
   }
