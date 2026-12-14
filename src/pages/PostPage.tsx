@@ -100,17 +100,26 @@ function PostView({ post }: { post: PostDetail }) {
           <h1 className="text-3xl leading-none font-bold break-words sm:text-6xl">{post.title}</h1>
           <div className="mt-4 flex flex-wrap items-center gap-2">
             <PostBadges post={post} className="px-2.5 py-1 text-sm" />
-            <span className="mr-1 font-medium">
+          </div>
+          {/* Beside their labels, or below them on phones, where the poster leaves little room. */}
+          <dl className="mt-4 grid gap-x-4 sm:grid-cols-[auto_minmax(0,1fr)] sm:gap-y-3 [&>dt]:text-sm [&>dt]:text-muted max-sm:[&>dt:not(:first-child)]:mt-3">
+            <dt className="sm:leading-6">Date</dt>
+            <dd className="font-medium">
               {releaseDate(post)}
               {post.type === 'Series' && post.end_date && <> – {dateText(post.end_date)}</>}
-              {post.type === 'Series' && post.episodes && <> · {plural(post.episodes, 'episode')}</>}
-            </span>
-            {post.genres.map((g) => (
-              <Link key={g} to={`/?genre=${encodeURIComponent(g)}`} className="chip">
-                {g}
-              </Link>
-            ))}
-          </div>
+              {post.type === 'Series' && post.episodes && (
+                <span className="text-muted"> · {plural(post.episodes, 'episode')}</span>
+              )}
+            </dd>
+            <dt className="sm:leading-9">Genre</dt>
+            <dd className="flex flex-wrap gap-2 max-sm:mt-1">
+              {post.genres.map((g) => (
+                <Link key={g} to={`/?genre=${encodeURIComponent(g)}`} className="chip">
+                  {g}
+                </Link>
+              ))}
+            </dd>
+          </dl>
         </header>
 
         <div className="min-w-0 space-y-7 max-md:col-span-2 max-sm:space-y-5 @min-[82rem]:max-w-4xl">
