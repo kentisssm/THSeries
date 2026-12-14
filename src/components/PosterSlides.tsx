@@ -1,4 +1,4 @@
-import { ChevronLeft, ChevronRight, Pause, Play, Star } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Star } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { plural, releaseDate } from '../lib/format'
 import type { Post } from '../lib/types'
@@ -13,7 +13,6 @@ const lessMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches
 export function PosterSlides({ posts }: { posts: Post[] }) {
   const track = useRef<HTMLUListElement>(null)
   const [index, setIndex] = useState(0)
-  const [playing, setPlaying] = useState(() => !lessMotion())
   // Someone is pointing at it, or moving through it with the keyboard.
   const [busy, setBusy] = useState(false)
   const many = posts.length > 1
@@ -28,13 +27,13 @@ export function PosterSlides({ posts }: { posts: Post[] }) {
   latest.current = go
 
   useEffect(() => {
-    if (!many || !playing || busy) return
+    if (!many || busy || lessMotion()) return
     const timer = setInterval(() => {
       // Waits while the tab is hidden or a pop-up covers the page.
       if (!document.hidden && !document.querySelector('dialog[open]')) latest.current(index + 1)
     }, SECONDS * 1000)
     return () => clearInterval(timer)
-  }, [many, playing, busy, index])
+  }, [many, busy, index])
 
   return (
     <div
@@ -123,14 +122,6 @@ export function PosterSlides({ posts }: { posts: Post[] }) {
           )}
           <button type="button" aria-label="Next series" onClick={() => go(index + 1)}>
             <ChevronRight className="size-6" aria-hidden />
-          </button>
-          <button
-            type="button"
-            aria-label={playing ? 'Stop sliding' : 'Start sliding'}
-            title={playing ? 'Stop sliding' : 'Start sliding'}
-            onClick={() => setPlaying(!playing)}
-          >
-            {playing ? <Pause className="size-4" aria-hidden /> : <Play className="size-4" aria-hidden />}
           </button>
         </div>
       )}
