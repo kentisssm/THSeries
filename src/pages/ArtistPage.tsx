@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Pencil, Trash2 } from 'lucide-react'
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { ReviewBanner } from '../components/Approvals'
 import { ArtistForm } from '../components/ArtistForm'
@@ -151,6 +151,22 @@ export function ArtistPage() {
   )
 }
 
+const PANEL_TITLE = 'text-2xl leading-tight'
+const PANEL_GRID = 'card-grid max-sm:grid-cols-[repeat(auto-fill,minmax(7.5rem,1fr))]'
+
+/** A framed group of cards with its name on a strip along the top. */
+function Panel({ title, label, note, children }: { title: ReactNode; label: string; note?: string; children: ReactNode }) {
+  return (
+    <section aria-label={label} className="overflow-hidden rounded-xl border border-line/50 bg-panel">
+      <div className="flex items-center justify-between gap-3 border-b border-line/50 bg-accent/15 px-3 py-2.5 sm:px-4">
+        {title}
+        {note && <span className="shrink-0 text-sm font-medium text-ink">{note}</span>}
+      </div>
+      <div className="p-3 sm:p-4">{children}</div>
+    </section>
+  )
+}
+
 const CREDIT_TITLES: Partial<Record<CastPart, string>> = {
   'Main Role': 'Main Roles',
   'Support Role': 'Support Roles',
@@ -184,17 +200,13 @@ function ArtistCredits({ artist }: { artist: Artist }) {
           {groups.map(({ part, posts }) => {
             const title = CREDIT_TITLES[part] ?? part
             return (
-              <section key={part} aria-label={title} className="overflow-hidden rounded-xl border border-line/50 bg-panel">
-                <div className="flex items-center justify-between gap-3 border-b border-line/50 bg-accent/15 px-3 py-2.5 sm:px-4">
-                  <h3 className="text-2xl leading-tight">{title}</h3>
-                  <span className="shrink-0 text-sm font-medium text-ink">{plural(posts.length, 'title')}</span>
-                </div>
-                <div className="card-grid p-3 max-sm:grid-cols-[repeat(auto-fill,minmax(7.5rem,1fr))] sm:p-4">
+              <Panel key={part} title={<h3 className={PANEL_TITLE}>{title}</h3>} label={title} note={plural(posts.length, 'title')}>
+                <div className={PANEL_GRID}>
                   {posts.map((post) => (
                     <PostCard key={post.id} post={post} />
                   ))}
                 </div>
-              </section>
+              </Panel>
             )
           })}
         </div>
@@ -206,26 +218,30 @@ function ArtistCredits({ artist }: { artist: Artist }) {
 function ArtistEvents({ id }: { id: string }) {
   const query = usePaged(['events', 'artist', id], (page) => listEventsByArtist(id, page))
   return (
-    <section aria-labelledby="artist-events">
-      <h2 id="artist-events" className="mt-10 mb-4 text-3xl">
-        FanMeets &amp; Events
-      </h2>
-      {query.isPending ? (
-        <Spinner label="Loading events" />
-      ) : query.isError && !query.items.length ? (
-        <ErrorState error={query.error} onRetry={() => query.refetch()} />
-      ) : query.items.length === 0 ? (
-        <p className="text-muted">No fan meets or events yet.</p>
-      ) : (
-        <>
-          <div className="card-grid">
-            {query.items.map((event) => (
-              <EventCard key={event.id} event={event} />
-            ))}
-          </div>
-          <LoadMore query={query} />
-        </>
-      )}
-    </section>
+    <div className="mt-10">
+      <Panel
+        title={<h2 className={PANEL_TITLE}>FanMeets &amp; Events</h2>}
+        label="FanMeets & Events"
+        // With more still to load, the total isn't known yet.
+        note={query.items.length && !query.hasNextPage ? plural(query.items.length, 'event') : undefined}
+      >
+        {query.isPending ? (
+          <Spinner label="Loading events" />
+        ) : query.isError && !query.items.length ? (
+          <ErrorState error={query.error} onRetry={() => query.refetch()} />
+        ) : query.items.length === 0 ? (
+          <p className="text-muted">No fan meets or events yet.</p>
+        ) : (
+          <>
+            <div className={PANEL_GRID}>
+              {query.items.map((event) => (
+                <EventCard key={event.id} event={event} />
+              ))}
+            </div>
+            <LoadMore query={query} />
+          </>
+        )}
+      </Panel>
+    </div>
   )
 }
