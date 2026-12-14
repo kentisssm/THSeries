@@ -463,8 +463,9 @@ export async function createArtist(input: ArtistInput, userId: string) {
 }
 
 export async function updateArtist(id: string, input: ArtistInput) {
-  const { data, error } = await supabase.from('artists').update(input).eq('id', id).select().single()
+  const { data, error } = await supabase.from('artists').update(input).eq('id', id).select().maybeSingle()
   if (error) throw error
+  if (!data) throw new Error("This artist can't be edited. It may have been removed.")
   return data as Artist
 }
 

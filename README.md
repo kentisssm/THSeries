@@ -7,7 +7,7 @@ React 19, Vite, TypeScript, Tailwind CSS v4, Lucide icons, TanStack Query, Supab
 ## 1. Set up Supabase
 
 1. Create a project at [supabase.com](https://supabase.com).
-2. Open **SQL Editor**, paste all of [`supabase/migrations/20261214000000_init.sql`](supabase/migrations/20261214000000_init.sql) and run it once. It creates the tables, security policies, sign-up trigger, realtime publication and storage buckets. Then do the same, in order, with [`20261215000000_admin.sql`](supabase/migrations/20261215000000_admin.sql), which adds admins and reports, and [`20261216000000_settings_chat.sql`](supabase/migrations/20261216000000_settings_chat.sql), which adds account settings, notifications and chats, [`20261217000000_visits.sql`](supabase/migrations/20261217000000_visits.sql), which counts visits to posts, and [`20261218000000_edits_and_lists.sql`](supabase/migrations/20261218000000_edits_and_lists.sql), which adds episode counts, favorites, watchlists and suggested edits, and [`20261219000000_release_month.sql`](supabase/migrations/20261219000000_release_month.sql), which adds the release month of a series, and [`20261220000000_artist_details.sql`](supabase/migrations/20261220000000_artist_details.sql), which adds native name, birthday, gender and nationality to artists, and [`20261221000000_cast_parts.sql`](supabase/migrations/20261221000000_cast_parts.sql), which adds what each artist did in a title. Run new files before deploying the matching version of the site.
+2. Open **SQL Editor**, paste all of [`supabase/migrations/20261214000000_init.sql`](supabase/migrations/20261214000000_init.sql) and run it once. It creates the tables, security policies, sign-up trigger, realtime publication and storage buckets. Then do the same, in order, with [`20261215000000_admin.sql`](supabase/migrations/20261215000000_admin.sql), which adds admins and reports, and [`20261216000000_settings_chat.sql`](supabase/migrations/20261216000000_settings_chat.sql), which adds account settings, notifications and chats, [`20261217000000_visits.sql`](supabase/migrations/20261217000000_visits.sql), which counts visits to posts, and [`20261218000000_edits_and_lists.sql`](supabase/migrations/20261218000000_edits_and_lists.sql), which adds episode counts, favorites, watchlists and suggested edits, and [`20261219000000_release_month.sql`](supabase/migrations/20261219000000_release_month.sql), which adds the release month of a series, and [`20261220000000_artist_details.sql`](supabase/migrations/20261220000000_artist_details.sql), which adds native name, birthday, gender and nationality to artists, and [`20261221000000_cast_parts.sql`](supabase/migrations/20261221000000_cast_parts.sql), which adds what each artist did in a title, and [`20261222000000_anyone_edits_artists.sql`](supabase/migrations/20261222000000_anyone_edits_artists.sql), which lets every member edit artists. Run new files before deploying the matching version of the site.
 3. In **Authentication > URL Configuration**:
    - **Site URL**: your production URL, e.g. `https://your-firebase-project-id.web.app`
    - **Redirect URLs**: add `http://localhost:5173/**` and `https://your-firebase-project-id.web.app/**`
@@ -72,7 +72,7 @@ The dashboard has three sections:
 
 - **Reports**: members can report posts, comments and other members. Dismiss a report, remove the content, or ban the account.
 - **Accounts**: search by username or email. Lock, ban or delete a member. The super admin also adds and removes admins here.
-- **Posts**: find and delete any post. Admins also get a delete button on every post, comment and artist, and can edit any artist.
+- **Posts**: find and delete any post. Admins also get a delete button on every post, comment and artist.
 
 **Locked** members can log in and look around but not change anything. **Banned** members are signed out, can't log in, and everything they posted is hidden until they are unbanned. Admins can't be locked, banned or deleted until the super admin removes their admin access.
 
@@ -145,7 +145,7 @@ The browser is never trusted. Postgres enforces these:
 - People can edit and delete only their own posts and comments, and edit only their own profile.
 - One rating per person per post, from a `unique (post_id, user_id)` constraint. Rating again updates it.
 - Only a post's author can change which artists it links to.
-- Anyone signed in can add an artist, and whoever added it can edit it. Only admins can delete artists, because that strips them from other people's posts.
+- Anyone signed in can add an artist and edit any artist. Only admins can delete artists, because that strips them from other people's posts.
 - Uploads must be images up to 5 MB, stored in the uploader's own folder.
 - Only the two people in a chat can read its messages or open its photos.
 

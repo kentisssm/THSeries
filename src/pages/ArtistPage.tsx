@@ -16,7 +16,7 @@ import { NotFoundPage } from './NotFoundPage'
 
 export function ArtistPage() {
   const { id = '' } = useParams()
-  const { user, adminRole } = useAuth()
+  const { user, loading, adminRole } = useAuth()
   const toast = useToast()
   const navigate = useNavigate()
   const queryClient = useQueryClient()
@@ -72,10 +72,16 @@ export function ArtistPage() {
               ))}
             </dl>
           )}
-          {artist.bio && <p className="mt-5 max-w-2xl text-justify leading-relaxed whitespace-pre-wrap">{artist.bio}</p>}
-          {user && (adminRole || user.id === artist.created_by) && (
+          {artist.bio && (
+            <p className="mt-5 max-w-2xl text-justify leading-relaxed whitespace-pre-wrap">{artist.bio}</p>
+          )}
+          {!loading && (
             <div className="mt-4 flex gap-2">
-              <button type="button" className="btn-outline" onClick={() => setEditing(true)}>
+              <button
+                type="button"
+                className="btn-outline"
+                onClick={() => (user ? setEditing(true) : navigate('/login', { state: { from: `/artists/${id}` } }))}
+              >
                 <Pencil className="size-4" aria-hidden /> Edit artist
               </button>
               {adminRole && (
