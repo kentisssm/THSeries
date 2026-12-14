@@ -23,7 +23,7 @@ export function Layout() {
   const { user, loading, adminRole, moderation } = useAuth()
   const openPostForm = usePostModal()
   const chat = useChat()
-  // A page can put its own controls in the header: see FeedPage.
+  // A page can put its own controls in the header: see HeaderToolbar.
   const [headerSlot, setHeaderSlot] = useState<HTMLElement | null>(null)
   const { pathname, search } = useLocation()
   // Where to return after logging in, unless we are already on an auth page.

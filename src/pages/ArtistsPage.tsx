@@ -2,6 +2,7 @@ import { Plus } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { ArtistForm } from '../components/ArtistForm'
+import { HeaderToolbar } from '../components/HeaderToolbar'
 import { ArtistPhoto } from '../components/Images'
 import { LoadMore } from '../components/PostGrid'
 import { SearchBox } from '../components/SearchBox'
@@ -27,7 +28,7 @@ export function ArtistsPage() {
 
   return (
     <>
-      <div className="flex flex-wrap items-center justify-between gap-4">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-4 sm:mb-6">
         <h1 className="text-4xl sm:text-5xl">Artists</h1>
         <button
           type="button"
@@ -38,9 +39,12 @@ export function ArtistsPage() {
         </button>
       </div>
 
-      <div className="mt-6 mb-6 flex flex-col gap-3 lg:flex-row lg:items-center">
-        <SearchBox label="Search artists" value={search} onChange={setSearch} />
-        <div className="overflow-x-auto">
+      <HeaderToolbar
+        search={<SearchBox label="Search artists" value={search} onChange={setSearch} />}
+        active={role === 'all' ? 0 : 1}
+      >
+        {/* Tighter on the smallest phones, so all five fit. */}
+        <div className="max-[23rem]:**:[button]:px-1">
           <Segmented
             label="Role"
             options={[
@@ -51,7 +55,7 @@ export function ArtistsPage() {
             onChange={setRole}
           />
         </div>
-      </div>
+      </HeaderToolbar>
 
       {query.isPending ? (
         <Spinner label="Loading artists" />
