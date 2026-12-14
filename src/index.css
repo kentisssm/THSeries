@@ -197,6 +197,32 @@
   }
 }
 
+/* The poster of a sliding row grows as its slide comes in and shrinks as it leaves, also while swiping. */
+@supports (animation-timeline: view()) {
+  /* Wider screens grow it out of the next posters instead: see slideMotion.ts. */
+  @media (prefers-reduced-motion: no-preference) and (width < 80rem) {
+    .slide {
+      view-timeline: --slide inline;
+    }
+    .slide-poster {
+      animation: slide-poster linear both;
+      animation-timeline: --slide;
+    }
+  }
+}
+@keyframes slide-poster {
+  0%,
+  100% {
+    transform: scale(0.6);
+    opacity: 0.3;
+  }
+  45%,
+  55% {
+    transform: none;
+    opacity: 1;
+  }
+}
+
 /* The page behind an open window doesn't scroll. */
 body:has(dialog[open]) {
   overflow: hidden;
