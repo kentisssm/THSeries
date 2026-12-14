@@ -184,9 +184,9 @@ function PostView({ post }: { post: PostDetail }) {
                   return (
                     <div key={part} className="grid gap-x-4 gap-y-1 py-4 sm:grid-cols-[7rem_minmax(0,1fr)]">
                       <h3 className="font-sans text-sm font-medium text-muted sm:pt-1">{part}</h3>
-                      <ul className="flex flex-wrap gap-x-6 gap-y-2 font-display text-2xl leading-tight">
+                      <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(19rem,100%),1fr))] gap-x-6 gap-y-3 font-display text-2xl leading-tight">
                         {people.map((a) => (
-                          <li key={a.id}>
+                          <li key={a.id} className="min-w-0 break-words">
                             <PopupLink
                               to={`/artists/${a.id}`}
                               className="font-semibold uppercase decoration-sky decoration-2 underline-offset-4 hover:underline"
