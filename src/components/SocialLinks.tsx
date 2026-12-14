@@ -21,7 +21,7 @@ export function SocialLinks({
   const links = SOCIALS.filter((s) => artist[s.key])
   if (!links.length) return null
   return (
-    <ul className={`flex flex-wrap ${compact ? 'gap-1' : 'gap-2'} ${className}`}>
+    <ul className={`flex flex-wrap ${compact ? 'sm:gap-1' : 'gap-2'} ${className}`}>
       {links.map(({ key, label, url }) => (
         <li key={key} className="min-w-0">
           <a
@@ -32,7 +32,7 @@ export function SocialLinks({
             title={`${label}: @${artist[key]}`}
             className={
               compact
-                ? 'grid size-9 place-items-center rounded-md text-muted transition-colors hover:text-sky'
+                ? 'grid size-7 place-items-center sm:size-9 rounded-md text-muted transition-colors hover:text-sky'
                 : 'btn-outline max-w-full'
             }
           >

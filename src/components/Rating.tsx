@@ -13,10 +13,14 @@ const SCORES = Array.from({ length: MAX_SCORE }, (_, i) => i + 1)
 
 /** Average and vote count, compact enough for a card. */
 export function RatingBadge({ post }: { post: Post }) {
-  if (post.avg_rating === null) return <span className="text-sm text-muted">No ratings yet</span>
+  if (post.avg_rating === null) return (
+      <span className="text-[0.6875rem] whitespace-nowrap text-muted sm:text-sm">
+        No ratings<span className="max-sm:sr-only"> yet</span>
+      </span>
+    )
   return (
-    <span className="inline-flex items-center gap-1 text-sm text-muted">
-      <Star className="size-4 fill-gold text-star" aria-hidden />
+    <span className="inline-flex items-center gap-1 text-xs text-muted sm:text-sm">
+      <Star className="size-3.5 sm:size-4 fill-gold text-star" aria-hidden />
       <span className="sr-only">Average rating</span>
       <strong className="font-semibold text-ink">{post.avg_rating.toFixed(1)}</strong>
       <span>

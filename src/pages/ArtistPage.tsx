@@ -152,7 +152,6 @@ export function ArtistPage() {
 }
 
 const PANEL_TITLE = 'text-2xl leading-tight'
-const PANEL_GRID = 'card-grid max-sm:grid-cols-[repeat(auto-fill,minmax(7.5rem,1fr))]'
 
 /** A framed group of cards with its name on a strip along the top. */
 function Panel({
@@ -175,7 +174,7 @@ function Panel({
         {title}
         {note && <span className="shrink-0 text-sm font-medium text-ink">{note}</span>}
       </div>
-      <div className="p-3 sm:p-4">{children}</div>
+      <div className="p-2 sm:p-4">{children}</div>
     </section>
   )
 }
@@ -214,7 +213,7 @@ function ArtistCredits({ artist }: { artist: Artist }) {
             const title = CREDIT_TITLES[part] ?? part
             return (
               <Panel key={part} title={<h3 className={PANEL_TITLE}>{title}</h3>} label={title} note={plural(posts.length, 'title')}>
-                <div className={PANEL_GRID}>
+                <div className="card-grid">
                   {posts.map((post) => (
                     <PostCard key={post.id} post={post} />
                   ))}
@@ -250,7 +249,7 @@ function ArtistEvents({ id }: { id: string }) {
           <p className="text-muted">No fan meets or events yet.</p>
         ) : (
           <>
-            <div className={PANEL_GRID}>
+            <div className="card-grid">
               {query.items.map((event) => (
                 <EventCard key={event.id} event={event} />
               ))}

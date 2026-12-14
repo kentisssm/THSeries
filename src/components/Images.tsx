@@ -20,8 +20,8 @@ export function Poster({ src, title, eager = false }: { src: string | null; titl
         />
       ) : (
         // No poster: set the title like one.
-        <div aria-hidden className="flex size-full items-center bg-navy p-4">
-          <span className="line-clamp-5 font-display text-3xl leading-[0.95] font-bold break-words hyphens-auto text-white uppercase">
+        <div aria-hidden className="flex size-full items-center bg-navy p-4 max-sm:[.card-grid_&]:p-2">
+          <span className="line-clamp-5 font-display text-3xl leading-[0.95] font-bold break-words hyphens-auto text-white uppercase max-sm:[.card-grid_&]:text-xl">
             {title}
           </span>
         </div>

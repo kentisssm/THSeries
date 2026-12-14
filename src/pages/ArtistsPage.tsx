@@ -89,30 +89,30 @@ function ArtistCard({ artist }: { artist: Artist }) {
   return (
     <article
       // Six shared rows, so names, roles, bios and social icons line up across the cards beside each other.
-      className="card-kind kind-artist row-span-6 mb-3 grid grid-cols-1 grid-rows-subgrid pb-3 sm:mb-4"
+      className="card-kind kind-artist row-span-6 mb-2 grid grid-cols-1 grid-rows-subgrid pb-2 sm:mb-4 sm:pb-3"
     >
       <ArtistPhoto src={artist.photo_url} name={artist.name} />
-      <h2 className="px-3 pt-3 text-lg leading-tight break-words">
+      <h2 className="px-2 pt-2 text-base leading-tight sm:px-3 sm:pt-3 sm:text-lg break-words">
         {/* Stretched over the whole card. The social links sit above it. */}
         <PopupLink
           to={`/artists/${artist.id}`}
-          className="outline-none after:absolute after:inset-0 after:rounded-3xl focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-sky"
+          className="outline-none after:absolute after:inset-0 after:rounded-[inherit] focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-sky"
         >
           {artist.name}
         </PopupLink>
       </h2>
       {/* The line is on every card, so cards without a native name still match the others. */}
-      <p className="mx-3 mt-2 border-t border-violet/50 pt-1.5 text-sm break-words">{artist.native_name}</p>
-      <p className="px-3 pt-1">
-        <span className="inline-block rounded-full bg-violet px-2.5 py-0.5 text-xs font-semibold text-deep">
+      <p className="mx-2 mt-1.5 border-t border-violet/50 pt-1.5 text-xs sm:mx-3 sm:mt-2 sm:text-sm break-words">{artist.native_name}</p>
+      <p className="px-2 pt-1 sm:px-3">
+        <span className="inline-block rounded-full bg-violet px-2 py-0.5 text-[0.6875rem] font-semibold text-deep sm:px-2.5 sm:text-xs">
           {artist.role}
         </span>
       </p>
       {/* The inner text is cut to three lines; the row itself can be taller. */}
-      <div className="px-3 pt-1.5">
-        <p className="line-clamp-3 text-sm">{artist.bio}</p>
+      <div className="px-2 pt-1.5 sm:px-3">
+        <p className="line-clamp-3 text-xs break-words sm:text-sm">{artist.bio}</p>
       </div>
-      <div className="px-1.5">
+      <div className="px-0.5 sm:px-1.5">
         <SocialLinks artist={artist} compact className="relative z-1 mt-1.5 -mb-1.5 w-fit" />
       </div>
     </article>
