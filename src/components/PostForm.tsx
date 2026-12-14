@@ -108,7 +108,8 @@ export function PostForm({ post, userId, onClose }: { post?: PostDetail; userId:
               : 'Post published',
       )
       onClose()
-      navigate(`/post/${id}`)
+      // Already there when changing a post, and going there again would close the pop-up it is in.
+      if (window.location.pathname !== `/post/${id}`) navigate(`/post/${id}`)
     },
     onError: (e) => setError(errorMessage(e)),
   })

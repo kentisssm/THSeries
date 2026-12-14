@@ -113,6 +113,10 @@
   }
   @media (width >= 85rem) {
     grid-template-columns: repeat(8, minmax(0, 1fr));
+    /* A pop-up is narrower than the page. */
+    dialog & {
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+    }
   }
 }
 

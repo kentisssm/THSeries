@@ -1,6 +1,8 @@
 import { lazy, Suspense, useEffect } from 'react'
 import { Route, Routes, useLocation } from 'react-router-dom'
 import { Layout } from './components/Layout'
+import { Popup } from './components/Popup'
+import { popupOf } from './components/PopupLink'
 import { Spinner } from './components/ui'
 import { useToast } from './context/ToastContext'
 import { authRedirectError, authRedirectMessage } from './lib/supabase'
@@ -21,7 +23,11 @@ const AdminPage = lazy(() => import('./pages/AdminPage'))
 const SettingsPage = lazy(() => import('./pages/SettingsPage'))
 
 export function App() {
-  const { pathname } = useLocation()
+  const location = useLocation()
+  // With a pop-up open, the page stays the one it was opened from.
+  const popup = popupOf(location)
+  const page = popup?.background ?? location
+  const { pathname } = page
   const toast = useToast()
 
   useEffect(() => {
@@ -34,41 +40,44 @@ export function App() {
   }, [toast])
 
   return (
-    <Routes>
-      <Route element={<Layout />}>
-        <Route index element={<FeedPage />} />
-        <Route path="post/:id" element={<PostPage />} />
-        <Route path="artists" element={<ArtistsPage />} />
-        <Route path="artists/:id" element={<ArtistPage />} />
-        <Route path="events" element={<EventsPage />} />
-        <Route path="events/:id" element={<EventPage />} />
-        <Route path="favorites" element={<FavoritesPage />} />
-        <Route path="watchlist" element={<WatchlistPage />} />
-        <Route path="edits" element={<EditsPage />} />
-        <Route path="profile/:id" element={<ProfilePage />} />
-        <Route
-          path="admin"
-          element={
-            <Suspense fallback={<Spinner />}>
-              <AdminPage />
-            </Suspense>
-          }
-        />
-        <Route
-          path="settings/:section?/:item?"
-          element={
-            <Suspense fallback={<Spinner />}>
-              <SettingsPage />
-            </Suspense>
-          }
-        />
-        <Route path="login" element={<LoginPage key="login" mode="login" />} />
-        <Route path="signup" element={<LoginPage key="signup" mode="signup" />} />
-        <Route path="forgot-password" element={<ForgotPasswordPage />} />
-        <Route path="reset-password" element={<ResetPasswordPage />} />
-        <Route path="*" element={<NotFoundPage />} />
-      </Route>
-    </Routes>
+    <>
+      <Routes location={page}>
+        <Route element={<Layout />}>
+          <Route index element={<FeedPage />} />
+          <Route path="post/:id" element={<PostPage />} />
+          <Route path="artists" element={<ArtistsPage />} />
+          <Route path="artists/:id" element={<ArtistPage />} />
+          <Route path="events" element={<EventsPage />} />
+          <Route path="events/:id" element={<EventPage />} />
+          <Route path="favorites" element={<FavoritesPage />} />
+          <Route path="watchlist" element={<WatchlistPage />} />
+          <Route path="edits" element={<EditsPage />} />
+          <Route path="profile/:id" element={<ProfilePage />} />
+          <Route
+            path="admin"
+            element={
+              <Suspense fallback={<Spinner />}>
+                <AdminPage />
+              </Suspense>
+            }
+          />
+          <Route
+            path="settings/:section?/:item?"
+            element={
+              <Suspense fallback={<Spinner />}>
+                <SettingsPage />
+              </Suspense>
+            }
+          />
+          <Route path="login" element={<LoginPage key="login" mode="login" />} />
+          <Route path="signup" element={<LoginPage key="signup" mode="signup" />} />
+          <Route path="forgot-password" element={<ForgotPasswordPage />} />
+          <Route path="reset-password" element={<ResetPasswordPage />} />
+          <Route path="*" element={<NotFoundPage />} />
+        </Route>
+      </Routes>
+      {popup && <Popup depth={popup.depth} />}
+    </>
   )
 }
 

@@ -7,6 +7,7 @@ import { Comments } from '../components/Comments'
 import { Avatar, Poster } from '../components/Images'
 import { ListButtons } from '../components/ListButtons'
 import { ConfirmModal } from '../components/Modal'
+import { PopupLink, usePopupClose } from '../components/PopupLink'
 import { PostBadges } from '../components/PostBadges'
 import { RatingPanel } from '../components/Rating'
 import { ReportButton } from '../components/ReportButton'
@@ -29,13 +30,19 @@ export function PostPage() {
   if (post.isPending) return <Spinner label="Loading post" />
   if (post.data === undefined) return <ErrorState error={post.error} onRetry={() => post.refetch()} />
   if (post.data === null) return <NotFoundPage what="post" />
-  return <PostView key={id} post={post.data} />
+  // The comments get their own column by the room there is, which is less in a pop-up than on the page.
+  return (
+    <div className="@container">
+      <PostView key={id} post={post.data} />
+    </div>
+  )
 }
 
 function PostView({ post }: { post: PostDetail }) {
   const { user, adminRole, loading } = useAuth()
   const toast = useToast()
   const navigate = useNavigate()
+  const closePopup = usePopupClose()
   const queryClient = useQueryClient()
   const openPostForm = usePostModal()
   const [confirming, setConfirming] = useState(false)
@@ -62,7 +69,8 @@ function PostView({ post }: { post: PostDetail }) {
   const remove = useMutation({
     mutationFn: () => deletePost(post),
     onSuccess: () => {
-      navigate('/', { replace: true })
+      if (closePopup) closePopup()
+      else navigate('/', { replace: true })
       queryClient.invalidateQueries({ queryKey: ['posts'] })
       toast('Post deleted')
     },
@@ -81,8 +89,8 @@ function PostView({ post }: { post: PostDetail }) {
       />
       {/* Phones: poster beside the title, the rest below. Tablets: poster beside everything.
           Wide screens: comments get their own column. */}
-      <div className="grid grid-cols-[7.5rem_minmax(0,1fr)] gap-x-4 gap-y-6 md:grid-cols-[17rem_minmax(0,1fr)] md:grid-rows-[auto_auto_1fr] md:gap-x-8 md:gap-y-8 min-[90rem]:grid-cols-[20rem_minmax(0,1fr)_minmax(0,26rem)] min-[90rem]:grid-rows-[auto_1fr] min-[90rem]:gap-x-10">
-        <div className="md:row-span-3 min-[90rem]:row-span-2">
+      <div className="grid grid-cols-[7.5rem_minmax(0,1fr)] gap-x-4 gap-y-6 md:grid-cols-[17rem_minmax(0,1fr)] md:grid-rows-[auto_auto_1fr] md:gap-x-8 md:gap-y-8 @min-[82rem]:grid-cols-[20rem_minmax(0,1fr)_minmax(0,26rem)] @min-[82rem]:grid-rows-[auto_1fr] @min-[82rem]:gap-x-10">
+        <div className="md:row-span-3 @min-[82rem]:row-span-2">
           <div className="overflow-hidden rounded-lg border border-line/50 md:sticky md:top-22">
             <Poster src={post.poster_url} title={post.title} eager />
           </div>
@@ -105,7 +113,7 @@ function PostView({ post }: { post: PostDetail }) {
           </div>
         </header>
 
-        <div className="min-w-0 space-y-7 max-md:col-span-2 max-sm:space-y-5 min-[90rem]:max-w-4xl">
+        <div className="min-w-0 space-y-7 max-md:col-span-2 max-sm:space-y-5 @min-[82rem]:max-w-4xl">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-2.5 text-sm">
               <Avatar src={post.author.avatar_url} name={post.author.username} />
@@ -179,12 +187,12 @@ function PostView({ post }: { post: PostDetail }) {
                       <ul className="flex flex-wrap gap-x-6 gap-y-2 font-display text-2xl leading-tight">
                         {people.map((a) => (
                           <li key={a.id}>
-                            <Link
+                            <PopupLink
                               to={`/artists/${a.id}`}
                               className="font-semibold uppercase decoration-sky decoration-2 underline-offset-4 hover:underline"
                             >
                               {a.name}
-                            </Link>
+                            </PopupLink>
                             {a.character && (
                               <p className="font-sans text-base leading-snug break-words text-muted">as {a.character}</p>
                             )}
@@ -199,7 +207,7 @@ function PostView({ post }: { post: PostDetail }) {
           )}
         </div>
 
-        <div className="min-w-0 max-md:col-span-2 min-[90rem]:col-start-3 min-[90rem]:row-span-2 min-[90rem]:row-start-1">
+        <div className="min-w-0 max-md:col-span-2 @min-[82rem]:col-start-3 @min-[82rem]:row-span-2 @min-[82rem]:row-start-1">
           {published && <Comments postId={post.id} />}
         </div>
 

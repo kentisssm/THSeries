@@ -7,6 +7,7 @@ import { releaseDate } from '../lib/format'
 import { usePaged } from '../lib/hooks'
 import type { Post, RatedPost, WatchlistPost } from '../lib/types'
 import { Poster } from './Images'
+import { PopupLink } from './PopupLink'
 import { PostBadges } from './PostBadges'
 import { RatingBadge } from './Rating'
 import { ErrorState, Spinner } from './ui'
@@ -23,9 +24,9 @@ function PostCard({ post }: { post: Post | RatedPost | WatchlistPost }) {
       <div className="flex flex-1 flex-col gap-1 p-2.5 sm:p-3">
         <h2 className="line-clamp-2 text-lg leading-tight sm:text-xl">
           {/* The ::after overlay makes the whole card clickable with one link. */}
-          <Link to={`/post/${post.id}`} className="after:absolute after:inset-0">
+          <PopupLink to={`/post/${post.id}`} className="after:absolute after:inset-0">
             {post.title}
-          </Link>
+          </PopupLink>
         </h2>
         <div className="text-sm text-muted">
           <p>{releaseDate(post, true)}</p>

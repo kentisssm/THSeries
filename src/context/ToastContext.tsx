@@ -1,5 +1,5 @@
 import { CircleAlert, CircleCheck } from 'lucide-react'
-import { createContext, useCallback, useContext, useRef, useState, type ReactNode } from 'react'
+import { createContext, useCallback, useContext, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 
 type Kind = 'success' | 'error'
 interface Toast {
@@ -21,12 +21,24 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     setTimeout(() => setToasts((t) => t.filter((x) => x.id !== id)), kind === 'error' ? 7000 : 3500)
   }, [])
 
+  // A popover can be lifted above an open window, which would hide the message otherwise.
+  const ref = useRef<HTMLDivElement>(null)
+  const last = toasts.at(-1)?.id
+  useLayoutEffect(() => {
+    const box = ref.current!
+    if (!box.showPopover) return // older browsers show it as an ordinary box
+    if (box.matches(':popover-open')) box.hidePopover()
+    box.showPopover()
+  }, [last])
+
   return (
     <ToastContext value={show}>
       {children}
       <div
+        ref={ref}
+        popover="manual"
         aria-live="polite"
-        className="pointer-events-none fixed inset-x-4 bottom-20 z-50 flex flex-col items-center gap-2 md:bottom-6"
+        className="pointer-events-none fixed inset-x-4 top-auto bottom-20 m-0 w-auto overflow-visible border-0 bg-transparent p-0 z-50 flex flex-col items-center gap-2 md:bottom-6"
       >
         {toasts.map(({ id, kind, message }) => (
           <div

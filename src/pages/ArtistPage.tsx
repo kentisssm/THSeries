@@ -8,6 +8,7 @@ import { Bio } from '../components/Bio'
 import { EventCard } from '../components/EventCard'
 import { ArtistPhoto } from '../components/Images'
 import { ConfirmModal } from '../components/Modal'
+import { usePopupClose } from '../components/PopupLink'
 import { LoadMore, PostGrid } from '../components/PostGrid'
 import { SocialLinks } from '../components/SocialLinks'
 import { EmptyState, ErrorState, Spinner } from '../components/ui'
@@ -23,6 +24,7 @@ export function ArtistPage() {
   const { user, loading, roleLoading, adminRole } = useAuth()
   const toast = useToast()
   const navigate = useNavigate()
+  const closePopup = usePopupClose()
   const queryClient = useQueryClient()
   const [editing, setEditing] = useState(false)
   const [confirming, setConfirming] = useState(false)
@@ -39,7 +41,8 @@ export function ArtistPage() {
   const remove = useMutation({
     mutationFn: () => deleteArtist(artist!),
     onSuccess: () => {
-      navigate('/artists', { replace: true })
+      if (closePopup) closePopup()
+      else navigate('/artists', { replace: true })
       queryClient.invalidateQueries({ queryKey: ['artists'] })
       queryClient.invalidateQueries({ queryKey: ['posts'] })
       toast('Artist deleted')

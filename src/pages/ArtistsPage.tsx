@@ -1,9 +1,10 @@
 import { Plus } from 'lucide-react'
 import { useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { useNavigate } from 'react-router-dom'
 import { ArtistForm } from '../components/ArtistForm'
 import { HeaderToolbar } from '../components/HeaderToolbar'
 import { ArtistPhoto } from '../components/Images'
+import { PopupLink } from '../components/PopupLink'
 import { LoadMore } from '../components/PostGrid'
 import { SearchBox } from '../components/SearchBox'
 import { SocialLinks } from '../components/SocialLinks'
@@ -93,12 +94,12 @@ function ArtistCard({ artist }: { artist: Artist }) {
       <ArtistPhoto src={artist.photo_url} name={artist.name} />
       <h2 className="px-3 pt-3 text-lg leading-tight break-words">
         {/* Stretched over the whole card. The social links sit above it. */}
-        <Link
+        <PopupLink
           to={`/artists/${artist.id}`}
           className="outline-none after:absolute after:inset-0 after:rounded-3xl focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-sky"
         >
           {artist.name}
-        </Link>
+        </PopupLink>
       </h2>
       {/* The line is on every card, so cards without a native name still match the others. */}
       <p className="mx-3 mt-2 border-t border-violet/50 pt-1.5 text-sm break-words">{artist.native_name}</p>

@@ -1,9 +1,9 @@
 import { CalendarDays, Clock, MapPin } from 'lucide-react'
-import { Link } from 'react-router-dom'
 import { dateText, timeText } from '../lib/format'
 import type { Event } from '../lib/types'
 import { EventBadge } from './EventBadge'
 import { Poster } from './Images'
+import { PopupLink } from './PopupLink'
 
 export function EventCard({ event }: { event: Event }) {
   return (
@@ -17,9 +17,9 @@ export function EventCard({ event }: { event: Event }) {
       <div className="flex flex-1 flex-col gap-2 p-2.5 sm:p-3">
         <h2 className="line-clamp-3 text-lg leading-tight break-words sm:text-xl">
           {/* The ::after overlay makes the whole card clickable with one link. */}
-          <Link to={`/events/${event.id}`} className="after:absolute after:inset-0">
+          <PopupLink to={`/events/${event.id}`} className="after:absolute after:inset-0">
             {event.name}
-          </Link>
+          </PopupLink>
         </h2>
         <ul className="space-y-1 text-sm text-muted *:flex *:gap-1.5 [&_svg]:mt-0.5 [&_svg]:size-4 [&_svg]:shrink-0">
           <li>

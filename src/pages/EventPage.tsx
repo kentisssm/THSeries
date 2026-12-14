@@ -7,6 +7,7 @@ import { EventBadge } from '../components/EventBadge'
 import { EventForm } from '../components/EventForm'
 import { ArtistPhoto, Poster } from '../components/Images'
 import { ConfirmModal } from '../components/Modal'
+import { PopupLink, usePopupClose } from '../components/PopupLink'
 import { ErrorState, Spinner } from '../components/ui'
 import { useAuth } from '../context/AuthContext'
 import { useToast } from '../context/ToastContext'
@@ -20,6 +21,7 @@ export function EventPage() {
   const { user, adminRole } = useAuth()
   const toast = useToast()
   const navigate = useNavigate()
+  const closePopup = usePopupClose()
   const queryClient = useQueryClient()
   const [editing, setEditing] = useState(false)
   const [confirming, setConfirming] = useState(false)
@@ -30,7 +32,8 @@ export function EventPage() {
   const remove = useMutation({
     mutationFn: () => deleteEvent(id),
     onSuccess: () => {
-      navigate('/events', { replace: true })
+      if (closePopup) closePopup()
+      else navigate('/events', { replace: true })
       queryClient.invalidateQueries({ queryKey: ['events'] })
       toast('Event deleted')
     },
@@ -91,7 +94,7 @@ export function EventPage() {
 
           <dl className="mt-6 grid gap-x-6 gap-y-4 border-y border-line/50 py-4 lg:grid-cols-3">
             {details.map(({ label, icon: Icon, value }) => (
-              <div key={label} className="grid min-w-0 grid-cols-[auto_minmax(0,1fr)] gap-x-3">
+              <div key={label} className="grid min-w-0 grid-cols-[auto_minmax(0,1fr)] content-start gap-x-3">
                 <dt className="col-span-2 grid grid-cols-subgrid items-center text-sm text-muted">
                   <Icon className="size-5 text-pink" aria-hidden /> {label}
                 </dt>
@@ -108,14 +111,14 @@ export function EventPage() {
               <ul className="mt-4 grid grid-cols-[repeat(auto-fill,minmax(6.5rem,1fr))] gap-3 sm:grid-cols-[repeat(auto-fill,minmax(8rem,10rem))] sm:gap-4">
                 {event.artists.map((a) => (
                   <li key={a.id}>
-                    <Link to={`/artists/${a.id}`} className="group block">
+                    <PopupLink to={`/artists/${a.id}`} className="group block">
                       <span className="block overflow-hidden rounded-xl border-2 border-violet/50 group-hover:border-violet">
                         <ArtistPhoto src={a.photo_url} name={a.name} />
                       </span>
                       <span className="mt-2 block font-display text-lg leading-tight font-semibold break-words group-hover:underline">
                         {a.name}
                       </span>
-                    </Link>
+                    </PopupLink>
                   </li>
                 ))}
               </ul>
