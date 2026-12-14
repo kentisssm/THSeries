@@ -696,6 +696,8 @@ export type EventInput = Pick<Event, 'name' | 'event_date' | 'event_time' | 'loc
   artistIds: string[]
   /** null leaves them as they are, which also works before 20270105000000_event_extras.sql has been run. */
   extra: Pick<Event, 'gates_time' | 'timezone' | 'ticket_url' | 'notes'> | null
+  /** '' for none. null leaves it out, which also works before 20270106000000_event_map.sql has been run. */
+  map_url: string | null
 }
 
 export async function saveEvent(input: EventInput) {
@@ -709,6 +711,7 @@ export async function saveEvent(input: EventInput) {
     p_poster_url: input.poster_url,
     p_artist_ids: input.artistIds,
     ...(input.extra && { p_extra: input.extra }),
+    ...(input.map_url !== null && { p_map_url: input.map_url }),
   })
   if (error) throw error
   return data as string

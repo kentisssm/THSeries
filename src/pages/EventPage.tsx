@@ -71,14 +71,16 @@ export function EventPage() {
       icon: MapPin,
       value: (
         <a
-          href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(place)}`}
+          // Without a link to the exact place, Google Maps searches for the words.
+          href={event.map_url || `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(place)}`}
           target="_blank"
           rel="noopener noreferrer"
           className="group block"
         >
           <span className="underline decoration-sky decoration-2 underline-offset-4">{place}</span>
           <span className="mt-1 flex items-center gap-1 text-sm font-normal text-muted group-hover:text-ink">
-            Open in Google Maps <ExternalLink className="size-3.5" aria-hidden />
+            {!event.map_url || /^https?:\/\/[^/]*goo(gle|\.gl)/i.test(event.map_url) ? 'Open in Google Maps' : 'Open map'}{' '}
+            <ExternalLink className="size-3.5" aria-hidden />
           </span>
         </a>
       ),

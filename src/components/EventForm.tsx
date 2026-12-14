@@ -14,9 +14,10 @@ import { ImageField } from './ImageField'
 import { ConfirmModal, Modal } from './Modal'
 import { FormError } from './ui'
 
-/** The link with https:// added when it was left out, or null if it isn't one. */
+/** The link in the text, with https:// added when it was left out, or null if there is none. */
 function webLink(text: string) {
-  const value = text.trim()
+  // Sharing from a phone often copies the name of the place along with its link.
+  const value = text.match(/https?:\/\/\S+/i)?.[0] ?? text.trim()
   try {
     const url = new URL(/^[a-z][a-z0-9+.-]*:/i.test(value) ? value : `https://${value}`)
     return /^https?:$/.test(url.protocol) && url.hostname.includes('.') ? url.href : null
@@ -47,6 +48,7 @@ export function EventForm({
   const [country, setCountry] = useState(event?.country ?? '')
   const [gates, setGates] = useState(event?.gates_time?.slice(0, 5) ?? '')
   const [zone, setZone] = useState(event?.timezone || zoneOfCountry(event?.country ?? null))
+  const [map, setMap] = useState(event?.map_url ?? '')
   const [ticket, setTicket] = useState(event?.ticket_url ?? '')
   const [notes, setNotes] = useState(event?.notes ?? '')
   const [poster, setPoster] = useState<ImageValue>({ url: event?.poster_url ?? '', file: null })
@@ -55,12 +57,13 @@ export function EventForm({
   const [error, setError] = useState<string | null>(null)
 
   const snapshot = JSON.stringify([
-    name, date, time, location, country, gates, zone, ticket, notes, poster.url,
+    name, date, time, location, country, map, gates, zone, ticket, notes, poster.url,
     artists.map((a) => a.id),
   ])
   const [initial] = useState(snapshot)
 
   const link = webLink(ticket)
+  const mapLink = webLink(map)
 
   const save = useMutation({
     mutationFn: () =>
@@ -82,6 +85,7 @@ export function EventForm({
           event?.notes !== undefined || gates || link || notes.trim() || zone !== zoneOfCountry(country)
             ? { gates_time: gates || null, timezone: zone || null, ticket_url: link, notes: notes.trim() || null }
             : null,
+        map_url: mapLink ?? (event?.map_url ? '' : null),
       }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['events'] })
@@ -105,6 +109,7 @@ export function EventForm({
     if (!date.month || !dayOf(date)) return setError('Pick the month and day.')
     if (!location.trim()) return setError('Add the location.')
     if (!country) return setError('Pick the country.')
+    if (map.trim() && !mapLink) return setError("That map link doesn't look right. Copy it from Google Maps.")
     if (ticket.trim() && !link) return setError("That ticket link doesn't look right. Copy it from your browser.")
     save.mutate()
   }
@@ -170,6 +175,24 @@ export function EventForm({
                     ))}
                   </select>
                 </div>
+              </div>
+              <div>
+                <label htmlFor="event-map" className="label">
+                  Google Maps link <span className="font-normal text-muted">(optional)</span>
+                </label>
+                <input
+                  id="event-map"
+                  className="field"
+                  inputMode="url"
+                  autoComplete="off"
+                  placeholder="https://maps.app.goo.gl/…"
+                  maxLength={2000}
+                  value={map}
+                  onChange={(e) => setMap(e.target.value)}
+                />
+                <p className="mt-2 text-sm text-muted">
+                  Opens when someone taps the location. In Google Maps, find the place, press Share, then Copy link.
+                </p>
               </div>
               <div className="grid grid-cols-2 gap-x-3 gap-y-5 sm:grid-cols-[9rem_9rem_minmax(0,1fr)]">
                 <div>

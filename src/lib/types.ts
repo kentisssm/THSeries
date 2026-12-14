@@ -70,6 +70,8 @@ export interface Event {
   ticket_url?: string | null
   /** Venue rules, dress code, hashtags. */
   notes?: string | null
+  /** The exact place on a map. Missing until 20270106000000_event_map.sql has been run. */
+  map_url?: string | null
   location: string
   /** Null on events added before countries were. */
   country: string | null
