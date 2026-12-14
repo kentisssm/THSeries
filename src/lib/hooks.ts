@@ -27,7 +27,7 @@ export function useDebounced<T>(value: T, ms = 300) {
 export function useTitle(title?: string) {
   useEffect(() => {
     const before = document.title
-    document.title = title ? `${title} · THSeries` : 'THSeries'
+    document.title = title ? `${title} · SawadeeHub` : 'SawadeeHub'
     // Closing a pop-up brings back the title of the page behind it.
     return () => {
       document.title = before

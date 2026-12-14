@@ -1,4 +1,4 @@
-# THSeries
+# SawadeeHub
 
 A community for movies and TV series: publish posts, rate titles from 1 to 5 stars, discuss them in live comment threads, and browse a shared directory of artists.
 

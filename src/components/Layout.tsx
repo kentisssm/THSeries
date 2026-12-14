@@ -43,11 +43,11 @@ export function Layout() {
       </a>
 
       <header className="sticky top-0 z-30 border-b border-line/50 bg-panel">
-        <div className="flex flex-wrap items-center gap-x-8 px-page min-[85rem]:flex-nowrap min-[85rem]:gap-x-6">
-          <Link to="/" className="font-display text-3xl font-bold tracking-tight">
-            TH<span className="text-sky">Series</span>
+        <div className="flex flex-wrap items-center gap-x-3 md:gap-x-8 px-page min-[85rem]:flex-nowrap min-[85rem]:gap-x-4 min-[100rem]:gap-x-6">
+          <Link to="/" className="font-display text-3xl max-[22rem]:text-2xl font-bold tracking-tight">
+            Sawadee<span className="text-sky">Hub</span>
           </Link>
-          <nav aria-label="Main" className="hidden h-15 gap-6 md:flex">
+          <nav aria-label="Main" className="hidden h-15 gap-6 md:flex min-[85rem]:max-[100rem]:gap-3">
             <NavLink to="/" end className={topLink}>
               Feed
             </NavLink>
@@ -63,7 +63,7 @@ export function Layout() {
             ref={setHeaderSlot}
             className="order-last w-full pb-3 empty:hidden min-[85rem]:order-none min-[85rem]:w-auto min-[85rem]:min-w-0 min-[85rem]:flex-1 min-[85rem]:pb-0"
           />
-          <div className="ml-auto flex h-15 items-center sm:gap-1">
+          <div className="ml-auto flex h-15 items-center sm:gap-1 min-[85rem]:max-[100rem]:gap-0">
             {adminRole && (
               // Works like the theme button: one press opens the admin page, another leaves it.
               <Link
