@@ -9,14 +9,16 @@ import { EventCard } from '../components/EventCard'
 import { ArtistPhoto } from '../components/Images'
 import { ConfirmModal } from '../components/Modal'
 import { usePopupClose } from '../components/PopupLink'
-import { LoadMore, PostGrid } from '../components/PostGrid'
+import { LoadMore, PostCard } from '../components/PostGrid'
 import { SocialLinks } from '../components/SocialLinks'
 import { EmptyState, ErrorState, Spinner } from '../components/ui'
 import { useAuth } from '../context/AuthContext'
 import { useToast } from '../context/ToastContext'
 import { deleteArtist, getArtist, listEventsByArtist, listPostsByArtist, listWaitingArtistEdits } from '../lib/api'
+import { CAST_PARTS, shownPart } from '../lib/constants'
 import { ageOf, birthdayText, errorMessage, plural, zodiacOf } from '../lib/format'
 import { usePaged, useTitle } from '../lib/hooks'
+import type { Artist, CastPart } from '../lib/types'
 import { NotFoundPage } from './NotFoundPage'
 
 export function ArtistPage() {
@@ -128,16 +130,7 @@ export function ArtistPage() {
         )}
       </header>
 
-      <h2 className="mt-10 mb-4 text-3xl">Movies &amp; Series</h2>
-      <PostGrid
-        queryKey={['artist', id]}
-        fetchPage={(page) => listPostsByArtist(id, page)}
-        empty={
-          <EmptyState title="Nothing linked yet">
-            <p>Tag {artist.name} when you post a title they worked on and it will show up here.</p>
-          </EmptyState>
-        }
-      />
+      <ArtistCredits artist={artist} />
 
       <ArtistEvents id={id} />
 
@@ -155,6 +148,58 @@ export function ArtistPage() {
         />
       )}
     </>
+  )
+}
+
+const CREDIT_TITLES: Partial<Record<CastPart, string>> = {
+  'Main Role': 'Main Roles',
+  'Support Role': 'Support Roles',
+  'Guest Role': 'Guest Roles',
+}
+
+/** Their movies and series, in a separate card for each kind of part. */
+function ArtistCredits({ artist }: { artist: Artist }) {
+  const { data, error, isPending, refetch } = useQuery({
+    queryKey: ['posts', 'artist', artist.id],
+    queryFn: () => listPostsByArtist(artist.id),
+  })
+  const groups = [...CAST_PARTS, 'Creator' as const, 'Mascot' as const]
+    .map((part) => ({ part, posts: (data ?? []).filter((p) => shownPart(p.part ?? artist.role) === part) }))
+    .filter((g) => g.posts.length > 0)
+  return (
+    <section aria-labelledby="artist-credits">
+      <h2 id="artist-credits" className="mt-10 mb-4 text-3xl">
+        Movies &amp; Series
+      </h2>
+      {isPending ? (
+        <Spinner label="Loading posts" />
+      ) : !data ? (
+        <ErrorState error={error} onRetry={() => refetch()} />
+      ) : groups.length === 0 ? (
+        <EmptyState title="Nothing linked yet">
+          <p>Tag {artist.name} when you post a title they worked on and it will show up here.</p>
+        </EmptyState>
+      ) : (
+        <div className="flex flex-col gap-5">
+          {groups.map(({ part, posts }) => {
+            const title = CREDIT_TITLES[part] ?? part
+            return (
+              <section key={part} aria-label={title} className="overflow-hidden rounded-xl border border-line/50 bg-panel">
+                <div className="flex items-center justify-between gap-3 border-b border-line/50 bg-accent/15 px-3 py-2.5 sm:px-4">
+                  <h3 className="text-2xl leading-tight">{title}</h3>
+                  <span className="shrink-0 text-sm font-medium text-ink">{plural(posts.length, 'title')}</span>
+                </div>
+                <div className="card-grid p-3 max-sm:grid-cols-[repeat(auto-fill,minmax(7.5rem,1fr))] sm:p-4">
+                  {posts.map((post) => (
+                    <PostCard key={post.id} post={post} />
+                  ))}
+                </div>
+              </section>
+            )
+          })}
+        </div>
+      )}
+    </section>
   )
 }
 

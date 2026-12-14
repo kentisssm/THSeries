@@ -12,7 +12,7 @@ import { PostBadges } from './PostBadges'
 import { RatingBadge } from './Rating'
 import { ErrorState, Spinner } from './ui'
 
-function PostCard({ post }: { post: Post | RatedPost | WatchlistPost }) {
+export function PostCard({ post }: { post: Post | RatedPost | WatchlistPost }) {
   return (
     <article className={`card-kind flex flex-col ${post.type === 'Movie' ? 'kind-movie' : 'kind-series'}`}>
       <div className="relative">

@@ -16,6 +16,7 @@ import type {
   Comment,
   CommentTarget,
   Conversation,
+  CreditedPost,
   Event,
   Message,
   Moderation,
@@ -255,18 +256,20 @@ export async function listPostsByUser(userId: string, page: number) {
   return data as unknown as Post[]
 }
 
-export async function listPostsByArtist(artistId: string, page: number) {
+/** Everything an artist worked on, newest first, each with their part in it. */
+export async function listPostsByArtist(artistId: string): Promise<CreditedPost[]> {
   let query = supabase
     .from('posts_with_stats')
-    .select(`*, ${AUTHOR}, post_artists!inner(artist_id)`)
+    .select(`*, ${AUTHOR}, post_artists!inner(*)`)
     .eq('post_artists.artist_id', artistId)
   if (await hideWaiting()) query = query.eq('review', 'approved')
   const { data, error } = await query
     .order('release_year', { ascending: false })
     .order('id')
-    .range(...pageRange(page))
   if (error) throw error
-  return data as unknown as Post[]
+  return (data as unknown as (Post & { post_artists: { part?: StoredPart | null }[] })[]).map(
+    ({ post_artists, ...post }) => ({ ...post, part: post_artists[0]?.part ?? null }),
+  )
 }
 
 export async function listRatedByUser(userId: string, page: number): Promise<RatedPost[]> {

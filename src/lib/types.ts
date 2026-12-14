@@ -133,6 +133,12 @@ export interface RatedPost extends Post {
 
 export type WatchStatus = 'plan' | 'watching' | 'completed'
 
+/** A title an artist worked on. */
+export interface CreditedPost extends Post {
+  /** Null when they did what they usually do. */
+  part: StoredPart | null
+}
+
 /** A post on the signed-in member's watchlist. */
 export interface WatchlistPost extends Post {
   watchStatus: WatchStatus
