@@ -151,6 +151,7 @@ The browser is never trusted. Postgres enforces these:
 - Anyone signed in can add an artist and request a change to any artist. Only admins can edit artists and answer those requests.
 - A change request on a post is answered by its author or an admin.
 - Only admins can delete artists, because that strips them from other people's posts.
+- Posters and artist photos are added as image links. Avatars and chat photos can be uploaded.
 - Uploads must be images up to 5 MB, stored in the uploader's own folder.
 - Only the two people in a chat can read its messages or open its photos.
 

@@ -267,7 +267,7 @@ export function PostForm({ post, userId, onClose }: { post?: PostDetail; userId:
                 </div>
               </div>
 
-              <ImageField label="Poster" value={poster} onChange={setPoster} />
+              <ImageField linkOnly label="Poster" value={poster} onChange={setPoster} />
               <ArtistPicker userId={userId} value={artists} onChange={setArtists} />
             </div>
           </div>

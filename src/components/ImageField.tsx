@@ -2,20 +2,23 @@ import { Upload, X } from 'lucide-react'
 import { useEffect, useId, useRef, useState } from 'react'
 import { IMAGE_TYPES, MAX_IMAGE_BYTES, type ImageValue } from '../lib/api'
 
-/** Upload a file or paste a link. Files are only uploaded when the form is saved. */
+/** Paste a link, or also upload a file unless `linkOnly` is set. Files are only uploaded when the form is saved. */
 export function ImageField({
   label,
   value,
   onChange,
+  linkOnly = false,
 }: {
   label: string
   value: ImageValue
   onChange: (value: ImageValue) => void
+  linkOnly?: boolean
 }) {
   const id = useId()
   const input = useRef<HTMLInputElement>(null)
   const [error, setError] = useState<string | null>(null)
   const [preview, setPreview] = useState<string | null>(null)
+  const [broken, setBroken] = useState<string | null>(null)
 
   useEffect(() => {
     if (!value.file) return setPreview(/^https?:\/\/\S+$/i.test(value.url) ? value.url : null)
@@ -38,7 +41,14 @@ export function ImageField({
         {label}
       </label>
       <div className="flex items-start gap-3">
-        {preview && <img src={preview} alt="" className="size-22 shrink-0 rounded-md bg-surface object-cover" />}
+        {preview && preview !== broken && (
+          <img
+            src={preview}
+            alt=""
+            onError={() => setBroken(preview)}
+            className="size-22 shrink-0 rounded-md bg-surface object-cover"
+          />
+        )}
         <div className="min-w-0 flex-1 space-y-2">
           {value.file ? (
             <div className="field flex items-center gap-2 py-0 pr-0">
@@ -64,19 +74,28 @@ export function ImageField({
               onChange={(e) => onChange({ url: e.target.value, file: null })}
             />
           )}
-          <button type="button" className="btn-outline" onClick={() => input.current?.click()}>
-            <Upload className="size-4" aria-hidden /> Upload image
-          </button>
-          <input
-            ref={input}
-            type="file"
-            hidden
-            accept={Object.keys(IMAGE_TYPES).join(',')}
-            onChange={(e) => {
-              pick(e.target.files?.[0])
-              e.target.value = '' // so the same file can be chosen again
-            }}
-          />
+          {preview && preview === broken && (
+            <p role="status" className="text-sm text-muted">
+              No image opens from this link. Use the link of the image itself, not of the page it is on.
+            </p>
+          )}
+          {!linkOnly && (
+            <button type="button" className="btn-outline" onClick={() => input.current?.click()}>
+              <Upload className="size-4" aria-hidden /> Upload image
+            </button>
+          )}
+          {!linkOnly && (
+            <input
+              ref={input}
+              type="file"
+              hidden
+              accept={Object.keys(IMAGE_TYPES).join(',')}
+              onChange={(e) => {
+                pick(e.target.files?.[0])
+                e.target.value = '' // so the same file can be chosen again
+              }}
+            />
+          )}
         </div>
       </div>
       {error && (

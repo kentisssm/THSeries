@@ -96,7 +96,8 @@ function ArtistCard({ artist }: { artist: Artist }) {
           {artist.name}
         </Link>
       </h2>
-      <p className="px-3 text-sm break-words">{artist.native_name}</p>
+      {/* The line is on every card, so cards without a native name still match the others. */}
+      <p className="mx-3 mt-2 border-t border-violet/50 pt-1.5 text-sm break-words">{artist.native_name}</p>
       <p className="px-3 pt-1">
         <span className="inline-block rounded-full bg-violet px-2.5 py-0.5 text-xs font-semibold text-deep">
           {artist.role}

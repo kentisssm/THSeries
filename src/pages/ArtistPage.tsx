@@ -62,23 +62,26 @@ export function ArtistPage() {
 
   return (
     <>
-      <header className="flex flex-col gap-6 sm:flex-row sm:gap-8">
-        <div className="w-44 shrink-0 self-start overflow-hidden rounded-lg border border-line/50 sm:w-64">
+      {/* Phones: the details sit beside the photo, with the name and the rest below. Larger screens: all beside it. */}
+      <header className="grid grid-cols-[min(11rem,46%)_minmax(0,1fr)] gap-x-4 sm:grid-cols-[16rem_minmax(0,1fr)] sm:grid-rows-[auto_auto_1fr] sm:gap-x-8">
+        <div className="self-start overflow-hidden rounded-lg border border-line/50 sm:row-span-3">
           <ArtistPhoto src={artist.photo_url} name={artist.name} />
         </div>
-        <div className="min-w-0">
+        <div className="max-sm:col-span-2 max-sm:row-start-2 max-sm:mt-5">
           <h1 className="text-4xl leading-none font-bold break-words sm:text-6xl">{artist.name}</h1>
           <p className="mt-2 font-medium text-muted">{artist.role}</p>
-          {details.length > 0 && (
-            <dl className="mt-5 grid max-w-2xl grid-cols-2 gap-x-6 gap-y-4 sm:grid-cols-3">
-              {details.map(([label, value]) => (
-                <div key={label} className="min-w-0">
-                  <dt className="text-sm text-muted">{label}</dt>
-                  <dd className="font-medium break-words">{value}</dd>
-                </div>
-              ))}
-            </dl>
-          )}
+        </div>
+        {details.length > 0 && (
+          <dl className="flex flex-col gap-3 max-sm:col-start-2 max-sm:row-start-1 max-sm:leading-tight sm:col-start-2 sm:mt-5 sm:grid sm:max-w-2xl sm:grid-cols-3 sm:gap-x-6 sm:gap-y-4">
+            {details.map(([label, value]) => (
+              <div key={label} className="min-w-0">
+                <dt className="text-sm text-muted max-sm:leading-tight">{label}</dt>
+                <dd className="font-medium break-words">{value}</dd>
+              </div>
+            ))}
+          </dl>
+        )}
+        <div className="min-w-0 max-sm:col-span-2 sm:col-start-2">
           <SocialLinks artist={artist} className="mt-5" />
           {artist.bio && (
             <p className="mt-5 max-w-2xl text-justify leading-relaxed whitespace-pre-wrap">{artist.bio}</p>

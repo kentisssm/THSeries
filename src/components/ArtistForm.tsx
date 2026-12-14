@@ -238,7 +238,7 @@ export function ArtistForm({
                 onChange={(e) => setBio(e.target.value)}
               />
             </div>
-            <ImageField label="Photo" value={photo} onChange={setPhoto} />
+            <ImageField linkOnly label="Photo" value={photo} onChange={setPhoto} />
           </div>
         </div>
 
