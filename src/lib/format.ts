@@ -78,12 +78,12 @@ export function firstDay({ release_year, release_month, release_day }: Dates) {
   return `${String(release_year).padStart(4, '0')}-${two(release_month)}-${two(release_day)}`
 }
 
-/** Worked out from the dates. A released movie without an end date has none. */
+/** Worked out from the dates. A released movie has none. */
 export function statusOf(post: Dates & Pick<Post, 'type'>): ReleaseStatus | null {
   const now = today()
   if (now < firstDay(post)) return 'Upcoming'
-  if (post.end_date && post.end_date <= now) return 'Completed'
-  return post.type === 'Series' || post.end_date ? 'Ongoing' : null
+  if (post.type === 'Movie') return null
+  return post.end_date && post.end_date <= now ? 'Completed' : 'Ongoing'
 }
 
 export function daysInMonth(year: number, month: number) {

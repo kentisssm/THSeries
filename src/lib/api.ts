@@ -183,7 +183,7 @@ export interface PostInput {
   release_day: number | null
   /** The status picked before it followed the dates. Sent back as it was, so it never counts as a change. */
   oldStatus: ReleaseStatus | null
-  /** YYYY-MM-DD, on or after the release date. */
+  /** Series only. YYYY-MM-DD, on or after the release date. */
   end_date: string | null
   /** Series only. */
   episodes: number | null

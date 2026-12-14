@@ -144,7 +144,7 @@ export function PostForm({ post, userId, onClose }: { post?: PostDetail; userId:
     release_month: month,
     release_day: Number(dayOf(release)) || null,
     end_date:
-      endYear && endMonth && endDay
+      type === 'Series' && endYear && endMonth && endDay
         ? firstDay({ release_year: endYear, release_month: endMonth, release_day: endDay })
         : null,
   }
@@ -211,7 +211,7 @@ export function PostForm({ post, userId, onClose }: { post?: PostDetail; userId:
     if (!title.trim()) return setError('Add a title.')
     if (!genres.length) return setError('Pick at least one genre.')
     if (!content.trim()) return setError('Write a synopsis or review.')
-    if (!dates.end_date && (end.month || end.year)) {
+    if (type === 'Series' && !dates.end_date && (end.month || end.year)) {
       return setError('Pick the month, day and year of the end date, or set its month to “Not set”.')
     }
     if (dates.end_date && dates.end_date < firstDay(dates)) {
@@ -267,24 +267,26 @@ export function PostForm({ post, userId, onClose }: { post?: PostDetail; userId:
                   onChange={setRelease}
                   yearRequired
                 />
-                <div className="col-span-2">
-                  <DateFields
-                    id="post-end"
-                    legend="End date"
-                    hint="(optional)"
-                    labelPrefix="End "
-                    value={end}
-                    onChange={(next) => {
-                      // Picking a month starts with the release year; taking it away clears the date.
-                      if (next.month !== end.month) next = { ...next, year: next.month && (end.year || release.year) }
-                      setEnd(next)
-                    }}
-                  />
-                  <p className="mt-2 text-sm text-muted">
-                    {status ? `Shows as ${status} today.` : 'No status shows today.'} The status follows the release and
-                    end dates.
-                  </p>
-                </div>
+                {type === 'Series' && (
+                  <div className="col-span-2">
+                    <DateFields
+                      id="post-end"
+                      legend="End date"
+                      hint="(optional)"
+                      labelPrefix="End "
+                      value={end}
+                      onChange={(next) => {
+                        // Picking a month starts with the release year; taking it away clears the date.
+                        if (next.month !== end.month) next = { ...next, year: next.month && (end.year || release.year) }
+                        setEnd(next)
+                      }}
+                    />
+                    <p className="mt-2 text-sm text-muted">
+                      Shows as {status} today. The status follows the release and
+                      end dates.
+                    </p>
+                  </div>
+                )}
                 {type === 'Series' && (
                   <div>
                     <label htmlFor="post-episodes" className="label">

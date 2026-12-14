@@ -70,7 +70,7 @@ export interface Post {
   release_day?: number | null
   /** No longer shown: see statusOf. Picked by hand before the status followed the dates. */
   release_status?: ReleaseStatus | null
-  /** YYYY-MM-DD. On or after the release date. Missing until 20261228000000_end_date.sql has been run. */
+  /** Series only. YYYY-MM-DD. On or after the release date. Missing until 20261228000000_end_date.sql has been run. */
   end_date?: string | null
   author: Author
 }
