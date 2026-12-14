@@ -152,7 +152,7 @@ The browser is never trusted. Postgres enforces these:
 - Anyone signed in can add an artist and request a change to any artist. Only admins can edit artists and answer those requests.
 - Posts, artists and events that members add stay hidden until an admin or the super admin approves them. What admins add is published straight away.
 - Members request changes to published posts, their own too. Changing a published event hides it until it is approved again.
-- A change request on a post is answered by its author or an admin.
+- Only admins answer change requests.
 - Anyone signed in can add a fan meet or event. The person who added it and admins can edit or delete it.
 - Only admins can delete artists, because that strips them from other people's posts.
 - Posters and artist photos are added as image links. Avatars and chat photos can be uploaded.
