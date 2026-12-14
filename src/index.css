@@ -146,6 +146,29 @@
   .menu-item {
     @apply flex min-h-11 w-full items-center gap-3 rounded-lg bg-canvas px-3.5 text-left font-semibold transition-colors hover:bg-accent/15;
   }
+  /* The stripes of the Thai flag, left to right: red, white, blue, white, red. Brighter than the real ones on
+     dark, where navy would disappear. On white the white stripes are silver, or their letters would. */
+  .thai-flag {
+    --red: #f0283c;
+    --white: #ffffff;
+    --blue: #4f7cff;
+    background: linear-gradient(
+      90deg,
+      var(--red) 8%,
+      var(--white) 32%,
+      var(--blue) 42%,
+      var(--blue) 58%,
+      var(--white) 68%,
+      var(--red) 92%
+    );
+    background-clip: text;
+    color: transparent;
+  }
+  :root[data-theme='light'] .thai-flag {
+    --red: #c8102e;
+    --white: #8c9bb5;
+    --blue: #241d7a;
+  }
   .card {
     @apply rounded-lg border border-line/50 bg-surface;
   }

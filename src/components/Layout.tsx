@@ -45,7 +45,8 @@ export function Layout() {
       <header className="sticky top-0 z-30 border-b border-line/50 bg-panel">
         <div className="flex flex-wrap items-center gap-x-3 md:gap-x-8 px-page min-[85rem]:flex-nowrap min-[85rem]:gap-x-4 min-[100rem]:gap-x-6">
           <Link to="/" className="font-display text-3xl max-[22rem]:text-2xl font-bold tracking-tight">
-            Sawadee<span className="text-sky">Hub</span>
+            <span className="thai-flag">Sawadee</span>
+            <span className="text-sky">Hub</span>
           </Link>
           <nav aria-label="Main" className="hidden h-15 gap-6 md:flex min-[85rem]:max-[100rem]:gap-3">
             <NavLink to="/" end className={topLink}>
