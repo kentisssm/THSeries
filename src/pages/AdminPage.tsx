@@ -88,8 +88,8 @@ function Approval({ userId }: { userId: string }) {
     APPROVAL_KINDS.find((k) => k.value === params.get('kind')) ?? APPROVAL_KINDS[0]
 
   return (
-    <div className="max-w-4xl">
-      <div className="mb-6 overflow-x-auto *:w-fit max-sm:**:[button]:px-1.5">
+    <>
+      <div className="mb-4 overflow-x-auto *:w-fit max-sm:**:[button]:px-1.5">
         <Segmented
           label="Waiting for approval"
           options={APPROVAL_KINDS.map((k) => ({
@@ -110,7 +110,7 @@ function Approval({ userId }: { userId: string }) {
           <p>{label} submissions and changes from members show up here first.</p>
         </EmptyState>
       </div>
-    </div>
+    </>
   )
 }
 
