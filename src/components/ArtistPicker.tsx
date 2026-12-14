@@ -1,11 +1,21 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Plus, X } from 'lucide-react'
-import { useId, useState } from 'react'
+import { Plus, Search, X } from 'lucide-react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { createArtist, listArtists } from '../lib/api'
 import { ACTING_PARTS, CAST_PARTS } from '../lib/constants'
 import { errorMessage } from '../lib/format'
 import { useDebounced } from '../lib/hooks'
 import type { Artist, ArtistRole, CastMember, CastPart } from '../lib/types'
+import { ArtistPhoto } from './Images'
+
+/** The name is always written next to it, so screen readers skip the photo. */
+function Thumb({ artist }: { artist: Artist }) {
+  return (
+    <span aria-hidden className="block w-10 shrink-0 self-start overflow-hidden rounded-md [&_div_div]:text-base">
+      <ArtistPhoto src={artist.photo_url} name={artist.name} />
+    </span>
+  )
+}
 
 /** Search the directory, tag artists, or add a missing one without leaving the post form. */
 export function ArtistPicker({
@@ -21,6 +31,7 @@ export function ArtistPicker({
   namesOnly?: boolean
 }) {
   const id = useId()
+  const searchBox = useRef<HTMLInputElement>(null)
   const queryClient = useQueryClient()
   const [term, setTerm] = useState('')
   const [newPart, setNewPart] = useState<CastPart>('Actor')
@@ -36,9 +47,17 @@ export function ArtistPicker({
   })
   const options = matches.filter((a) => !value.some((v) => v.id === a.id)).slice(0, 6)
 
+  // Keeps the results in sight: below a long cast they would open past the bottom of the form.
+  const searching = Boolean(name)
+  const found = options.length > 0
+  useEffect(() => {
+    if (searching) searchBox.current?.scrollIntoView({ block: 'start', behavior: 'smooth' })
+  }, [searching, found])
+
   function add(artist: Artist, part: CastPart = artist.role) {
     onChange([...value, { ...artist, part, character: '' }])
     setTerm('')
+    searchBox.current?.focus() // ready for the next name
   }
 
   const change = (artistId: string, changes: Partial<CastMember>) =>
@@ -53,73 +72,91 @@ export function ArtistPicker({
   })
 
   return (
-    <div>
-      <label htmlFor={id} className="label">
-        Cast and Artist
-      </label>
+    <div role="group" aria-labelledby={`${id}-title`}>
+      <span id={`${id}-title`} className="label">
+        Cast and Artist {value.length > 0 && <span className="font-normal text-muted">({value.length} added)</span>}
+      </span>
       {value.length > 0 && (
-        <ul className="mb-2 space-y-2">
+        <ul className="mb-4 divide-y divide-line/50 rounded-md border border-line/50">
           {value.map((a) => (
-            <li key={a.id} className="flex flex-wrap items-center gap-x-2 rounded-md border border-line/50 pl-3">
-              <span className="min-w-0 flex-1 py-1 text-sm font-medium break-words">{a.name}</span>
-              {!namesOnly && (
-                <select
-                  aria-label={`Role of ${a.name}`}
-                  className="field my-1 w-36 shrink-0"
-                  value={a.part}
-                  onChange={(e) => change(a.id, { part: e.target.value as CastPart })}
-                >
-                  {/* Include the artist's own role, even if it is not in the list. */}
-                  {[...new Set([...CAST_PARTS, a.role, a.part])].map((p) => (
-                    <option key={p}>{p}</option>
-                  ))}
-                </select>
-              )}
-              <button
-                type="button"
-                className="btn-icon"
-                aria-label={`Remove ${a.name}`}
-                onClick={() => onChange(value.filter((v) => v.id !== a.id))}
-              >
-                <X className="size-4" />
-              </button>
-              {!namesOnly && ACTING_PARTS.includes(a.part) && (
-                <div className="basis-full pr-3 pb-2.5">
-                  <input
-                    aria-label={`Character of ${a.name}`}
-                    className="field"
-                    placeholder="Character name (optional)"
-                    autoComplete="off"
-                    maxLength={120}
-                    value={a.character}
-                    onChange={(e) => change(a.id, { character: e.target.value })}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter') e.preventDefault() // don't submit the post
-                    }}
-                  />
+            <li key={a.id} className="flex gap-3 p-3">
+              <Thumb artist={a} />
+              <div className="min-w-0 flex-1">
+                <div className={`flex justify-between gap-3 ${namesOnly ? 'h-full items-center' : 'items-start'}`}>
+                  <span className="min-w-0 font-semibold break-words">{a.name}</span>
+                  <button
+                    type="button"
+                    className="-my-2 -mr-2 inline-flex min-h-10 shrink-0 items-center gap-1 rounded-md px-2 text-sm text-muted hover:bg-accent/25 hover:text-ink"
+                    aria-label={`Remove ${a.name}`}
+                    onClick={() => onChange(value.filter((v) => v.id !== a.id))}
+                  >
+                    <X className="size-4" aria-hidden /> Remove
+                  </button>
                 </div>
-              )}
+                {!namesOnly && (
+                  <div className="mt-2 grid gap-x-3 gap-y-2 sm:grid-cols-[9rem_minmax(0,1fr)]">
+                    <label className="block text-sm text-muted">
+                      Role
+                      <select
+                        aria-label={`Role of ${a.name}`}
+                        className="field mt-1"
+                        value={a.part}
+                        onChange={(e) => change(a.id, { part: e.target.value as CastPart })}
+                      >
+                        {/* Include the artist's own role, even if it is not in the list. */}
+                        {[...new Set([...CAST_PARTS, a.role, a.part])].map((p) => (
+                          <option key={p}>{p}</option>
+                        ))}
+                      </select>
+                    </label>
+                    {ACTING_PARTS.includes(a.part) && (
+                      <label className="block text-sm text-muted">
+                        Character (optional)
+                        <input
+                          aria-label={`Character of ${a.name}`}
+                          className="field mt-1"
+                          placeholder="Who do they play?"
+                          autoComplete="off"
+                          maxLength={120}
+                          value={a.character}
+                          onChange={(e) => change(a.id, { character: e.target.value })}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter') e.preventDefault() // don't submit the post
+                          }}
+                        />
+                      </label>
+                    )}
+                  </div>
+                )}
+              </div>
             </li>
           ))}
         </ul>
       )}
-      <input
-        id={id}
-        className="field"
-        placeholder="Search by name, or type a new one"
-        autoComplete="off"
-        maxLength={120}
-        value={term}
-        onChange={(e) => {
-          setTerm(e.target.value)
-          create.reset()
-        }}
-        onKeyDown={(e) => {
-          if (e.key !== 'Enter') return
-          e.preventDefault() // don't submit the post
-          if (search === name && options[0]) add(options[0])
-        }}
-      />
+      <label htmlFor={id} className="mb-1.5 block text-sm text-muted">
+        {value.length > 0 ? 'Add another artist' : 'Add an artist'}
+      </label>
+      <div className="relative">
+        <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted" aria-hidden />
+        <input
+          ref={searchBox}
+          id={id}
+          className="field scroll-mt-28 pl-9"
+          placeholder="Type a name"
+          autoComplete="off"
+          maxLength={120}
+          value={term}
+          onChange={(e) => {
+            setTerm(e.target.value)
+            create.reset()
+          }}
+          onKeyDown={(e) => {
+            if (e.key !== 'Enter') return
+            e.preventDefault() // don't submit the post
+            if (search === name && options[0]) add(options[0])
+          }}
+        />
+      </div>
       {name && (
         <div className="mt-2 rounded-md border border-line/50">
           {search === name && options.length > 0 && (
@@ -129,10 +166,16 @@ export function ArtistPicker({
                   <button
                     type="button"
                     onClick={() => add(a)}
-                    className="flex min-h-10 w-full items-center justify-between gap-3 px-3 text-left text-sm hover:bg-accent/25"
+                    className="flex w-full items-center gap-3 px-3 py-2 text-left text-sm hover:bg-accent/25"
                   >
-                    <span className="truncate font-medium">{a.name}</span>
-                    <span className="text-muted">{a.role}</span>
+                    <Thumb artist={a} />
+                    <span className="min-w-0 flex-1">
+                      <span className="block font-medium break-words">{a.name}</span>
+                      <span className="text-muted">{a.role}</span>
+                    </span>
+                    <span className="inline-flex shrink-0 items-center gap-1 font-medium">
+                      <Plus className="size-4" aria-hidden /> Add
+                    </span>
                   </button>
                 </li>
               ))}
