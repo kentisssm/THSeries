@@ -205,7 +205,7 @@ function Edits({ tab, kind, userId, isAdmin }: { tab: EditTab; kind: Kind; userI
   }
   return (
     <>
-      {waiting.length > 1 && (
+      {waiting.length > 0 && (
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
           <p className="font-medium">{plural(waiting.length, 'request')} waiting</p>
           <button type="button" className="btn-primary" onClick={() => setApprovingAll(waiting)}>
@@ -236,7 +236,7 @@ function Edits({ tab, kind, userId, isAdmin }: { tab: EditTab; kind: Kind; userI
       )}
       {approvingAll && (
         <ConfirmModal
-          title={`Approve all ${approvingAll.length} requests?`}
+          title={approvingAll.length === 1 ? 'Approve 1 request?' : `Approve all ${approvingAll.length} requests?`}
           body={`Every waiting change to ${kind === 'artists' ? 'artists' : 'movies and series'} shows on the site straight away. If two requests change the same thing, the newest one is used.`}
           confirmLabel={all.isPending ? 'Approving…' : 'Approve all requests'}
           busy={all.isPending}
@@ -309,6 +309,8 @@ function PostEditCard({ edit, sent, onAction }: CardProps<PostEdit>) {
       {c.type !== undefined && text('Type', post.type, c.type)}
       {c.release_year !== undefined && text('Release year', String(post.release_year), String(c.release_year))}
       {c.release_month !== undefined && text('Release month', monthName(post.release_month), monthName(c.release_month))}
+      {c.release_status !== undefined &&
+        text('Status', post.release_status ?? 'Not set', c.release_status ?? 'Not set')}
       {c.episodes !== undefined &&
         text('Number of episodes', String(post.episodes ?? 'Not set'), String(c.episodes ?? 'Not set'))}
       {c.genres !== undefined && text('Genres', post.genres.join(', ') || 'None', c.genres.join(', '))}

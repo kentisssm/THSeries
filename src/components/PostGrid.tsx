@@ -7,6 +7,7 @@ import { releaseDate } from '../lib/format'
 import { usePaged } from '../lib/hooks'
 import type { Post, RatedPost, WatchlistPost } from '../lib/types'
 import { Poster } from './Images'
+import { PostBadges } from './PostBadges'
 import { RatingBadge } from './Rating'
 import { ErrorState, Spinner } from './ui'
 
@@ -15,9 +16,9 @@ function PostCard({ post }: { post: Post | RatedPost | WatchlistPost }) {
     <article className="card relative flex flex-col overflow-hidden transition-colors hover:border-sky">
       <div className="relative">
         <Poster src={post.poster_url} title={post.title} />
-        <span className="absolute top-2 left-2 rounded bg-teal px-2 py-0.5 text-xs font-semibold text-deep">
-          {post.type}
-        </span>
+        <div className="absolute inset-x-1.5 top-2 flex flex-wrap gap-1">
+          <PostBadges post={post} className="px-1.5 py-0.5 text-xs" />
+        </div>
       </div>
       <div className="flex flex-1 flex-col gap-1 p-2.5 sm:p-3">
         <h2 className="line-clamp-2 text-lg leading-tight sm:text-xl">

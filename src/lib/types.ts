@@ -1,4 +1,6 @@
 export type PostType = 'Movie' | 'Series'
+/** Where a series is in its run. */
+export type ReleaseStatus = 'Upcoming' | 'Ongoing' | 'Completed'
 export type ArtistRole = 'Actor' | 'Director' | 'Writer' | 'Creator'
 
 export type Gender = 'Male' | 'Female' | 'Non-binary' | 'Other'
@@ -62,6 +64,8 @@ export interface Post {
   episodes?: number | null
   /** 1 to 12, series only. Null when unknown, missing until 20261219000000_release_month.sql has been run. */
   release_month?: number | null
+  /** Series only. Null when unknown, missing until 20261225000000_release_status.sql has been run. */
+  release_status?: ReleaseStatus | null
   author: Author
 }
 
@@ -162,7 +166,18 @@ export interface PostEdit {
   id: string
   /** Only the fields that differ from the post. */
   changes: Partial<
-    Pick<Post, 'title' | 'type' | 'genres' | 'release_year' | 'release_month' | 'episodes' | 'content' | 'poster_url'>
+    Pick<
+      Post,
+      | 'title'
+      | 'type'
+      | 'genres'
+      | 'release_year'
+      | 'release_month'
+      | 'release_status'
+      | 'episodes'
+      | 'content'
+      | 'poster_url'
+    >
   > & {
     artist_ids?: string[]
     /** In the order of artist_ids. Missing on edits sent before parts existed. */
@@ -180,6 +195,7 @@ export interface PostEdit {
     | 'genres'
     | 'release_year'
     | 'release_month'
+    | 'release_status'
     | 'episodes'
     | 'content'
     | 'poster_url'

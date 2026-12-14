@@ -3,9 +3,9 @@ import { useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useToast } from '../context/ToastContext'
 import { savePost, saveWithImage, submitEdit, type ImageValue, type PostInput } from '../lib/api'
-import { GENRES, MAX_EPISODES, MAX_GENRES, MAX_YEAR, MIN_YEAR, MONTHS, POST_TYPES } from '../lib/constants'
+import { GENRES, MAX_EPISODES, MAX_GENRES, MAX_YEAR, MIN_YEAR, MONTHS, POST_TYPES, RELEASE_STATUSES } from '../lib/constants'
 import { errorMessage } from '../lib/format'
-import type { CastMember, PostDetail, PostType } from '../lib/types'
+import type { CastMember, PostDetail, PostType, ReleaseStatus } from '../lib/types'
 import { ArtistPicker } from './ArtistPicker'
 import { ImageField } from './ImageField'
 import { ConfirmModal, Modal } from './Modal'
@@ -24,6 +24,7 @@ export function PostForm({ post, userId, onClose }: { post?: PostDetail; userId:
   const [genres, setGenres] = useState<string[]>(post?.genres ?? [])
   const [year, setYear] = useState(String(post?.release_year ?? new Date().getFullYear()))
   const [month, setMonth] = useState(String(post?.release_month ?? ''))
+  const [status, setStatus] = useState<ReleaseStatus | ''>(post?.release_status ?? '')
   const [episodes, setEpisodes] = useState(String(post?.episodes ?? ''))
   const [content, setContent] = useState(post?.content ?? '')
   const [poster, setPoster] = useState<ImageValue>({ url: post?.poster_url ?? '', file: null })
@@ -32,7 +33,8 @@ export function PostForm({ post, userId, onClose }: { post?: PostDetail; userId:
   const [error, setError] = useState<string | null>(null)
 
   const snapshot = JSON.stringify([
-    title, type, genres, year, month, episodes, content, poster.url, poster.file?.name, artists.map((a) => [a.id, a.part]),
+    title, type, genres, year, month, status, episodes, content, poster.url, poster.file?.name,
+    artists.map((a) => [a.id, a.part]),
   ])
   const [initial] = useState(snapshot)
 
@@ -49,6 +51,7 @@ export function PostForm({ post, userId, onClose }: { post?: PostDetail; userId:
         genres,
         release_year: Number(year),
         release_month: type === 'Series' && month ? Number(month) : null,
+        release_status: (type === 'Series' && status) || null,
         episodes: type === 'Series' && episodes ? Number(episodes) : null,
         content: content.trim(),
         poster_url,
@@ -160,7 +163,25 @@ export function PostForm({ post, userId, onClose }: { post?: PostDetail; userId:
                   </div>
                 )}
                 {type === 'Series' && (
-                  <div className="max-sm:col-span-2">
+                  <div>
+                    <label htmlFor="post-status" className="label">
+                      Status <span className="font-normal text-muted">(optional)</span>
+                    </label>
+                    <select
+                      id="post-status"
+                      className="field"
+                      value={status}
+                      onChange={(e) => setStatus(e.target.value as ReleaseStatus | '')}
+                    >
+                      <option value="">Not set</option>
+                      {RELEASE_STATUSES.map((s) => (
+                        <option key={s}>{s}</option>
+                      ))}
+                    </select>
+                  </div>
+                )}
+                {type === 'Series' && (
+                  <div>
                     <label htmlFor="post-episodes" className="label">
                       Number of episodes <span className="font-normal text-muted">(optional)</span>
                     </label>

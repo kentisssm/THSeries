@@ -1,5 +1,5 @@
 import { useInfiniteQuery, type QueryKey } from '@tanstack/react-query'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { PAGE_SIZE } from './constants'
 
 /** "Load more" pagination over any fetcher that returns PAGE_SIZE rows per page. */
@@ -22,6 +22,17 @@ export function useDebounced<T>(value: T, ms = 300) {
     return () => clearTimeout(timer)
   }, [value, ms])
   return debounced
+}
+
+export function useMediaQuery(query: string) {
+  return useSyncExternalStore(
+    (onChange) => {
+      const list = window.matchMedia(query)
+      list.addEventListener('change', onChange)
+      return () => list.removeEventListener('change', onChange)
+    },
+    () => window.matchMedia(query).matches,
+  )
 }
 
 export function useTitle(title?: string) {

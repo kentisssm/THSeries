@@ -24,6 +24,7 @@ import type {
   PostType,
   Profile,
   RatedPost,
+  ReleaseStatus,
   Report,
   ReportAction,
   ReportTarget,
@@ -175,6 +176,8 @@ export interface PostInput {
   /** Series only, 1 to 12. */
   release_month: number | null
   /** Series only. */
+  release_status: ReleaseStatus | null
+  /** Series only. */
   episodes: number | null
   content: string
   poster_url: string | null
@@ -197,6 +200,7 @@ export async function savePost(input: PostInput) {
     // Left out when blank, which the database stores as "unknown".
     ...(input.episodes !== null && { p_episodes: input.episodes }),
     ...(input.release_month !== null && { p_release_month: input.release_month }),
+    ...(input.release_status && { p_release_status: input.release_status }),
   })
   if (error) throw error
   return data as string
@@ -224,6 +228,7 @@ export async function submitEdit(postId: string, input: PostInput, note: string)
     p_note: note,
     p_episodes: input.episodes,
     ...(input.release_month !== null && { p_release_month: input.release_month }),
+    ...(input.release_status && { p_release_status: input.release_status }),
   })
   if (error) throw error
 }

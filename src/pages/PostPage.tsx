@@ -6,6 +6,7 @@ import { Comments } from '../components/Comments'
 import { Avatar, Poster } from '../components/Images'
 import { ListButtons } from '../components/ListButtons'
 import { ConfirmModal } from '../components/Modal'
+import { PostBadges } from '../components/PostBadges'
 import { RatingPanel } from '../components/Rating'
 import { ReportButton } from '../components/ReportButton'
 import { ErrorState, Spinner } from '../components/ui'
@@ -78,7 +79,7 @@ function PostView({ post }: { post: PostDetail }) {
       <header className="min-w-0">
         <h1 className="text-3xl leading-none font-bold break-words sm:text-6xl">{post.title}</h1>
         <div className="mt-4 flex flex-wrap items-center gap-2">
-          <span className="rounded bg-teal px-2.5 py-1 text-sm font-semibold text-deep">{post.type}</span>
+          <PostBadges post={post} className="px-2.5 py-1 text-sm" />
           <span className="mr-1 font-medium">
             {releaseDate(post)}
             {post.type === 'Series' && post.episodes && <> · {plural(post.episodes, 'episode')}</>}

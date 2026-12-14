@@ -1,13 +1,14 @@
 import { useQuery } from '@tanstack/react-query'
 import { Plus } from 'lucide-react'
-import { useSearchParams } from 'react-router-dom'
+import { createPortal } from 'react-dom'
+import { useOutletContext, useSearchParams } from 'react-router-dom'
 import { PostGrid } from '../components/PostGrid'
 import { SearchBox } from '../components/SearchBox'
 import { Chip, EmptyState, Segmented } from '../components/ui'
 import { usePostModal } from '../context/PostModalContext'
 import { listFeed, listPostYears, type FeedFilters } from '../lib/api'
 import { GENRES, MAX_YEAR, MIN_YEAR } from '../lib/constants'
-import { useTitle } from '../lib/hooks'
+import { useMediaQuery, useTitle } from '../lib/hooks'
 
 const SORTS: Record<FeedFilters['sort'], string> = {
   newest: 'Newest',
@@ -19,6 +20,9 @@ const SORTS: Record<FeedFilters['sort'], string> = {
 export function FeedPage() {
   useTitle()
   const openPostForm = usePostModal()
+  // On phones the search and filters stay on the page: in the header they would cover a third of the screen.
+  const toolbarInHeader = useMediaQuery('(width >= 48rem)')
+  const headerSlot = useOutletContext<HTMLElement | null>()
   // Filters live in the URL so a filtered feed can be shared and survives Back.
   const [params, setParams] = useSearchParams()
   const type = params.get('type')
@@ -47,6 +51,51 @@ export function FeedPage() {
     setParams(next, { replace: true })
   }
 
+  const toolbar = (
+    <div className="flex flex-col gap-2 max-md:mt-3 sm:gap-3 md:flex-row md:items-center">
+      <SearchBox label="Search titles" value={filters.search} onChange={(v) => set('q', v)} />
+      <div className="flex shrink-0 flex-col gap-2 sm:flex-row sm:gap-3">
+        <Segmented
+          label="Type"
+          options={[
+            { value: 'all', label: 'All' },
+            { value: 'Movie', label: 'Movies' },
+            { value: 'Series', label: 'Series' },
+          ]}
+          value={filters.type ?? 'all'}
+          onChange={(v) => set('type', v === 'all' ? null : v)}
+        />
+        <div className="grid flex-1 grid-cols-2 gap-2 sm:gap-3 md:grid-cols-[7rem_9rem]">
+          <select
+            aria-label="Year"
+            className="field"
+            value={filters.year ?? ''}
+            onChange={(e) => set('year', e.target.value || null)}
+          >
+            <option value="">All years</option>
+            {yearOptions.map((y) => (
+              <option key={y} value={y}>
+                {y}
+              </option>
+            ))}
+          </select>
+          <select
+            aria-label="Sort by"
+            className="field"
+            value={filters.sort}
+            onChange={(e) => set('sort', e.target.value === 'newest' ? null : e.target.value)}
+          >
+            {Object.entries(SORTS).map(([value, label]) => (
+              <option key={value} value={value}>
+                {label}
+              </option>
+            ))}
+          </select>
+        </div>
+      </div>
+    </div>
+  )
+
   return (
     <>
       <div className="flex flex-wrap items-center justify-between gap-4">
@@ -57,48 +106,7 @@ export function FeedPage() {
         </button>
       </div>
 
-      <div className="mt-3 flex flex-col gap-2 sm:mt-6 sm:gap-3 lg:flex-row lg:items-center">
-        <SearchBox label="Search titles" value={filters.search} onChange={(v) => set('q', v)} />
-        <div className="flex flex-col gap-2 sm:flex-row sm:gap-3">
-          <Segmented
-            label="Type"
-            options={[
-              { value: 'all', label: 'All' },
-              { value: 'Movie', label: 'Movies' },
-              { value: 'Series', label: 'Series' },
-            ]}
-            value={filters.type ?? 'all'}
-            onChange={(v) => set('type', v === 'all' ? null : v)}
-          />
-          <div className="grid flex-1 grid-cols-2 gap-2 sm:gap-3 lg:grid-cols-[8rem_10rem]">
-            <select
-              aria-label="Year"
-              className="field"
-              value={filters.year ?? ''}
-              onChange={(e) => set('year', e.target.value || null)}
-            >
-              <option value="">All years</option>
-              {yearOptions.map((y) => (
-                <option key={y} value={y}>
-                  {y}
-                </option>
-              ))}
-            </select>
-            <select
-              aria-label="Sort by"
-              className="field"
-              value={filters.sort}
-              onChange={(e) => set('sort', e.target.value === 'newest' ? null : e.target.value)}
-            >
-              {Object.entries(SORTS).map(([value, label]) => (
-                <option key={value} value={value}>
-                  {label}
-                </option>
-              ))}
-            </select>
-          </div>
-        </div>
-      </div>
+      {toolbarInHeader ? headerSlot && createPortal(toolbar, headerSlot) : toolbar}
 
       <div
         role="group"

@@ -1,4 +1,5 @@
 import { Clapperboard, Lock, LogIn, MessageCircle, Plus, ShieldCheck, UserRound, UsersRound } from 'lucide-react'
+import { useState } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { useChat } from '../context/ChatContext'
@@ -22,6 +23,8 @@ export function Layout() {
   const { user, loading, adminRole, moderation } = useAuth()
   const openPostForm = usePostModal()
   const chat = useChat()
+  // A page can put its own controls in the header: see FeedPage.
+  const [headerSlot, setHeaderSlot] = useState<HTMLElement | null>(null)
   const { pathname, search } = useLocation()
   // Where to return after logging in, unless we are already on an auth page.
   const isAuthPage = /^\/(login|signup|forgot-password|reset-password)/.test(pathname)
@@ -38,11 +41,11 @@ export function Layout() {
       </a>
 
       <header className="sticky top-0 z-30 border-b border-line/50 bg-panel">
-        <div className="flex h-15 items-center gap-8 px-page">
+        <div className="flex flex-wrap items-center gap-x-8 px-page xl:flex-nowrap xl:gap-x-6">
           <Link to="/" className="font-display text-3xl font-bold tracking-tight">
             TH<span className="text-sky">Series</span>
           </Link>
-          <nav aria-label="Main" className="hidden h-full gap-6 md:flex">
+          <nav aria-label="Main" className="hidden h-15 gap-6 md:flex">
             <NavLink to="/" end className={topLink}>
               Feed
             </NavLink>
@@ -50,7 +53,12 @@ export function Layout() {
               Artists
             </NavLink>
           </nav>
-          <div className="ml-auto flex items-center sm:gap-1">
+          {/* Beside the links on computers, on its own line below them on tablets. */}
+          <div
+            ref={setHeaderSlot}
+            className="order-last w-full pb-3 empty:hidden xl:order-none xl:w-auto xl:min-w-0 xl:flex-1 xl:pb-0"
+          />
+          <div className="ml-auto flex h-15 items-center sm:gap-1">
             {adminRole && (
               // Works like the theme button: one press opens the admin page, another leaves it.
               <Link
@@ -101,7 +109,7 @@ export function Layout() {
       )}
 
       <main id="main" className="w-full flex-1 px-page pt-4 pb-28 md:pt-7 md:pb-16">
-        <Outlet />
+        <Outlet context={headerSlot} />
       </main>
 
       <nav
