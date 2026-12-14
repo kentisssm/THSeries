@@ -8,9 +8,8 @@ import { PosterSlides } from '../components/PosterSlides'
 import { ErrorState, Spinner } from '../components/ui'
 import { listRunningSeries, listSchedule } from '../lib/api'
 import { WEEKDAYS } from '../lib/constants'
-import { airsNow, dateText, firstDay, plural, releaseDate, statusOf, weekday } from '../lib/format'
+import { airsNow, dateText, firstDay, statusOf, weekday } from '../lib/format'
 import { useTitle, useToday } from '../lib/hooks'
-import type { Post } from '../lib/types'
 
 /** Each part of the page has its own colour, so it is clear where one ends and the next begins. */
 function Section({
@@ -39,25 +38,6 @@ function Section({
       </div>
       {children}
     </section>
-  )
-}
-
-function UpcomingCard({ post }: { post: Post }) {
-  return (
-    <article className="card-kind kind-upcoming flex flex-col">
-      <Poster src={post.poster_url} title={post.title} />
-      <p className="bg-gold px-2 pt-0.5 pb-1 text-[0.8125rem] font-semibold whitespace-nowrap text-deep sm:px-2.5">
-        Coming {releaseDate(post, true)}
-      </p>
-      <div className="p-2.5 sm:p-3">
-        <h3 className="line-clamp-2 text-lg leading-tight sm:text-xl">
-          <PopupLink to={`/post/${post.id}`} className="after:absolute after:inset-0">
-            {post.title}
-          </PopupLink>
-        </h3>
-        {post.episodes && <p className="mt-1 text-sm text-muted">{plural(post.episodes, 'episode')}</p>}
-      </div>
-    </article>
   )
 }
 
@@ -94,7 +74,7 @@ export function HomePage() {
           <ErrorState error={error} onRetry={() => refetch()} />
         ) : airing.length ? (
           // A new day brings other series, so it starts again from the first.
-          <PosterSlides key={airing.map((p) => p.id).join()} posts={airing} />
+          <PosterSlides key={airing.map((p) => p.id).join()} posts={airing} label="Series airing today" />
         ) : (
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-dashed border-line/50 p-4">
             <p className="font-medium">No series on {day}s right now.</p>
@@ -153,11 +133,12 @@ export function HomePage() {
 
       {upcoming.length > 0 && (
         <Section title="Upcoming" note="New series on the way" icon={Hourglass} colour="bg-gold text-deep">
-          <div className="card-grid">
-            {upcoming.map((post) => (
-              <UpcomingCard key={post.id} post={post} />
-            ))}
-          </div>
+          <PosterSlides
+            key={upcoming.map((p) => p.id).join()}
+            posts={upcoming}
+            label="Upcoming series"
+            upcoming
+          />
         </Section>
       )}
     </>

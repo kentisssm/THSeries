@@ -10,7 +10,16 @@ const SECONDS = 5
 const lessMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches
 
 /** One series at a time. Moves on by itself, and by swiping, the arrows or the dots. Looks the same in both themes. */
-export function PosterSlides({ posts }: { posts: Post[] }) {
+export function PosterSlides({
+  posts,
+  label,
+  upcoming = false,
+}: {
+  posts: Post[]
+  label: string
+  /** Not out yet, so the date is when they start. */
+  upcoming?: boolean
+}) {
   const track = useRef<HTMLUListElement>(null)
   const [index, setIndex] = useState(0)
   // Someone is pointing at it, or moving through it with the keyboard.
@@ -39,8 +48,8 @@ export function PosterSlides({ posts }: { posts: Post[] }) {
     <div
       role="group"
       aria-roledescription="carousel"
-      aria-label="Series airing today"
-      className="relative overflow-hidden rounded-xl border border-line/50 bg-deep text-white"
+      aria-label={label}
+      className={`relative overflow-hidden rounded-xl border bg-deep text-white ${upcoming ? 'border-gold/60' : 'border-line/50'}`}
       onPointerEnter={(e) => e.pointerType === 'mouse' && setBusy(true)}
       onPointerLeave={() => setBusy(false)}
       onFocus={(e) => e.target.matches(':focus-visible') && setBusy(true)}
@@ -69,7 +78,7 @@ export function PosterSlides({ posts }: { posts: Post[] }) {
               <div className="w-[44%] max-w-70 shrink-0 overflow-hidden rounded-lg shadow-xl shadow-deep/60">
                 <Poster src={post.poster_url} title={post.title} eager />
               </div>
-              <div className="min-w-0 max-w-3xl flex-1 space-y-2 sm:space-y-4">
+              <div className="min-w-0 flex-1 space-y-2 sm:space-y-4">
                 <div className="flex flex-wrap gap-1.5">
                   <PostBadges post={post} className="px-1.5 py-0.5 text-xs sm:px-2.5 sm:py-1 sm:text-sm" />
                 </div>
@@ -78,10 +87,19 @@ export function PosterSlides({ posts }: { posts: Post[] }) {
                     {post.title}
                   </PopupLink>
                 </h3>
-                <p className="text-sm font-medium sm:text-base">
-                  Since {releaseDate(post, true)}
-                  {post.episodes && ` · ${plural(post.episodes, 'episode')}`}
-                </p>
+                {upcoming ? (
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm font-medium sm:text-base">
+                    <span className="rounded bg-gold px-2 py-0.5 font-semibold text-deep">
+                      Coming {releaseDate(post, true)}
+                    </span>
+                    {post.episodes && plural(post.episodes, 'episode')}
+                  </div>
+                ) : (
+                  <p className="text-sm font-medium sm:text-base">
+                    Since {releaseDate(post, true)}
+                    {post.episodes && ` · ${plural(post.episodes, 'episode')}`}
+                  </p>
+                )}
                 <p className="line-clamp-3 text-sm sm:text-base">{post.genres.join(', ')}</p>
                 {post.avg_rating !== null && (
                   <p className="flex items-center gap-1.5 text-sm font-semibold sm:text-base">
@@ -89,8 +107,11 @@ export function PosterSlides({ posts }: { posts: Post[] }) {
                     {post.avg_rating.toFixed(1)} out of 5
                   </p>
                 )}
-                <p className="line-clamp-3 max-w-prose text-white/85 max-sm:hidden">{post.content}</p>
+                <p className="line-clamp-3 max-w-4xl text-white/85 max-sm:hidden lg:line-clamp-5 min-[100rem]:text-lg">
+                  {post.content}
+                </p>
               </div>
+              {many && <NextPosters posts={posts} index={i} onPick={go} />}
             </div>
           </li>
         ))}
@@ -125,6 +146,34 @@ export function PosterSlides({ posts }: { posts: Post[] }) {
           </button>
         </div>
       )}
+    </div>
+  )
+}
+
+/** The series that slide in after this one. Only where the screen is wide enough to have room beside the text. */
+function NextPosters({ posts, index, onPick }: { posts: Post[]; index: number; onPick: (index: number) => void }) {
+  const next = [1, 2, 3].slice(0, posts.length - 1).map((n) => (index + n) % posts.length)
+  return (
+    <div className="relative z-1 shrink-0 max-[80rem]:hidden">
+      <p aria-hidden className="mb-2 text-sm font-semibold text-white/85">
+        Next
+      </p>
+      <div className="flex gap-4">
+        {next.map((i, n) => (
+          <button
+            key={posts[i].id}
+            type="button"
+            aria-label={`Show ${posts[i].title}`}
+            className={`group w-36 text-left focus-visible:outline-white min-[100rem]:w-44 ${n === 2 ? 'max-[100rem]:hidden' : ''}`}
+            onClick={() => onPick(i)}
+          >
+            <span className="block overflow-hidden rounded-lg opacity-75 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">
+              <Poster src={posts[i].poster_url} title={posts[i].title} />
+            </span>
+            <span className="mt-2 line-clamp-1 text-sm font-semibold">{posts[i].title}</span>
+          </button>
+        ))}
+      </div>
     </div>
   )
 }
