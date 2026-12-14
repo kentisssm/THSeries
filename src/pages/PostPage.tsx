@@ -154,12 +154,12 @@ function PostView({ post }: { post: PostDetail }) {
               Cast and Artist
             </h2>
             {/* Set like the billing block at the foot of a film poster. */}
-            <div className="mt-4 space-y-4">
+            <div className="mt-3 divide-y divide-line/50">
               {[...CAST_PARTS, 'Creator' as const].map((part) => {
                 const people = post.artists.filter((a) => a.part === part)
                 if (!people.length) return null
                 return (
-                  <div key={part} className="grid gap-x-4 gap-y-1 sm:grid-cols-[7rem_minmax(0,1fr)]">
+                  <div key={part} className="grid gap-x-4 gap-y-1 py-4 sm:grid-cols-[7rem_minmax(0,1fr)]">
                     <h3 className="font-sans text-sm font-medium text-muted sm:pt-1">{part}</h3>
                     <ul className="flex flex-wrap gap-x-6 gap-y-2 font-display text-2xl leading-tight">
                       {people.map((a) => (
