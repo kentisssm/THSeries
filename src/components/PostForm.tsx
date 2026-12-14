@@ -13,13 +13,13 @@ import { ImageField } from './ImageField'
 import { ConfirmModal, Modal } from './Modal'
 import { Chip, FormError, Segmented } from './ui'
 
-/** Creates a post, edits your own, or requests a change. Members request changes to their own published posts too. */
+/** Creates or edits a post, or requests a change. Admins edit any post; members request changes to published ones, their own too. */
 export function PostForm({ post, userId, onClose }: { post?: PostDetail; userId: string; onClose: () => void }) {
   const toast = useToast()
   const queryClient = useQueryClient()
 
   const { adminRole } = useAuth()
-  const suggesting = post !== undefined && (post.user_id !== userId || (post.review === 'approved' && !adminRole))
+  const suggesting = post !== undefined && !adminRole && (post.user_id !== userId || post.review === 'approved')
   const [note, setNote] = useState('')
   const [title, setTitle] = useState(post?.title ?? '')
   const [type, setType] = useState<PostType>(post?.type ?? 'Movie')

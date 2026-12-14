@@ -49,8 +49,8 @@ function PostView({ post }: { post: PostDetail }) {
   const mine = user?.id === post.user_id
   const reviews = Boolean(adminRole)
   const published = !post.review || post.review === 'approved'
-  // Once a post is published, members request changes to their own too.
-  const direct = mine && (reviews || post.review !== 'approved')
+  // Admins edit any post. Once a post is published, members request changes to their own too.
+  const direct = reviews || (mine && post.review !== 'approved')
 
   // Wait for the login check, so authors opening their own post are not counted.
   const countable = !loading && !mine && published
