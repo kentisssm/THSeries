@@ -143,7 +143,21 @@ export interface AccountDetails {
   last_name: string
 }
 
-/** An edit a member suggested for someone else's post. */
+/** A change a member asked for on an artist. Admins answer it. */
+export interface ArtistEdit {
+  id: string
+  /** Only the fields that differ from the artist. */
+  changes: Partial<
+    Pick<Artist, 'name' | 'role' | 'photo_url' | 'bio' | 'native_name' | 'birthday' | 'gender' | 'nationality' | Social>
+  >
+  note: string
+  status: 'pending' | 'approved' | 'rejected'
+  created_at: string
+  author: Author
+  artist: Artist
+}
+
+/** A change a member asked for on someone else's post. Its publisher or an admin answers it. */
 export interface PostEdit {
   id: string
   /** Only the fields that differ from the post. */
@@ -185,10 +199,21 @@ export interface NotificationPreferences {
 
 export interface Notification {
   id: string
-  kind: 'comment' | 'rating' | 'message' | 'edit_request' | 'edit_approved' | 'edit_rejected'
+  kind:
+    | 'comment'
+    | 'rating'
+    | 'message'
+    | 'edit_request'
+    | 'edit_approved'
+    | 'edit_rejected'
+    | 'artist_request'
+    | 'artist_approved'
+    | 'artist_rejected'
   post_id: string | null
   conversation_id: string | null
-  /** The comment or message text, or the score for a rating. */
+  /** Missing until 20261224000000_change_requests.sql has been run. */
+  artist_id?: string | null
+  /** The comment or message text, the score for a rating, or the artist's name. */
   excerpt: string
   read_at: string | null
   created_at: string

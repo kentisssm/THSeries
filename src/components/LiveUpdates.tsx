@@ -18,10 +18,17 @@ export function LiveUpdates() {
   const { user } = useAuth()
   const userId = user?.id
 
-  // Suggested edits are private: the database only sends members their own.
+  // Change requests are private: the database only sends members their own, and admins all of them.
   useEffect(() => {
     if (!userId) return
-    return watchTables('edits', ['post_edits'], () => queryClient.invalidateQueries({ queryKey: ['edits'] }))
+    const refresh = () => queryClient.invalidateQueries({ queryKey: ['edits'] })
+    // Separate, because one missing table would stop the other too.
+    const stopPosts = watchTables('edits', ['post_edits'], refresh)
+    const stopArtists = watchTables('artist-edits', ['artist_edits'], refresh)
+    return () => {
+      stopPosts()
+      stopArtists()
+    }
   }, [queryClient, userId])
 
   useEffect(() => {

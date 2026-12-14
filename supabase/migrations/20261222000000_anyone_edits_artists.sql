@@ -1,7 +1,7 @@
 -- THSeries: any logged-in member can correct any artist, not only the person who added it.
 -- Only admins can delete artists, and locked or banned accounts still can't change anything.
 -- Paste the whole file into Supabase > SQL Editor and run it, after the earlier files.
--- Running it twice is harmless.
+-- Replaced by 20261224000000_change_requests.sql. Don't run this one again after that file.
 
 begin;
 

@@ -4,7 +4,7 @@ import { PostForm } from '../components/PostForm'
 import type { PostDetail } from '../lib/types'
 import { useAuth } from './AuthContext'
 
-/** Opens the create form, or the edit form when given a post (a suggestion if it is someone else's). */
+/** Opens the create form, or the edit form when given a post (a change request if it is someone else's). */
 const PostModalContext = createContext<(post?: PostDetail) => void>(() => undefined)
 export const usePostModal = () => useContext(PostModalContext)
 

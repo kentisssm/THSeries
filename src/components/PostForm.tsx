@@ -11,7 +11,7 @@ import { ImageField } from './ImageField'
 import { ConfirmModal, Modal } from './Modal'
 import { Chip, FormError, Segmented } from './ui'
 
-/** Creates a post, edits your own, or suggests an edit to someone else's. */
+/** Creates a post, edits your own, or requests a change to someone else's. */
 export function PostForm({ post, userId, onClose }: { post?: PostDetail; userId: string; onClose: () => void }) {
   const toast = useToast()
   const navigate = useNavigate()
@@ -66,7 +66,7 @@ export function PostForm({ post, userId, onClose }: { post?: PostDetail; userId:
     },
     onSuccess: (id) => {
       queryClient.invalidateQueries({ queryKey: [suggesting ? 'edits' : 'posts'] })
-      toast(suggesting ? `Sent to ${post.author.username} to review` : post ? 'Changes saved' : 'Post published')
+      toast(suggesting ? 'Change request sent' : post ? 'Changes saved' : 'Post published')
       onClose()
       navigate(`/post/${id}`)
     },
@@ -95,11 +95,11 @@ export function PostForm({ post, userId, onClose }: { post?: PostDetail; userId:
 
   return (
     <>
-      <Modal title={suggesting ? 'Suggest an edit' : post ? 'Edit post' : 'New post'} onClose={close} wide>
+      <Modal title={suggesting ? 'Request a change' : post ? 'Edit post' : 'New post'} onClose={close} wide>
         <form onSubmit={submit} className="space-y-5">
           {suggesting && (
             <p className="text-muted">
-              Change what needs fixing. The post stays as it is until {post.author.username} approves your edit.
+              Change what needs fixing. The post stays as it is until {post.author.username} or an admin approves your request.
             </p>
           )}
           <div className="grid gap-x-8 gap-y-5 lg:grid-cols-2">
@@ -220,7 +220,7 @@ export function PostForm({ post, userId, onClose }: { post?: PostDetail; userId:
           {suggesting && (
             <div>
               <label htmlFor="edit-note" className="label">
-                Message to {post.author.username} <span className="font-normal text-muted">(optional)</span>
+                Message <span className="font-normal text-muted">(optional)</span>
               </label>
               <input
                 id="edit-note"
@@ -240,7 +240,7 @@ export function PostForm({ post, userId, onClose }: { post?: PostDetail; userId:
                 Cancel
               </button>
               <button className="btn-primary" disabled={save.isPending}>
-                {save.isPending ? 'Saving…' : suggesting ? 'Send edit' : post ? 'Save changes' : 'Publish post'}
+                {save.isPending ? 'Saving…' : suggesting ? 'Send request' : post ? 'Save changes' : 'Publish post'}
               </button>
             </div>
           </div>

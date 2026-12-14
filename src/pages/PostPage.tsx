@@ -38,6 +38,7 @@ function PostView({ post }: { post: PostDetail }) {
   const openPostForm = usePostModal()
   const [confirming, setConfirming] = useState(false)
   const mine = user?.id === post.user_id
+  const reviews = mine || Boolean(adminRole)
 
   // Wait for the login check, so authors opening their own post are not counted.
   const countable = !loading && !mine
@@ -107,9 +108,9 @@ function PostView({ post }: { post: PostDetail }) {
             </div>
           </div>
           <div className="flex flex-wrap gap-2 max-sm:w-full max-sm:*:flex-1">
-            {!loading && !mine && waiting.length === 0 && (
+            {!loading && !mine && !(user && waiting.includes(user.id)) && (
               <button type="button" className="btn-outline" onClick={() => openPostForm(post)}>
-                <Pencil className="size-4" aria-hidden /> Suggest edit
+                <Pencil className="size-4" aria-hidden /> Request change
               </button>
             )}
             {mine && (
@@ -130,16 +131,16 @@ function PostView({ post }: { post: PostDetail }) {
 
         {waiting.length > 0 && (
           <Link
-            to={mine ? '/edits' : '/edits?tab=sent'}
+            to={reviews ? '/edits?kind=posts' : '/edits?tab=sent&kind=posts'}
             className="flex items-center justify-between gap-3 rounded-lg border border-sky bg-accent/15 px-4 py-3 hover:bg-accent/25"
           >
             <span>
-              {mine
-                ? `${plural(waiting.length, 'suggested edit')} waiting for you`
-                : `Your edit is waiting for ${post.author.username} to review`}
+              {reviews
+                ? `${plural(waiting.length, 'change request')} waiting for you`
+                : 'Your change request is waiting for approval'}
             </span>
             <span className="shrink-0 font-semibold underline decoration-sky decoration-2 underline-offset-4">
-              {mine ? 'Review' : 'View'}
+              {reviews ? 'Review' : 'View'}
             </span>
           </Link>
         )}

@@ -1,58 +1,79 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { Check, Undo2, X } from 'lucide-react'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { Check, CheckCheck, Undo2, X } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { Link, Navigate, useSearchParams } from 'react-router-dom'
-import { Avatar, Poster } from '../components/Images'
+import { ArtistPhoto, Avatar, Poster } from '../components/Images'
 import { ConfirmModal } from '../components/Modal'
 import { LoadMore } from '../components/PostGrid'
 import { EmptyState, ErrorState, Segmented, Spinner } from '../components/ui'
 import { useAuth } from '../context/AuthContext'
 import { useToast } from '../context/ToastContext'
-import { listEdits, reviewEdit, withdrawEdit } from '../lib/api'
-import { MONTHS } from '../lib/constants'
-import { errorMessage, timeAgo } from '../lib/format'
+import {
+  countWaiting,
+  listAllWaiting,
+  listArtistEdits,
+  listEdits,
+  reviewArtistEdit,
+  reviewEdit,
+  withdrawArtistEdit,
+  withdrawEdit,
+  type EditTab,
+} from '../lib/api'
+import { MONTHS, SOCIALS } from '../lib/constants'
+import { birthdayText, errorMessage, plural, timeAgo } from '../lib/format'
 import { usePaged, useTitle } from '../lib/hooks'
-import type { CastMember, PostEdit } from '../lib/types'
+import type { ArtistEdit, CastMember, PostEdit } from '../lib/types'
 
+type Kind = 'artists' | 'posts'
+type Edit = ArtistEdit | PostEdit
 type Action = 'approve' | 'reject' | 'withdraw'
+
+const isArtistEdit = (edit: Edit): edit is ArtistEdit => 'artist' in edit
+
+const KINDS: { value: Kind; label: string }[] = [
+  { value: 'artists', label: 'Artists' },
+  { value: 'posts', label: 'Movies and Series' },
+]
 
 const COPY: Record<Action, { title: string; body: string; confirm: string; done: string }> = {
   approve: {
-    title: 'Approve this edit?',
-    body: 'Your post changes straight away. You can still edit it yourself afterwards.',
-    confirm: 'Approve edit',
-    done: 'Edit approved. Your post is updated.',
+    title: 'Approve this request?',
+    body: 'The change shows on the site straight away, and the member is told.',
+    confirm: 'Approve request',
+    done: 'Request approved',
   },
   reject: {
-    title: 'Reject this edit?',
-    body: 'Your post stays as it is, and the member is told.',
-    confirm: 'Reject edit',
-    done: 'Edit rejected',
+    title: 'Reject this request?',
+    body: 'Nothing changes on the site, and the member is told.',
+    confirm: 'Reject request',
+    done: 'Request rejected',
   },
   withdraw: {
-    title: 'Withdraw this edit?',
-    body: 'The publisher will no longer see it.',
-    confirm: 'Withdraw edit',
-    done: 'Edit withdrawn',
+    title: 'Withdraw this request?',
+    body: 'It will no longer be reviewed.',
+    confirm: 'Withdraw request',
+    done: 'Request withdrawn',
   },
 }
 
 const monthName = (month?: number | null) => (month ? MONTHS[month - 1] : 'Not set')
 
-/** Edits other members suggested for your posts, and the ones you suggested for theirs. */
+/** Change requests this member can answer, and the ones they sent. */
 export function EditsPage() {
-  useTitle('Edit requests')
-  const { user, loading } = useAuth()
+  useTitle('Change requests')
+  const { user, loading, roleLoading, adminRole } = useAuth()
   const [params, setParams] = useSearchParams()
   const tab = params.get('tab') === 'sent' ? 'sent' : 'review'
-  if (loading) return <Spinner />
-  if (!user) return <Navigate to="/login" state={{ from: tab === 'sent' ? '/edits?tab=sent' : '/edits' }} replace />
+  if (loading || roleLoading) return <Spinner />
+  if (!user) return <Navigate to="/login" state={{ from: `/edits?${params}` }} replace />
 
   return (
     <div className="mx-auto max-w-4xl">
-      <h1 className="text-4xl sm:text-5xl">Edit requests</h1>
-      <p className="mt-1 text-muted">Members can suggest edits to a post. Its publisher decides.</p>
-      <div className="mt-6 mb-6 w-fit">
+      <h1 className="text-4xl sm:text-5xl">Change requests</h1>
+      <p className="mt-1 text-muted">
+        Admins review changes to artists. A movie or series is reviewed by its publisher or an admin.
+      </p>
+      <div className="mt-6 mb-4 w-fit">
         <Segmented
           label="Show"
           options={[
@@ -63,24 +84,113 @@ export function EditsPage() {
           onChange={(v) => setParams(v === 'sent' ? { tab: v } : {}, { replace: true })}
         />
       </div>
-      <Edits key={tab} userId={user.id} tab={tab} />
+      <Requests tab={tab} userId={user.id} isAdmin={Boolean(adminRole)} />
     </div>
   )
 }
 
-function Edits({ userId, tab }: { userId: string; tab: 'review' | 'sent' }) {
+/** The review list on its own, for the admin dashboard. */
+export function ReviewRequests({ userId }: { userId: string }) {
+  return (
+    <div className="max-w-4xl">
+      <Requests tab="review" userId={userId} isAdmin />
+    </div>
+  )
+}
+
+function Requests({ tab, userId, isAdmin }: { tab: EditTab; userId: string; isAdmin: boolean }) {
+  const [params, setParams] = useSearchParams()
+  // Members only ever review their own posts.
+  const postsOnly = tab === 'review' && !isAdmin
+  const kind: Kind = postsOnly || params.get('kind') === 'posts' ? 'posts' : 'artists'
+
+  const { data: counts } = useQuery({
+    queryKey: ['edits', 'count', userId],
+    queryFn: countWaiting,
+    enabled: tab === 'review' && isAdmin,
+  })
+  const options = KINDS.map(({ value, label }) => ({
+    value,
+    label: tab === 'review' && counts?.[value] ? `${label} (${counts[value]})` : label,
+  }))
+
+  function pickKind(value: Kind) {
+    const next = new URLSearchParams(params)
+    next.set('kind', value)
+    setParams(next, { replace: true })
+  }
+
+  return (
+    <>
+      {!postsOnly && (
+        <div className="mb-6 w-fit">
+          <Segmented label="About" options={options} value={kind} onChange={pickKind} />
+        </div>
+      )}
+      <Edits key={tab + kind} tab={tab} kind={kind} userId={userId} isAdmin={isAdmin} />
+    </>
+  )
+}
+
+function answer(edit: Edit, action: Action, userId: string) {
+  if (action === 'withdraw') return isArtistEdit(edit) ? withdrawArtistEdit(edit) : withdrawEdit(edit)
+  const approve = action === 'approve'
+  return isArtistEdit(edit) ? reviewArtistEdit(edit, approve, userId) : reviewEdit(edit, approve, userId)
+}
+
+function emptyText(tab: EditTab, kind: Kind, isAdmin: boolean) {
+  if (tab === 'sent') return `Open any ${kind === 'artists' ? 'artist' : 'movie or series'} and choose Request change.`
+  const what = kind === 'artists' ? 'an artist' : isAdmin ? 'a movie or series' : 'one of your posts'
+  return `When someone requests a change to ${what}, it shows up here.`
+}
+
+function Edits({ tab, kind, userId, isAdmin }: { tab: EditTab; kind: Kind; userId: string; isAdmin: boolean }) {
   const toast = useToast()
   const queryClient = useQueryClient()
-  const query = usePaged(['edits', tab, userId], (page) => listEdits(userId, tab, page))
-  const [pending, setPending] = useState<{ edit: PostEdit; action: Action } | null>(null)
-  const act = useMutation({
-    mutationFn: ({ edit, action }: { edit: PostEdit; action: Action }) =>
-      action === 'withdraw' ? withdrawEdit(edit) : reviewEdit(edit, action === 'approve', userId),
+  const query = usePaged<Edit>(['edits', tab, kind, userId, isAdmin], (page) =>
+    kind === 'artists' ? listArtistEdits(userId, tab, page) : listEdits(userId, isAdmin, tab, page),
+  )
+  const { data: waiting = [] } = useQuery({
+    queryKey: ['edits', 'all-waiting', kind, userId, isAdmin],
+    queryFn: () => listAllWaiting(kind, userId, isAdmin),
+    enabled: tab === 'review',
+  })
+  const [pending, setPending] = useState<{ edit: Edit; action: Action } | null>(null)
+  // The requests as they were when the button was pressed, so later ones are never approved unseen.
+  const [approvingAll, setApprovingAll] = useState<Edit[] | null>(null)
+
+  function refresh() {
+    for (const key of ['edits', 'posts', 'artists', 'notifications']) queryClient.invalidateQueries({ queryKey: [key] })
+  }
+  const one = useMutation({
+    mutationFn: ({ edit, action }: { edit: Edit; action: Action }) => answer(edit, action, userId),
     onSuccess: (_data, { action }) => toast(COPY[action].done),
     onError: (e) => toast(errorMessage(e), 'error'),
     onSettled: () => {
       setPending(null)
-      for (const key of ['edits', 'posts', 'notifications']) queryClient.invalidateQueries({ queryKey: [key] })
+      refresh()
+    },
+  })
+  const all = useMutation({
+    mutationFn: async (edits: Edit[]) => {
+      const errors: unknown[] = []
+      // One at a time, in order. A request that can't be approved doesn't stop the rest.
+      for (const edit of edits) {
+        try {
+          await answer(edit, 'approve', userId)
+        } catch (e) {
+          errors.push(e)
+        }
+      }
+      return errors
+    },
+    onSuccess: (errors, edits) => {
+      if (!errors.length) return toast(`${plural(edits.length, 'request')} approved`)
+      toast(`Approved ${edits.length - errors.length} of ${edits.length}. ${errorMessage(errors[0])}`, 'error')
+    },
+    onSettled: () => {
+      setApprovingAll(null)
+      refresh()
     },
   })
 
@@ -88,23 +198,30 @@ function Edits({ userId, tab }: { userId: string; tab: 'review' | 'sent' }) {
   if (query.isError && !query.items.length) return <ErrorState error={query.error} onRetry={() => query.refetch()} />
   if (!query.items.length) {
     return (
-      <EmptyState title={tab === 'review' ? 'Nothing to review' : 'No edits sent yet'}>
-        <p>
-          {tab === 'review'
-            ? 'When someone suggests an edit to one of your posts, it shows up here.'
-            : 'Open any post and choose Suggest edit.'}
-        </p>
+      <EmptyState title={tab === 'review' ? 'Nothing to review' : 'No requests sent yet'}>
+        <p>{emptyText(tab, kind, isAdmin)}</p>
       </EmptyState>
     )
   }
   return (
     <>
+      {waiting.length > 1 && (
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+          <p className="font-medium">{plural(waiting.length, 'request')} waiting</p>
+          <button type="button" className="btn-primary" onClick={() => setApprovingAll(waiting)}>
+            <CheckCheck className="size-4" aria-hidden /> Approve all
+          </button>
+        </div>
+      )}
       <ul className="space-y-4">
-        {query.items.map((edit) => (
-          <li key={edit.id} className="card p-4 sm:p-5">
-            <EditCard edit={edit} sent={tab === 'sent'} onAction={(action) => setPending({ edit, action })} />
-          </li>
-        ))}
+        {query.items.map((edit) => {
+          const props = { sent: tab === 'sent', onAction: (action: Action) => setPending({ edit, action }) }
+          return (
+            <li key={edit.id} className="card p-4 sm:p-5">
+              {isArtistEdit(edit) ? <ArtistEditCard edit={edit} {...props} /> : <PostEditCard edit={edit} {...props} />}
+            </li>
+          )
+        })}
       </ul>
       <LoadMore query={query} />
       {pending && (
@@ -112,9 +229,19 @@ function Edits({ userId, tab }: { userId: string; tab: 'review' | 'sent' }) {
           title={COPY[pending.action].title}
           body={COPY[pending.action].body}
           confirmLabel={COPY[pending.action].confirm}
-          busy={act.isPending}
-          onConfirm={() => act.mutate(pending)}
-          onClose={() => !act.isPending && setPending(null)}
+          busy={one.isPending}
+          onConfirm={() => one.mutate(pending)}
+          onClose={() => !one.isPending && setPending(null)}
+        />
+      )}
+      {approvingAll && (
+        <ConfirmModal
+          title={`Approve all ${approvingAll.length} requests?`}
+          body={`Every waiting change to ${kind === 'artists' ? 'artists' : 'movies and series'} shows on the site straight away. If two requests change the same thing, the newest one is used.`}
+          confirmLabel={all.isPending ? 'Approving…' : 'Approve all requests'}
+          busy={all.isPending}
+          onConfirm={() => all.mutate(approvingAll)}
+          onClose={() => !all.isPending && setApprovingAll(null)}
         />
       )}
     </>
@@ -122,24 +249,92 @@ function Edits({ userId, tab }: { userId: string; tab: 'review' | 'sent' }) {
 }
 
 const STATUS = {
-  pending: { label: 'Waiting for the publisher', look: 'bg-gold text-deep' },
+  pending: { label: 'Waiting for approval', look: 'bg-gold text-deep' },
   approved: { label: 'Approved', look: 'bg-teal text-deep' },
   rejected: { label: 'Not approved', look: 'border border-line/50 text-muted' },
 }
 
-function EditCard({ edit, sent, onAction }: { edit: PostEdit; sent: boolean; onAction: (action: Action) => void }) {
+interface CardProps<T extends Edit> {
+  edit: T
+  sent: boolean
+  onAction: (action: Action) => void
+}
+
+const ARTIST_FIELDS = [
+  { key: 'name', label: 'Name' },
+  { key: 'native_name', label: 'Native Name' },
+  { key: 'role', label: 'Role' },
+  { key: 'gender', label: 'Gender' },
+  { key: 'birthday', label: 'Birthday' },
+  { key: 'nationality', label: 'Nationality' },
+  ...SOCIALS,
+  { key: 'bio', label: 'Short bio' },
+] as const
+
+function ArtistEditCard({ edit, sent, onAction }: CardProps<ArtistEdit>) {
+  const { artist, changes: c } = edit
+  const compare = edit.status === 'pending'
+  const show = (key: string, value?: string | null) =>
+    !value ? 'Not set' : key === 'birthday' ? birthdayText(value) : value
+  return (
+    <EditCard edit={edit} sent={sent} onAction={onAction} to={`/artists/${artist.id}`} title={artist.name}>
+      {ARTIST_FIELDS.map(
+        ({ key, label }) =>
+          c[key] !== undefined && (
+            <TextChange key={key} label={label} compare={compare} now={show(key, artist[key])} next={show(key, c[key])} />
+          ),
+      )}
+      {c.photo_url !== undefined && (
+        <Change
+          label="Photo"
+          now={compare && <ArtistPhoto src={artist.photo_url} name={artist.name} />}
+          next={<ArtistPhoto src={c.photo_url} name={c.name ?? artist.name} />}
+          image
+        />
+      )}
+    </EditCard>
+  )
+}
+
+function PostEditCard({ edit, sent, onAction }: CardProps<PostEdit>) {
   const { post, changes: c } = edit
-  // Once answered, the post may have moved on, so a "Now" column would mislead.
   const compare = edit.status === 'pending'
   const names = (artists: CastMember[]) => artists.map((a) => `${a.name} (${a.part})`).join(', ') || 'None'
   const text = (label: string, now: string, next: string) => (
-    <Change
-      label={label}
-      now={compare && <Marked text={now} other={next} />}
-      next={compare ? <Marked text={next} other={now} /> : <Marked text={next} other={next} />}
-    />
+    <TextChange label={label} compare={compare} now={now} next={next} />
   )
+  return (
+    <EditCard edit={edit} sent={sent} onAction={onAction} to={`/post/${post.id}`} title={post.title}>
+      {c.title !== undefined && text('Title', post.title, c.title)}
+      {c.type !== undefined && text('Type', post.type, c.type)}
+      {c.release_year !== undefined && text('Release year', String(post.release_year), String(c.release_year))}
+      {c.release_month !== undefined && text('Release month', monthName(post.release_month), monthName(c.release_month))}
+      {c.episodes !== undefined &&
+        text('Number of episodes', String(post.episodes ?? 'Not set'), String(c.episodes ?? 'Not set'))}
+      {c.genres !== undefined && text('Genres', post.genres.join(', ') || 'None', c.genres.join(', '))}
+      {c.content !== undefined && text('Synopsis or review', post.content, c.content)}
+      {c.artist_ids !== undefined && text('Cast and Artist', names(post.artists), names(edit.artists))}
+      {c.poster_url !== undefined && (
+        <Change
+          label="Poster"
+          now={compare && <Poster src={post.poster_url} title={post.title} />}
+          next={<Poster src={c.poster_url} title={c.title ?? post.title} />}
+          image
+        />
+      )}
+    </EditCard>
+  )
+}
 
+/** What every request has in common. Its children are the changes. */
+function EditCard({
+  edit,
+  sent,
+  onAction,
+  to,
+  title,
+  children,
+}: CardProps<Edit> & { to: string; title: string; children: ReactNode }) {
   return (
     <article>
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
@@ -149,9 +344,9 @@ function EditCard({ edit, sent, onAction }: { edit: PostEdit; sent: boolean; onA
             <Link to={`/profile/${edit.author.id}`} className="font-semibold hover:underline">
               {sent ? 'You' : edit.author.username}
             </Link>{' '}
-            suggested an edit to{' '}
-            <Link to={`/post/${post.id}`} className="font-semibold hover:underline">
-              {post.title}
+            requested a change to{' '}
+            <Link to={to} className="font-semibold hover:underline">
+              {title}
             </Link>
           </h2>
           <p className="text-sm text-muted">{timeAgo(edit.created_at)}</p>
@@ -165,24 +360,7 @@ function EditCard({ edit, sent, onAction }: { edit: PostEdit; sent: boolean; onA
 
       {edit.note && <p className="mt-3 break-words whitespace-pre-wrap">“{edit.note}”</p>}
 
-      <dl className="mt-4 divide-y divide-line/50 border-y border-line/50">
-        {c.title !== undefined && text('Title', post.title, c.title)}
-        {c.type !== undefined && text('Type', post.type, c.type)}
-        {c.release_year !== undefined && text('Release year', String(post.release_year), String(c.release_year))}
-        {c.release_month !== undefined && text('Release month', monthName(post.release_month), monthName(c.release_month))}
-        {c.episodes !== undefined &&
-          text('Number of episodes', String(post.episodes ?? 'Not set'), String(c.episodes ?? 'Not set'))}
-        {c.genres !== undefined && text('Genres', post.genres.join(', ') || 'None', c.genres.join(', '))}
-        {c.content !== undefined && text('Synopsis or review', post.content, c.content)}
-        {c.artist_ids !== undefined && text('Cast and Artist', names(post.artists), names(edit.artists))}
-        {c.poster_url !== undefined && (
-          <Change
-            label="Poster"
-            now={compare && <SmallPoster src={post.poster_url} title={post.title} />}
-            next={<SmallPoster src={c.poster_url} title={c.title ?? post.title} />}
-          />
-        )}
-      </dl>
+      <dl className="mt-4 divide-y divide-line/50 border-y border-line/50">{children}</dl>
 
       {edit.status === 'pending' && (
         <div className="mt-4 flex flex-wrap justify-end gap-2">
@@ -206,30 +384,34 @@ function EditCard({ edit, sent, onAction }: { edit: PostEdit; sent: boolean; onA
   )
 }
 
-function Change({ label, now, next }: { label: string; now: ReactNode; next: ReactNode }) {
+/** `compare` is off once a request is answered: the page may have moved on, so a "Now" column would mislead. */
+function TextChange({ label, compare, now, next }: { label: string; compare: boolean; now: string; next: string }) {
   return (
-    <div className="py-3">
-      <dt className="font-semibold">{label}</dt>
-      <dd className={`mt-1.5 grid gap-3 text-sm ${now ? 'sm:grid-cols-2' : ''}`}>
-        {now && (
-          <div className="min-w-0">
-            <p className="mb-0.5 text-muted">Now</p>
-            {now}
-          </div>
-        )}
-        <div className="min-w-0">
-          <p className="mb-0.5 text-muted">Suggested</p>
-          {next}
-        </div>
-      </dd>
-    </div>
+    <Change
+      label={label}
+      now={compare && <Marked text={now} other={next} />}
+      next={<Marked text={next} other={compare ? now : next} />}
+    />
   )
 }
 
-function SmallPoster({ src, title }: { src: string | null; title: string }) {
+function Change({ label, now, next, image }: { label: string; now: ReactNode; next: ReactNode; image?: boolean }) {
+  const box = image ? 'w-28 overflow-hidden rounded border border-line/50' : ''
   return (
-    <div className="w-28 overflow-hidden rounded border border-line/50">
-      <Poster src={src} title={title} />
+    <div className="py-3">
+      <dt className="font-semibold">{label}</dt>
+      <dd className={`mt-1.5 grid gap-3 text-sm ${now ? 'sm:grid-cols-2' : ''} ${now && image ? 'grid-cols-2' : ''}`}>
+        {now && (
+          <div className="min-w-0">
+            <p className="mb-0.5 text-muted">Now</p>
+            <div className={box}>{now}</div>
+          </div>
+        )}
+        <div className="min-w-0">
+          <p className="mb-0.5 text-muted">Requested</p>
+          <div className={box}>{next}</div>
+        </div>
+      </dd>
     </div>
   )
 }

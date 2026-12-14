@@ -17,16 +17,22 @@ const ICONS = {
   edit_request: Pencil,
   edit_approved: Pencil,
   edit_rejected: Pencil,
+  artist_request: Pencil,
+  artist_approved: Pencil,
+  artist_rejected: Pencil,
 }
 
 function summary(n: Notification) {
   if (n.kind === 'message') return `: ${n.excerpt}`
   if (n.kind === 'rating') return ` rated ${n.post?.title ?? 'your post'} ${n.excerpt} out of 5`
   if (n.kind === 'edit_request') {
-    return ` suggested an edit to ${n.post?.title ?? 'your post'}${n.excerpt && `: ${n.excerpt}`}`
+    return ` requested a change to ${n.post?.title ?? 'your post'}${n.excerpt && `: ${n.excerpt}`}`
   }
-  if (n.kind === 'edit_approved') return ` approved your edit to ${n.post?.title ?? 'their post'}`
-  if (n.kind === 'edit_rejected') return ` didn't approve your edit to ${n.post?.title ?? 'their post'}`
+  if (n.kind === 'edit_approved') return ` approved your change to ${n.post?.title ?? 'their post'}`
+  if (n.kind === 'edit_rejected') return ` didn't approve your change to ${n.post?.title ?? 'their post'}`
+  if (n.kind === 'artist_request') return ` requested a change to ${n.excerpt}`
+  if (n.kind === 'artist_approved') return ` approved your change to ${n.excerpt}`
+  if (n.kind === 'artist_rejected') return ` didn't approve your change to ${n.excerpt}`
   return ` commented on ${n.post?.title ?? 'your post'}: ${n.excerpt}`
 }
 
@@ -53,7 +59,9 @@ export function NotificationBell({ userId }: { userId: string }) {
     setOpen(false)
     if (!n.read_at) markRead.mutate(n.id)
     if (n.conversation_id) openChat(n.conversation_id)
-    else if (n.kind === 'edit_request') navigate('/edits')
+    else if (n.kind === 'edit_request') navigate('/edits?kind=posts')
+    else if (n.kind === 'artist_request') navigate('/edits?kind=artists')
+    else if (n.artist_id) navigate(`/artists/${n.artist_id}`)
     else if (n.post_id) navigate(`/post/${n.post_id}`)
   }
 
@@ -94,7 +102,7 @@ export function NotificationBell({ userId }: { userId: string }) {
               <ErrorState error={query.error} onRetry={() => query.refetch()} />
             ) : items.length === 0 ? (
               <p className="px-4 py-10 text-center text-muted">
-                Nothing yet. Comments, ratings and suggested edits on your posts show up here.
+                Nothing yet. Comments, ratings and change requests show up here.
               </p>
             ) : (
               <ul>

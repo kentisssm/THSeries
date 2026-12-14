@@ -1,7 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState, type FormEvent } from 'react'
 import { useToast } from '../context/ToastContext'
-import { createArtist, saveWithImage, updateArtist, type ImageValue } from '../lib/api'
+import { createArtist, saveWithImage, submitArtistEdit, updateArtist, type ImageValue } from '../lib/api'
 import { ARTIST_ROLES, GENDERS, SOCIALS } from '../lib/constants'
 import { ageOf, errorMessage, socialName, zodiacOf } from '../lib/format'
 import type { Artist, ArtistRole, Gender } from '../lib/types'
@@ -9,13 +9,16 @@ import { ImageField } from './ImageField'
 import { Modal } from './Modal'
 import { FormError } from './ui'
 
+/** Adds an artist. For one already listed, admins change it and members request a change. */
 export function ArtistForm({
   artist,
+  requesting = false,
   userId,
   onClose,
   onSaved,
 }: {
   artist?: Artist
+  requesting?: boolean
   userId: string
   onClose: () => void
   onSaved?: (artist: Artist) => void
@@ -34,11 +37,14 @@ export function ArtistForm({
     tiktok: artist?.tiktok ?? '',
     x: artist?.x ?? '',
   })
+  const [note, setNote] = useState('')
   const [photo, setPhoto] = useState<ImageValue>({ url: artist?.photo_url ?? '', file: null })
 
   const save = useMutation({
-    mutationFn: () =>
-      saveWithImage('artist-photos', userId, photo, artist?.photo_url ?? null, (photo_url) => {
+    mutationFn: () => {
+      // A request leaves the artist's current photo alone until it is approved.
+      const oldPhoto = requesting ? null : (artist?.photo_url ?? null)
+      return saveWithImage('artist-photos', userId, photo, oldPhoto, async (photo_url) => {
         const details = {
           native_name: nativeName.trim() || null,
           birthday: birthday || null,
@@ -58,12 +64,18 @@ export function ArtistForm({
             Object.entries(details).filter(([key, value]) => value || artist?.[key as keyof typeof details]),
           ),
         }
+        if (artist && requesting) {
+          await submitArtistEdit(artist.id, input, note)
+          return artist
+        }
         return artist ? updateArtist(artist.id, input) : createArtist(input, userId)
-      }),
+      })
+    },
     onSuccess: (saved) => {
       queryClient.invalidateQueries({ queryKey: ['artists'] })
       queryClient.invalidateQueries({ queryKey: ['posts'] })
-      toast(artist ? 'Changes saved' : `${saved.name} added`)
+      queryClient.invalidateQueries({ queryKey: ['edits'] })
+      toast(requesting ? 'Change request sent' : artist ? 'Changes saved' : `${saved.name} added`)
       onClose()
       onSaved?.(saved)
     },
@@ -75,8 +87,17 @@ export function ArtistForm({
   }
 
   return (
-    <Modal title={artist ? 'Edit artist' : 'Add artist'} onClose={() => !save.isPending && onClose()} wide>
+    <Modal
+      title={requesting ? 'Request a change' : artist ? 'Edit artist' : 'Add artist'}
+      onClose={() => !save.isPending && onClose()}
+      wide
+    >
       <form onSubmit={submit} className="space-y-5">
+        {requesting && (
+          <p className="text-muted">
+            Change what needs fixing. The artist stays as it is until an admin approves your request.
+          </p>
+        )}
         <div className="grid gap-x-8 gap-y-5 lg:grid-cols-2">
           <div className="grid min-w-0 content-start gap-x-5 gap-y-5 sm:grid-cols-2">
             <div>
@@ -221,6 +242,22 @@ export function ArtistForm({
           </div>
         </div>
 
+        {requesting && (
+          <div>
+            <label htmlFor="artist-note" className="label">
+              Message <span className="font-normal text-muted">(optional)</span>
+            </label>
+            <input
+              id="artist-note"
+              className="field"
+              placeholder="What did you change, and why?"
+              maxLength={500}
+              value={note}
+              onChange={(e) => setNote(e.target.value)}
+            />
+          </div>
+        )}
+
         <div className="form-actions">
           <FormError
             message={
@@ -232,7 +269,7 @@ export function ArtistForm({
               Cancel
             </button>
             <button className="btn-primary" disabled={save.isPending}>
-              {save.isPending ? 'Saving…' : artist ? 'Save changes' : 'Add artist'}
+              {save.isPending ? 'Saving…' : requesting ? 'Send request' : artist ? 'Save changes' : 'Add artist'}
             </button>
           </div>
         </div>

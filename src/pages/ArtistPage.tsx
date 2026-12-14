@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Pencil, Trash2 } from 'lucide-react'
 import { useState } from 'react'
-import { useNavigate, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams } from 'react-router-dom'
 import { ArtistForm } from '../components/ArtistForm'
 import { ArtistPhoto } from '../components/Images'
 import { ConfirmModal } from '../components/Modal'
@@ -10,14 +10,14 @@ import { SocialLinks } from '../components/SocialLinks'
 import { EmptyState, ErrorState, Spinner } from '../components/ui'
 import { useAuth } from '../context/AuthContext'
 import { useToast } from '../context/ToastContext'
-import { deleteArtist, getArtist, listPostsByArtist } from '../lib/api'
-import { ageOf, birthdayText, errorMessage, zodiacOf } from '../lib/format'
+import { deleteArtist, getArtist, listPostsByArtist, listWaitingArtistEdits } from '../lib/api'
+import { ageOf, birthdayText, errorMessage, plural, zodiacOf } from '../lib/format'
 import { useTitle } from '../lib/hooks'
 import { NotFoundPage } from './NotFoundPage'
 
 export function ArtistPage() {
   const { id = '' } = useParams()
-  const { user, loading, adminRole } = useAuth()
+  const { user, loading, roleLoading, adminRole } = useAuth()
   const toast = useToast()
   const navigate = useNavigate()
   const queryClient = useQueryClient()
@@ -26,6 +26,12 @@ export function ArtistPage() {
   const query = useQuery({ queryKey: ['artists', 'detail', id], queryFn: () => getArtist(id) })
   const artist = query.data
   useTitle(artist?.name)
+
+  const { data: waiting = [] } = useQuery({
+    queryKey: ['edits', 'artist', id, user?.id],
+    queryFn: () => listWaitingArtistEdits(id),
+    enabled: Boolean(user && artist),
+  })
 
   const remove = useMutation({
     mutationFn: () => deleteArtist(artist!),
@@ -77,15 +83,32 @@ export function ArtistPage() {
           {artist.bio && (
             <p className="mt-5 max-w-2xl text-justify leading-relaxed whitespace-pre-wrap">{artist.bio}</p>
           )}
-          {!loading && (
+          {waiting.length > 0 && (
+            <Link
+              to={adminRole ? '/edits?kind=artists' : '/edits?tab=sent&kind=artists'}
+              className="mt-5 flex max-w-2xl items-center justify-between gap-3 rounded-lg border border-sky bg-accent/15 px-4 py-3 hover:bg-accent/25"
+            >
+              <span>
+                {adminRole
+                  ? `${plural(waiting.length, 'change request')} waiting for you`
+                  : 'Your change request is waiting for approval'}
+              </span>
+              <span className="shrink-0 font-semibold underline decoration-sky decoration-2 underline-offset-4">
+                {adminRole ? 'Review' : 'View'}
+              </span>
+            </Link>
+          )}
+          {!loading && !roleLoading && (
             <div className="mt-4 flex gap-2">
-              <button
-                type="button"
-                className="btn-outline"
-                onClick={() => (user ? setEditing(true) : navigate('/login', { state: { from: `/artists/${id}` } }))}
-              >
-                <Pencil className="size-4" aria-hidden /> Edit artist
-              </button>
+              {(adminRole || !waiting.length) && (
+                <button
+                  type="button"
+                  className="btn-outline"
+                  onClick={() => (user ? setEditing(true) : navigate('/login', { state: { from: `/artists/${id}` } }))}
+                >
+                  <Pencil className="size-4" aria-hidden /> {adminRole ? 'Edit artist' : 'Request change'}
+                </button>
+              )}
               {adminRole && (
                 <button type="button" className="btn-outline" onClick={() => setConfirming(true)}>
                   <Trash2 className="size-4" aria-hidden /> Delete
@@ -107,7 +130,9 @@ export function ArtistPage() {
         }
       />
 
-      {editing && user && <ArtistForm artist={artist} userId={user.id} onClose={() => setEditing(false)} />}
+      {editing && user && (
+        <ArtistForm artist={artist} requesting={!adminRole} userId={user.id} onClose={() => setEditing(false)} />
+      )}
       {confirming && (
         <ConfirmModal
           title="Delete artist?"

@@ -508,7 +508,7 @@ const SWITCHES: { key: keyof NotificationPreferences; label: string; note: strin
     label: 'Chat messages',
     note: 'When someone sends you a message. Unread chats are still counted on the chat button.',
   },
-  { key: 'edits', label: 'Edit requests', note: 'When someone suggests an edit to your post, or answers yours' },
+  { key: 'edits', label: 'Change requests', note: 'When there is a request for you to review, or yours is answered' },
 ]
 
 function Notifications({ userId }: { userId: string }) {

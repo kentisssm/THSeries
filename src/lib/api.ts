@@ -6,6 +6,7 @@ import type {
   AccountFilter,
   AdminRole,
   Artist,
+  ArtistEdit,
   ArtistRole,
   Author,
   CastMember,
@@ -207,7 +208,7 @@ export async function deletePost(post: Pick<Post, 'id' | 'poster_url'>) {
   await removeImage(post.poster_url)
 }
 
-// ---- Suggested edits ------------------------------------------------------
+// ---- Change requests ------------------------------------------------------
 
 export async function submitEdit(postId: string, input: PostInput, note: string) {
   const { error } = await supabase.rpc('submit_post_edit', {
@@ -227,16 +228,20 @@ export async function submitEdit(postId: string, input: PostInput, note: string)
   if (error) throw error
 }
 
-/** 'review': waiting edits to this member's posts. 'sent': every edit they suggested. */
-export async function listEdits(userId: string, tab: 'review' | 'sent', page: number): Promise<PostEdit[]> {
+/** 'review': waiting requests this person can answer. 'sent': every request they made. */
+export type EditTab = 'review' | 'sent'
+
+/** Requests on posts. Admins can answer all of them, including their own. */
+export async function listEdits(userId: string, isAdmin: boolean, tab: EditTab, page: number): Promise<PostEdit[]> {
   const base = supabase
     .from('post_edits')
     .select(
       'id, changes, note, status, created_at, author:profiles!post_edits_user_id_fkey(id, username, avatar_url), ' +
         'post:posts!post_edits_post_id_fkey!inner(*, post_artists(*, artist:artists(*)))',
     )
-  // Row level security only returns edits this member sent or received.
-  const query = tab === 'sent' ? base.eq('user_id', userId) : base.neq('user_id', userId).eq('status', 'pending')
+  // Row level security only returns requests this member sent or can answer.
+  let query = tab === 'sent' ? base.eq('user_id', userId) : base.eq('status', 'pending')
+  if (tab === 'review' && !isAdmin) query = query.neq('user_id', userId)
   const { data, error } = await query
     .order('created_at', { ascending: false })
     .order('id')
@@ -264,7 +269,7 @@ export async function listEdits(userId: string, tab: 'review' | 'sent', page: nu
   }))
 }
 
-/** Who has an edit waiting on this post. The publisher sees all of them, others only their own. */
+/** Who has a request waiting on this post. Its publisher and admins see all of them, others only their own. */
 export async function listWaitingEdits(postId: string) {
   const { data, error } = await supabase
     .from('post_edits')
@@ -287,15 +292,16 @@ export async function reviewEdit(edit: PostEdit, approve: boolean, userId: strin
   const url = edit.changes.poster_url
   if (!approve || url === undefined) return review(null)
 
-  // An uploaded poster is copied to the publisher's folder, so it stays if the other member leaves.
+  return saveWithImage('posters', userId, await ownCopy(url), edit.post.poster_url, review)
+}
+
+/** An uploaded image is copied to the reviewer's folder, so it stays if the member who sent it leaves. */
+async function ownCopy(url: string | null): Promise<ImageValue> {
   const stored = storedFile(url)
-  let file: File | null = null
-  if (stored) {
-    const { data, error } = await supabase.storage.from(stored.bucket).download(stored.path)
-    if (error) throw error
-    file = new File([data], 'poster', { type: data.type })
-  }
-  return saveWithImage('posters', userId, { url: url ?? '', file }, edit.post.poster_url, review)
+  if (!stored) return { url: url ?? '', file: null }
+  const { data, error } = await supabase.storage.from(stored.bucket).download(stored.path)
+  if (error) throw error
+  return { url: '', file: new File([data], 'image', { type: data.type }) }
 }
 
 export async function withdrawEdit(edit: PostEdit) {
@@ -303,6 +309,90 @@ export async function withdrawEdit(edit: PostEdit) {
   if (error) throw error
   // Storage rules only let members remove files they uploaded themselves.
   await removeImage(edit.changes.poster_url ?? null)
+}
+
+async function everyPage<T>(load: (page: number) => Promise<T[]>) {
+  const all: T[] = []
+  for (let page = 0; ; page++) {
+    const rows = await load(page)
+    all.push(...rows)
+    if (rows.length < PAGE_SIZE) return all
+  }
+}
+
+/** Every request waiting for this person, oldest first, so the newest change to the same thing wins. */
+export async function listAllWaiting(kind: 'artists' | 'posts', userId: string, isAdmin: boolean) {
+  const all: (ArtistEdit | PostEdit)[] =
+    kind === 'artists'
+      ? await everyPage((page) => listArtistEdits(userId, 'review', page))
+      : await everyPage((page) => listEdits(userId, isAdmin, 'review', page))
+  return all.reverse()
+}
+
+/** How many requests are waiting for an admin. */
+export async function countWaiting() {
+  const count = async (table: 'artist_edits' | 'post_edits') => {
+    const { count, error } = await supabase
+      .from(table)
+      .select('id', { count: 'exact', head: true })
+      .eq('status', 'pending')
+    if (error) throw error
+    return count ?? 0
+  }
+  const [artists, posts] = await Promise.all([count('artist_edits'), count('post_edits')])
+  return { artists, posts }
+}
+
+/** Requests on artists. Only admins have any to review. */
+export async function listArtistEdits(userId: string, tab: EditTab, page: number) {
+  const base = supabase
+    .from('artist_edits')
+    .select(
+      'id, changes, note, status, created_at, ' +
+        'author:profiles!artist_edits_user_id_fkey(id, username, avatar_url), artist:artists(*)',
+    )
+  const { data, error } = await (tab === 'sent' ? base.eq('user_id', userId) : base.eq('status', 'pending'))
+    .order('created_at', { ascending: false })
+    .order('id')
+    .range(...pageRange(page))
+  if (error) throw error
+  return data as unknown as ArtistEdit[]
+}
+
+/** Who has a request waiting on this artist. Admins see all of them, others only their own. */
+export async function listWaitingArtistEdits(artistId: string) {
+  const { data, error } = await supabase
+    .from('artist_edits')
+    .select('user_id')
+    .eq('artist_id', artistId)
+    .eq('status', 'pending')
+  if (error) throw error
+  return data.map((e) => e.user_id as string)
+}
+
+export async function submitArtistEdit(artistId: string, input: ArtistInput, note: string) {
+  const { error } = await supabase.rpc('submit_artist_edit', { p_artist_id: artistId, p_changes: input, p_note: note })
+  if (error) throw error
+}
+
+export async function reviewArtistEdit(edit: ArtistEdit, approve: boolean, userId: string) {
+  const review = async (photo: string | null) => {
+    const { error } = await supabase.rpc('review_artist_edit', {
+      p_edit_id: edit.id,
+      p_approve: approve,
+      p_photo_url: photo,
+    })
+    if (error) throw error
+  }
+  const url = edit.changes.photo_url
+  if (!approve || url === undefined) return review(null)
+  return saveWithImage('artist-photos', userId, await ownCopy(url), edit.artist.photo_url, review)
+}
+
+export async function withdrawArtistEdit(edit: ArtistEdit) {
+  const { error } = await supabase.rpc('withdraw_artist_edit', { p_edit_id: edit.id })
+  if (error) throw error
+  await removeImage(edit.changes.photo_url ?? null)
 }
 
 // ---- Favorites and watchlist ----------------------------------------------
@@ -733,8 +823,7 @@ export async function listNotifications() {
   const { data, error } = await supabase
     .from('notifications')
     .select(
-      'id, kind, post_id, conversation_id, excerpt, read_at, created_at, ' +
-        'actor:profiles!notifications_actor_id_fkey(id, username, avatar_url), post:posts(title)',
+      '*, actor:profiles!notifications_actor_id_fkey(id, username, avatar_url), post:posts(title)',
     )
     .order('created_at', { ascending: false })
     .limit(50)

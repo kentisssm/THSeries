@@ -7,7 +7,7 @@ React 19, Vite, TypeScript, Tailwind CSS v4, Lucide icons, TanStack Query, Supab
 ## 1. Set up Supabase
 
 1. Create a project at [supabase.com](https://supabase.com).
-2. Open **SQL Editor**, paste all of [`supabase/migrations/20261214000000_init.sql`](supabase/migrations/20261214000000_init.sql) and run it once. It creates the tables, security policies, sign-up trigger, realtime publication and storage buckets. Then do the same, in order, with [`20261215000000_admin.sql`](supabase/migrations/20261215000000_admin.sql), which adds admins and reports, and [`20261216000000_settings_chat.sql`](supabase/migrations/20261216000000_settings_chat.sql), which adds account settings, notifications and chats, [`20261217000000_visits.sql`](supabase/migrations/20261217000000_visits.sql), which counts visits to posts, and [`20261218000000_edits_and_lists.sql`](supabase/migrations/20261218000000_edits_and_lists.sql), which adds episode counts, favorites, watchlists and suggested edits, and [`20261219000000_release_month.sql`](supabase/migrations/20261219000000_release_month.sql), which adds the release month of a series, and [`20261220000000_artist_details.sql`](supabase/migrations/20261220000000_artist_details.sql), which adds native name, birthday, gender and nationality to artists, and [`20261221000000_cast_parts.sql`](supabase/migrations/20261221000000_cast_parts.sql), which adds what each artist did in a title, and [`20261222000000_anyone_edits_artists.sql`](supabase/migrations/20261222000000_anyone_edits_artists.sql), which lets every member edit artists, and [`20261223000000_artist_socials.sql`](supabase/migrations/20261223000000_artist_socials.sql), which adds Instagram, TikTok and X usernames to artists. Run new files before deploying the matching version of the site.
+2. Open **SQL Editor**, paste all of [`supabase/migrations/20261214000000_init.sql`](supabase/migrations/20261214000000_init.sql) and run it once. It creates the tables, security policies, sign-up trigger, realtime publication and storage buckets. Then do the same, in order, with [`20261215000000_admin.sql`](supabase/migrations/20261215000000_admin.sql), which adds admins and reports, and [`20261216000000_settings_chat.sql`](supabase/migrations/20261216000000_settings_chat.sql), which adds account settings, notifications and chats, [`20261217000000_visits.sql`](supabase/migrations/20261217000000_visits.sql), which counts visits to posts, and [`20261218000000_edits_and_lists.sql`](supabase/migrations/20261218000000_edits_and_lists.sql), which adds episode counts, favorites, watchlists and suggested edits, and [`20261219000000_release_month.sql`](supabase/migrations/20261219000000_release_month.sql), which adds the release month of a series, and [`20261220000000_artist_details.sql`](supabase/migrations/20261220000000_artist_details.sql), which adds native name, birthday, gender and nationality to artists, and [`20261221000000_cast_parts.sql`](supabase/migrations/20261221000000_cast_parts.sql), which adds what each artist did in a title, and [`20261222000000_anyone_edits_artists.sql`](supabase/migrations/20261222000000_anyone_edits_artists.sql), which lets every member edit artists, and [`20261223000000_artist_socials.sql`](supabase/migrations/20261223000000_artist_socials.sql), which adds Instagram, TikTok and X usernames to artists, and [`20261224000000_change_requests.sql`](supabase/migrations/20261224000000_change_requests.sql), which makes members request changes to artists and lets admins answer every change request. Run new files before deploying the matching version of the site.
 3. In **Authentication > URL Configuration**:
    - **Site URL**: your production URL, e.g. `https://your-firebase-project-id.web.app`
    - **Redirect URLs**: add `http://localhost:5173/**` and `https://your-firebase-project-id.web.app/**`
@@ -68,9 +68,10 @@ There is one super admin, who can add and remove other admins. Admins log in on 
 
 Running it again with another email hands over the super admin role, and the previous super admin becomes a normal admin. If no account has that email, nobody is left as super admin, so check the spelling and run it again.
 
-The dashboard has three sections:
+The dashboard has four sections:
 
 - **Reports**: members can report posts, comments and other members. Dismiss a report, remove the content, or ban the account.
+- **Requests**: changes members asked for on artists, and on movies and series. Approve or reject them one by one, or approve all.
 - **Accounts**: search by username or email. Lock, ban or delete a member. The super admin also adds and removes admins here.
 - **Posts**: find and delete any post. Admins also get a delete button on every post, comment and artist.
 
@@ -84,7 +85,7 @@ Admins can't read private chats. Images uploaded by an account an admin deletes 
 
 - **Personal Details**: first, middle and last name. Only the member sees them.
 - **Login and Security**: username, emails and password. A new email becomes the login email once it is confirmed, and the old one is kept until it is deleted. Any kept email can be made the login email again.
-- **Notifications**: switches for comments, ratings and chat messages. These show under the bell and are never emailed.
+- **Notifications**: switches for comments, ratings, chat messages and change requests. These show under the bell and are never emailed.
 - **Manage Account**: delete the account. The database checks the password and allows five wrong tries per 15 minutes.
 
 **Chats** are private, between two members. Start one from a member's profile or the search box in the chat window. Messages and photos arrive live. Archiving and deleting only affect your own copy. The open chat is in the URL (`?chat=`), so the Back button works on phones.
@@ -145,7 +146,9 @@ The browser is never trusted. Postgres enforces these:
 - People can edit and delete only their own posts and comments, and edit only their own profile.
 - One rating per person per post, from a `unique (post_id, user_id)` constraint. Rating again updates it.
 - Only a post's author can change which artists it links to.
-- Anyone signed in can add an artist and edit any artist. Only admins can delete artists, because that strips them from other people's posts.
+- Anyone signed in can add an artist and request a change to any artist. Only admins can edit artists and answer those requests.
+- A change request on a post is answered by its author or an admin.
+- Only admins can delete artists, because that strips them from other people's posts.
 - Uploads must be images up to 5 MB, stored in the uploader's own folder.
 - Only the two people in a chat can read its messages or open its photos.
 

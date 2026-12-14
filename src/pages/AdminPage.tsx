@@ -24,16 +24,17 @@ import { REPORT_REASONS } from '../lib/constants'
 import { errorMessage, fullDate, plural, timeAgo } from '../lib/format'
 import { usePaged, useTitle } from '../lib/hooks'
 import type { Account, AccountFilter, Post, Report, ReportAction } from '../lib/types'
+import { ReviewRequests } from './EditsPage'
 import { NotFoundPage } from './NotFoundPage'
 
-type Tab = 'reports' | 'accounts' | 'posts'
+type Tab = 'reports' | 'requests' | 'accounts' | 'posts'
 
 export default function AdminPage() {
   useTitle('Admin')
   const { user, loading, adminRole, roleLoading } = useAuth()
   const [params, setParams] = useSearchParams()
   const param = params.get('tab')
-  const tab: Tab = param === 'accounts' || param === 'posts' ? param : 'reports'
+  const tab: Tab = param === 'requests' || param === 'accounts' || param === 'posts' ? param : 'reports'
 
   if (loading || roleLoading) return <Spinner />
   if (!user) return <Navigate to="/login" state={{ from: '/admin' }} replace />
@@ -43,11 +44,12 @@ export default function AdminPage() {
     <>
       <h1 className="text-4xl sm:text-5xl">Admin</h1>
       <p className="mt-1 text-muted">You are {adminRole === 'super_admin' ? 'the super admin' : 'an admin'}.</p>
-      <div className="mt-6 mb-6 w-fit">
+      <div className="mt-6 mb-6 overflow-x-auto *:w-fit">
         <Segmented
           label="Section"
           options={[
             { value: 'reports', label: 'Reports' },
+            { value: 'requests', label: 'Requests' },
             { value: 'accounts', label: 'Accounts' },
             { value: 'posts', label: 'Posts' },
           ]}
@@ -56,6 +58,7 @@ export default function AdminPage() {
         />
       </div>
       {tab === 'reports' && <Reports />}
+      {tab === 'requests' && <ReviewRequests userId={user.id} />}
       {tab === 'accounts' && <Accounts isSuper={adminRole === 'super_admin'} />}
       {tab === 'posts' && <Posts />}
     </>
