@@ -43,13 +43,13 @@ export function ArtistsPage() {
         search={<SearchBox label="Search artists" value={search} onChange={setSearch} />}
         active={role === 'all' ? 0 : 1}
       >
-        {/* Two rows of three on phones, where all six don't fit in one. */}
-        <div className="max-sm:*:grid max-sm:*:grid-cols-3">
+        {/* Two rows on phones, where all seven don't fit in one. Closer together on laptops, to leave room for the search. */}
+        <div className="max-sm:*:grid max-sm:*:grid-cols-4 max-sm:**:[button]:px-1 min-[85rem]:max-[100rem]:**:[button]:px-1.5">
           <Segmented
             label="Role"
             options={[
               { value: 'all' as const, label: 'All' },
-              ...ARTIST_ROLES.map((r) => ({ value: r, label: `${r}s` })),
+              ...ARTIST_ROLES.map((r) => ({ value: r, label: r === 'Actress' ? 'Actresses' : `${r}s` })),
             ]}
             value={role}
             onChange={setRole}
@@ -63,7 +63,7 @@ export function ArtistsPage() {
         <ErrorState error={query.error} onRetry={() => query.refetch()} />
       ) : query.items.length === 0 ? (
         <EmptyState title={search || role !== 'all' ? 'No artists match' : 'No artists yet'}>
-          <p>Add actors, directors, writers, creators and mascots so posts can link to them.</p>
+          <p>Add actors, actresses, directors, writers, creators and mascots so posts can link to them.</p>
         </EmptyState>
       ) : (
         <>

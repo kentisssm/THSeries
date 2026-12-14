@@ -5,16 +5,17 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import { ReviewBanner } from '../components/Approvals'
 import { ArtistForm } from '../components/ArtistForm'
 import { Bio } from '../components/Bio'
+import { EventCard } from '../components/EventCard'
 import { ArtistPhoto } from '../components/Images'
 import { ConfirmModal } from '../components/Modal'
-import { PostGrid } from '../components/PostGrid'
+import { LoadMore, PostGrid } from '../components/PostGrid'
 import { SocialLinks } from '../components/SocialLinks'
 import { EmptyState, ErrorState, Spinner } from '../components/ui'
 import { useAuth } from '../context/AuthContext'
 import { useToast } from '../context/ToastContext'
-import { deleteArtist, getArtist, listPostsByArtist, listWaitingArtistEdits } from '../lib/api'
+import { deleteArtist, getArtist, listEventsByArtist, listPostsByArtist, listWaitingArtistEdits } from '../lib/api'
 import { ageOf, birthdayText, errorMessage, plural, zodiacOf } from '../lib/format'
-import { useTitle } from '../lib/hooks'
+import { usePaged, useTitle } from '../lib/hooks'
 import { NotFoundPage } from './NotFoundPage'
 
 export function ArtistPage() {
@@ -135,6 +136,8 @@ export function ArtistPage() {
         }
       />
 
+      <ArtistEvents id={id} />
+
       {editing && user && (
         <ArtistForm artist={artist} requesting={!adminRole} userId={user.id} onClose={() => setEditing(false)} />
       )}
@@ -149,5 +152,32 @@ export function ArtistPage() {
         />
       )}
     </>
+  )
+}
+
+function ArtistEvents({ id }: { id: string }) {
+  const query = usePaged(['events', 'artist', id], (page) => listEventsByArtist(id, page))
+  return (
+    <section aria-labelledby="artist-events">
+      <h2 id="artist-events" className="mt-10 mb-4 text-3xl">
+        FanMeets and Events
+      </h2>
+      {query.isPending ? (
+        <Spinner label="Loading events" />
+      ) : query.isError && !query.items.length ? (
+        <ErrorState error={query.error} onRetry={() => query.refetch()} />
+      ) : query.items.length === 0 ? (
+        <p className="text-muted">No fan meets or events yet.</p>
+      ) : (
+        <>
+          <div className="card-grid">
+            {query.items.map((event) => (
+              <EventCard key={event.id} event={event} />
+            ))}
+          </div>
+          <LoadMore query={query} />
+        </>
+      )}
+    </section>
   )
 }

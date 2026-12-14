@@ -4,7 +4,7 @@ export type ReleaseStatus = 'Upcoming' | 'Ongoing' | 'Completed'
 /** What members add is pending until an admin answers. Everyone sees what is approved. */
 export type Review = 'pending' | 'approved' | 'rejected'
 
-export type ArtistRole = 'Actor' | 'Director' | 'Writer' | 'Creator' | 'Mascot'
+export type ArtistRole = 'Actor' | 'Actress' | 'Director' | 'Writer' | 'Creator' | 'Mascot'
 
 export type Gender = 'Male' | 'Female' | 'Non-binary' | 'Other'
 

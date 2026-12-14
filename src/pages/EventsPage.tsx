@@ -1,11 +1,10 @@
 import { useQuery } from '@tanstack/react-query'
-import { CalendarDays, Clock, MapPin, Plus } from 'lucide-react'
+import { Plus } from 'lucide-react'
 import { useState } from 'react'
-import { Link, useNavigate, useSearchParams } from 'react-router-dom'
-import { EventBadge } from '../components/EventBadge'
+import { useNavigate, useSearchParams } from 'react-router-dom'
+import { EventCard } from '../components/EventCard'
 import { EventForm } from '../components/EventForm'
 import { HeaderToolbar } from '../components/HeaderToolbar'
-import { Poster } from '../components/Images'
 import { LoadMore } from '../components/PostGrid'
 import { SearchBox } from '../components/SearchBox'
 import { EmptyState, ErrorState, Segmented, Spinner } from '../components/ui'
@@ -13,9 +12,7 @@ import { useAuth } from '../context/AuthContext'
 import { listEventOptions, listEvents, type EventFilters } from '../lib/api'
 import { MAX_YEAR, MIN_YEAR, MONTHS } from '../lib/constants'
 import { COUNTRIES } from '../lib/countries'
-import { dateText, timeText } from '../lib/format'
 import { usePaged, useTitle } from '../lib/hooks'
-import type { Event } from '../lib/types'
 
 export function EventsPage() {
   useTitle('FanMeets and Events')
@@ -154,50 +151,5 @@ export function EventsPage() {
         <EventForm userId={user.id} onClose={() => setAdding(false)} onSaved={(id) => navigate(`/events/${id}`)} />
       )}
     </>
-  )
-}
-
-function EventCard({ event }: { event: Event }) {
-  return (
-    <article className="card-kind kind-event flex flex-col">
-      <div className="relative">
-        <Poster src={event.poster_url} title={event.name} />
-        <div className="absolute inset-x-1.5 top-2 flex">
-          <EventBadge event={event} className="px-1.5 py-0.5 text-xs" />
-        </div>
-      </div>
-      <div className="flex flex-1 flex-col gap-2 p-2.5 sm:p-3">
-        <h2 className="line-clamp-3 text-lg leading-tight break-words sm:text-xl">
-          {/* The ::after overlay makes the whole card clickable with one link. */}
-          <Link to={`/events/${event.id}`} className="after:absolute after:inset-0">
-            {event.name}
-          </Link>
-        </h2>
-        <ul className="space-y-1 text-sm text-muted *:flex *:gap-1.5 [&_svg]:mt-0.5 [&_svg]:size-4 [&_svg]:shrink-0">
-          <li>
-            <CalendarDays aria-hidden /> {dateText(event.event_date, true)}
-          </li>
-          {event.event_time && (
-            <li>
-              <Clock aria-hidden /> {timeText(event.event_time)}
-            </li>
-          )}
-          <li>
-            <MapPin aria-hidden />
-            <div className="min-w-0 break-words">
-              <p className="line-clamp-2">{event.location}</p>
-              {event.country && <p className="font-medium text-ink">{event.country}</p>}
-            </div>
-          </li>
-        </ul>
-        {event.artists.length > 0 && (
-          <div className="mt-auto border-t border-pink/50 pt-2">
-            <p className="line-clamp-2 text-sm font-medium break-words">
-              {event.artists.map((a) => a.name).join(', ')}
-            </p>
-          </div>
-        )}
-      </div>
-    </article>
   )
 }

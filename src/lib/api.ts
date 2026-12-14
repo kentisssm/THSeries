@@ -657,6 +657,22 @@ export async function listEvents({ search, when, country, month, year }: EventFi
   return (data as unknown as EventRow[]).map(toEvent)
 }
 
+/** Every event with this artist, latest date first. */
+export async function listEventsByArtist(artistId: string, page: number) {
+  // Joined a second time to filter, because filtering event_artists would leave the other artists out.
+  let query = supabase
+    .from('events')
+    .select(`${EVENT}, link:event_artists!inner(artist_id)`)
+    .eq('link.artist_id', artistId)
+  if (await hideWaiting()) query = query.eq('review', 'approved')
+  const { data, error } = await query
+    .order('event_date', { ascending: false })
+    .order('id')
+    .range(...pageRange(page))
+  if (error) throw error
+  return (data as unknown as EventRow[]).map(toEvent)
+}
+
 /** The countries and years that have events, for the filters. */
 export async function listEventOptions() {
   const { data, error } = await supabase.from('events').select('country, event_date')
