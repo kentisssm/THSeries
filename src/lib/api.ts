@@ -30,6 +30,7 @@ import type {
   Report,
   ReportAction,
   ReportTarget,
+  Review,
   Social,
   WatchlistPost,
   WatchStatus,
@@ -48,8 +49,82 @@ const pageRange = (page: number) => [page * PAGE_SIZE, (page + 1) * PAGE_SIZE - 
 type CastLink = { artist: Artist; part?: CastPart | null; character_name?: string | null }
 const toCast = (links: CastLink[]): CastMember[] =>
   links
+    // The database leaves out artists that are still waiting for approval.
+    .filter((l) => l.artist)
     .map((l) => ({ ...l.artist, part: l.part ?? l.artist.role, character: l.character_name ?? '' }))
     .sort((a, b) => a.name.localeCompare(b.name))
+
+// ---- Approval -------------------------------------------------------------
+
+let reviewReady = false
+/**
+ * Whether a list has to leave out what isn't published. The database already does that for everyone else, but the
+ * person who added it and the admins are sent it too. False until 20270102000000_approvals.sql has been run.
+ */
+async function hideWaiting() {
+  const { data } = await supabase.auth.getSession()
+  if (!data.session) return false
+  if (!reviewReady) reviewReady = !(await supabase.from('artists').select('review').limit(1)).error
+  return reviewReady
+}
+
+export type SubmissionKind = 'post' | 'artist' | 'event'
+
+/** Something a member added that isn't published. */
+export interface Submission {
+  kind: SubmissionKind
+  id: string
+  name: string
+  /** What it is, such as Series or Event. */
+  label: string
+  image: string | null
+  review: Review
+  created_at: string
+  author: Author | null
+}
+
+/** What is waiting for an admin, oldest first. With a member: what they added that isn't published. */
+export async function listSubmissions(userId?: string): Promise<Submission[]> {
+  type Row = Pick<Submission, 'id' | 'review' | 'created_at' | 'author'> & Record<string, string | null>
+  const load = async (table: string, owner: string, columns: string) => {
+    const base = supabase
+      .from(table)
+      .select(`id, review, created_at, ${columns}, author:profiles!${table}_${owner}_fkey(id, username, avatar_url)`)
+    const { data, error } = await (userId ? base.eq(owner, userId).neq('review', 'approved') : base.eq('review', 'pending'))
+      .order('created_at')
+      .limit(200)
+    // 42703: no such column, so nothing can be waiting yet.
+    if (error?.code === '42703') return []
+    if (error) throw error
+    return data as unknown as Row[]
+  }
+  const item = (kind: SubmissionKind, r: Row, name: string | null, label: string, image: string | null): Submission => ({
+    kind,
+    id: r.id,
+    name: name ?? '',
+    label,
+    image,
+    review: r.review,
+    created_at: r.created_at,
+    author: r.author,
+  })
+  const [posts, artists, events] = await Promise.all([
+    load('posts', 'user_id', 'title, type, poster_url'),
+    load('artists', 'created_by', 'name, role, photo_url'),
+    load('events', 'user_id', 'name, poster_url'),
+  ])
+  return [
+    ...posts.map((p) => item('post', p, p.title, p.type ?? '', p.poster_url)),
+    ...artists.map((a) => item('artist', a, a.name, `Artist (${a.role})`, a.photo_url)),
+    ...events.map((e) => item('event', e, e.name, 'FanMeet/Event', e.poster_url)),
+  ].sort((a, b) => a.created_at.localeCompare(b.created_at))
+}
+
+/** Publishes it, or tells the member it wasn't approved. A rejected artist is removed. */
+export async function reviewSubmission(kind: SubmissionKind, id: string, approve: boolean) {
+  const { error } = await supabase.rpc('review_submission', { p_kind: kind, p_id: id, p_approve: approve })
+  if (error) throw error
+}
 
 // ---- Posts ----------------------------------------------------------------
 
@@ -64,6 +139,7 @@ export interface FeedFilters {
 export async function listFeed(filters: FeedFilters, page: number, byDay = true): Promise<Post[]> {
   const { search, type, genre, year, sort } = filters
   let query = supabase.from('posts_with_stats').select(`*, ${AUTHOR}`)
+  if (await hideWaiting()) query = query.eq('review', 'approved')
   if (search) query = query.ilike('title', contains(search))
   if (type) query = query.eq('type', type)
   if (genre) query = query.contains('genres', [genre])
@@ -137,10 +213,12 @@ export async function listPostsByUser(userId: string, page: number) {
 }
 
 export async function listPostsByArtist(artistId: string, page: number) {
-  const { data, error } = await supabase
+  let query = supabase
     .from('posts_with_stats')
     .select(`*, ${AUTHOR}, post_artists!inner(artist_id)`)
     .eq('post_artists.artist_id', artistId)
+  if (await hideWaiting()) query = query.eq('review', 'approved')
+  const { data, error } = await query
     .order('release_year', { ascending: false })
     .order('id')
     .range(...pageRange(page))
@@ -254,18 +332,15 @@ export async function submitEdit(postId: string, input: PostInput, note: string)
 /** 'review': waiting requests this person can answer. 'sent': every request they made. */
 export type EditTab = 'review' | 'sent'
 
-/** Requests on posts. Admins can answer all of them, including their own. */
-export async function listEdits(userId: string, isAdmin: boolean, tab: EditTab, page: number): Promise<PostEdit[]> {
+/** Requests on posts. Only admins have any to review. */
+export async function listEdits(userId: string, tab: EditTab, page: number): Promise<PostEdit[]> {
   const base = supabase
     .from('post_edits')
     .select(
       'id, changes, note, status, created_at, author:profiles!post_edits_user_id_fkey(id, username, avatar_url), ' +
         'post:posts!post_edits_post_id_fkey!inner(*, post_artists(*, artist:artists(*)))',
     )
-  // Row level security only returns requests this member sent or can answer.
-  let query = tab === 'sent' ? base.eq('user_id', userId) : base.eq('status', 'pending')
-  if (tab === 'review' && !isAdmin) query = query.neq('user_id', userId)
-  const { data, error } = await query
+  const { data, error } = await (tab === 'sent' ? base.eq('user_id', userId) : base.eq('status', 'pending'))
     .order('created_at', { ascending: false })
     .order('id')
     .range(...pageRange(page))
@@ -352,12 +427,12 @@ async function everyPage<T>(load: (page: number) => Promise<T[]>) {
   }
 }
 
-/** Every request waiting for this person, oldest first, so the newest change to the same thing wins. */
-export async function listAllWaiting(kind: 'artists' | 'posts', userId: string, isAdmin: boolean) {
+/** Every request waiting for an admin, oldest first, so the newest change to the same thing wins. */
+export async function listAllWaiting(kind: 'artists' | 'posts', userId: string) {
   const all: (ArtistEdit | PostEdit)[] =
     kind === 'artists'
       ? await everyPage((page) => listArtistEdits(userId, 'review', page))
-      : await everyPage((page) => listEdits(userId, isAdmin, 'review', page))
+      : await everyPage((page) => listEdits(userId, 'review', page))
   return all.reverse()
 }
 
@@ -567,6 +642,7 @@ export interface EventFilters {
 export async function listEvents({ search, when, country, month, year }: EventFilters, page: number) {
   const upcoming = when === 'upcoming'
   let query = supabase.from('events').select(EVENT)
+  if (await hideWaiting()) query = query.eq('review', 'approved')
   query = upcoming ? query.gte('event_date', today()) : query.lt('event_date', today())
   if (search) query = query.ilike('name', contains(search))
   if (country) query = query.eq('country', country)
@@ -625,8 +701,10 @@ export async function deleteEvent(id: string) {
 
 // ---- Artists --------------------------------------------------------------
 
-export async function listArtists(search: string, role: ArtistRole | null, page: number) {
+/** `all` includes artists that are still waiting, so the member who added one can pick it. */
+export async function listArtists(search: string, role: ArtistRole | null, page: number, all = false) {
   let query = supabase.from('artists').select('*')
+  if (!all && (await hideWaiting())) query = query.eq('review', 'approved')
   if (search) query = query.ilike('name', contains(search))
   if (role) query = query.eq('role', role)
   const { data, error } = await query

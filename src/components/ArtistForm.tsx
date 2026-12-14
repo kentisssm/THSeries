@@ -5,6 +5,7 @@ import { createArtist, saveWithImage, submitArtistEdit, updateArtist, type Image
 import { ARTIST_ROLES, BIO_WORDS, GENDERS, SOCIALS } from '../lib/constants'
 import { ageOf, errorMessage, plural, socialName, wordCount, zodiacOf } from '../lib/format'
 import type { Artist, ArtistRole, Gender } from '../lib/types'
+import { ApprovalNote } from './Approvals'
 import { ImageField } from './ImageField'
 import { Modal } from './Modal'
 import { FormError } from './ui'
@@ -76,7 +77,16 @@ export function ArtistForm({
       queryClient.invalidateQueries({ queryKey: ['artists'] })
       queryClient.invalidateQueries({ queryKey: ['posts'] })
       queryClient.invalidateQueries({ queryKey: ['edits'] })
-      toast(requesting ? 'Change request sent' : artist ? 'Changes saved' : `${saved.name} added`)
+      queryClient.invalidateQueries({ queryKey: ['approvals'] })
+      toast(
+        requesting
+          ? 'Change request sent'
+          : artist
+            ? 'Changes saved'
+            : saved.review === 'pending'
+              ? 'Sent to the admins for approval'
+              : `${saved.name} added`,
+      )
       onClose()
       onSaved?.(saved)
     },
@@ -99,6 +109,7 @@ export function ArtistForm({
             Change what needs fixing. The artist stays as it is until an admin approves your request.
           </p>
         )}
+        {!artist && <ApprovalNote />}
         <div className="grid gap-x-8 gap-y-5 lg:grid-cols-2">
           <div className="grid min-w-0 content-start gap-x-5 gap-y-5 sm:grid-cols-2">
             <div>
@@ -273,7 +284,7 @@ export function ArtistForm({
         <div className="form-actions">
           <FormError
             message={
-              save.isError ? errorMessage(save.error, 'An artist with that name and role is already listed.') : null
+              save.isError ? errorMessage(save.error, 'An artist with that name and role is already listed or waiting for approval.') : null
             }
           />
           <div className="flex justify-end gap-2 max-sm:*:flex-1 not-first:mt-3">

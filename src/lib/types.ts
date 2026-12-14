@@ -1,6 +1,9 @@
 export type PostType = 'Movie' | 'Series'
 /** Where a series is in its run. */
 export type ReleaseStatus = 'Upcoming' | 'Ongoing' | 'Completed'
+/** What members add is pending until an admin answers. Everyone sees what is approved. */
+export type Review = 'pending' | 'approved' | 'rejected'
+
 export type ArtistRole = 'Actor' | 'Director' | 'Writer' | 'Creator' | 'Mascot'
 
 export type Gender = 'Male' | 'Female' | 'Non-binary' | 'Other'
@@ -18,6 +21,8 @@ export type Author = Pick<Profile, 'id' | 'username' | 'avatar_url'>
 export type Social = 'instagram' | 'tiktok' | 'x'
 
 export interface Artist {
+  /** Missing until 20270102000000_approvals.sql has been run. */
+  review?: Review
   id: string
   name: string
   role: ArtistRole
@@ -48,6 +53,8 @@ export interface CastMember extends Artist {
 
 /** A fan meet or event. */
 export interface Event {
+  /** Missing until 20270102000000_approvals.sql has been run. */
+  review?: Review
   id: string
   user_id: string
   name: string
@@ -66,6 +73,8 @@ export interface Event {
 
 /** A row of the posts_with_stats view, joined with its author. */
 export interface Post {
+  /** Missing until 20270102000000_approvals.sql has been run. */
+  review?: Review
   id: string
   user_id: string
   title: string
@@ -185,7 +194,7 @@ export interface ArtistEdit {
   artist: Artist
 }
 
-/** A change a member asked for on someone else's post. Its publisher or an admin answers it. */
+/** A change a member asked for on a published post, their own too. Admins answer it. */
 export interface PostEdit {
   id: string
   /** Only the fields that differ from the post. */
@@ -255,11 +264,16 @@ export interface Notification {
     | 'artist_request'
     | 'artist_approved'
     | 'artist_rejected'
+    | 'review_request'
+    | 'review_approved'
+    | 'review_rejected'
   post_id: string | null
   conversation_id: string | null
   /** Missing until 20261224000000_change_requests.sql has been run. */
   artist_id?: string | null
-  /** The comment or message text, the score for a rating, or the artist's name. */
+  /** Missing until 20270102000000_approvals.sql has been run. */
+  event_id?: string | null
+  /** The comment or message text, the score for a rating, or the name of what was added or changed. */
   excerpt: string
   read_at: string | null
   created_at: string

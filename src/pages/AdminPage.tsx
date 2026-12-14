@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useState, type ReactNode } from 'react'
 import { Link, Navigate, useSearchParams } from 'react-router-dom'
+import { ApprovalQueue, useWaiting } from '../components/Approvals'
 import { Avatar } from '../components/Images'
 import { ConfirmModal, Modal } from '../components/Modal'
 import { LoadMore } from '../components/PostGrid'
@@ -27,14 +28,16 @@ import type { Account, AccountFilter, Post, Report, ReportAction } from '../lib/
 import { ReviewRequests } from './EditsPage'
 import { NotFoundPage } from './NotFoundPage'
 
-type Tab = 'reports' | 'requests' | 'accounts' | 'posts'
+type Tab = 'approvals' | 'reports' | 'requests' | 'accounts' | 'posts'
 
 export default function AdminPage() {
   useTitle('Admin')
   const { user, loading, adminRole, roleLoading } = useAuth()
   const [params, setParams] = useSearchParams()
   const param = params.get('tab')
-  const tab: Tab = param === 'requests' || param === 'accounts' || param === 'posts' ? param : 'reports'
+  const tab: Tab =
+    param === 'reports' || param === 'requests' || param === 'accounts' || param === 'posts' ? param : 'approvals'
+  const { data: waiting = [] } = useWaiting(Boolean(adminRole))
 
   if (loading || roleLoading) return <Spinner />
   if (!user) return <Navigate to="/login" state={{ from: '/admin' }} replace />
@@ -48,6 +51,7 @@ export default function AdminPage() {
         <Segmented
           label="Section"
           options={[
+            { value: 'approvals', label: waiting.length ? `Approvals (${waiting.length})` : 'Approvals' },
             { value: 'reports', label: 'Reports' },
             { value: 'requests', label: 'Requests' },
             { value: 'accounts', label: 'Accounts' },
@@ -57,6 +61,7 @@ export default function AdminPage() {
           onChange={(v) => setParams({ tab: v }, { replace: true })}
         />
       </div>
+      {tab === 'approvals' && <ApprovalQueue />}
       {tab === 'reports' && <Reports />}
       {tab === 'requests' && <ReviewRequests userId={user.id} />}
       {tab === 'accounts' && <Accounts isSuper={adminRole === 'super_admin'} />}

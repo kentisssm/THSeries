@@ -5,10 +5,10 @@ import { watchTables } from '../lib/api'
 
 /** What to load again when a table changes. Keys match by prefix, and only what is on screen refetches. */
 const AFFECTED: Record<string, string[]> = {
-  posts: ['posts'],
+  posts: ['posts', 'approvals'],
   ratings: ['posts', 'my-rating'],
   comments: ['posts'],
-  artists: ['artists', 'posts'],
+  artists: ['artists', 'posts', 'approvals'],
   profiles: ['profile', 'posts', 'comments', 'chats', 'admin'],
 }
 
@@ -33,7 +33,11 @@ export function LiveUpdates() {
 
   // On its own, because a missing table would stop the others: it needs 20261229000000_events.sql.
   useEffect(
-    () => watchTables('events', ['events'], () => queryClient.invalidateQueries({ queryKey: ['events'] })),
+    () =>
+      watchTables('events', ['events'], () => {
+        queryClient.invalidateQueries({ queryKey: ['events'] })
+        queryClient.invalidateQueries({ queryKey: ['approvals'] })
+      }),
     [queryClient],
   )
 

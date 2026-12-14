@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Check, CheckCheck, Undo2, X } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { Link, Navigate, useSearchParams } from 'react-router-dom'
+import { MySubmissions } from '../components/Approvals'
 import { ArtistPhoto, Avatar, Poster } from '../components/Images'
 import { ConfirmModal } from '../components/Modal'
 import { LoadMore } from '../components/PostGrid'
@@ -56,33 +57,39 @@ const COPY: Record<Action, { title: string; body: string; confirm: string; done:
   },
 }
 
-/** Change requests this member can answer, and the ones they sent. */
+/** What this member sent to the admins. For admins, also the change requests they can answer. */
 export function EditsPage() {
-  useTitle('Change requests')
+  useTitle('Requests')
   const { user, loading, roleLoading, adminRole } = useAuth()
   const [params, setParams] = useSearchParams()
-  const tab = params.get('tab') === 'sent' ? 'sent' : 'review'
+  const tab = adminRole && params.get('tab') !== 'sent' ? 'review' : 'sent'
   if (loading || roleLoading) return <Spinner />
   if (!user) return <Navigate to="/login" state={{ from: `/edits?${params}` }} replace />
 
   return (
     <div className="mx-auto max-w-4xl">
-      <h1 className="text-4xl sm:text-5xl">Change requests</h1>
+      <h1 className="text-4xl sm:text-5xl">Requests</h1>
       <p className="mt-1 text-muted">
-        Admins review changes to artists. A movie or series is reviewed by its publisher or an admin.
+        Admins check what members add and the changes they ask for.
       </p>
-      <div className="mt-6 mb-4 w-fit">
-        <Segmented
-          label="Show"
-          options={[
-            { value: 'review', label: 'For you to review' },
-            { value: 'sent', label: 'Sent by you' },
-          ]}
-          value={tab}
-          onChange={(v) => setParams(v === 'sent' ? { tab: v } : {}, { replace: true })}
-        />
+      {adminRole && (
+        <div className="mt-6 w-fit">
+          <Segmented
+            label="Show"
+            options={[
+              { value: 'review', label: 'For you to review' },
+              { value: 'sent', label: 'Sent by you' },
+            ]}
+            value={tab}
+            onChange={(v) => setParams(v === 'sent' ? { tab: v } : {}, { replace: true })}
+          />
+        </div>
+      )}
+      <div className="mt-6">
+        {tab === 'sent' && <MySubmissions userId={user.id} />}
+        <h2 className="mb-3 text-2xl">Change requests</h2>
+        <Requests tab={tab} userId={user.id} />
       </div>
-      <Requests tab={tab} userId={user.id} isAdmin={Boolean(adminRole)} />
     </div>
   )
 }
@@ -91,21 +98,19 @@ export function EditsPage() {
 export function ReviewRequests({ userId }: { userId: string }) {
   return (
     <div className="max-w-4xl">
-      <Requests tab="review" userId={userId} isAdmin />
+      <Requests tab="review" userId={userId} />
     </div>
   )
 }
 
-function Requests({ tab, userId, isAdmin }: { tab: EditTab; userId: string; isAdmin: boolean }) {
+function Requests({ tab, userId }: { tab: EditTab; userId: string }) {
   const [params, setParams] = useSearchParams()
-  // Members only ever review their own posts.
-  const postsOnly = tab === 'review' && !isAdmin
-  const kind: Kind = postsOnly || params.get('kind') === 'posts' ? 'posts' : 'artists'
+  const kind: Kind = params.get('kind') === 'posts' ? 'posts' : 'artists'
 
   const { data: counts } = useQuery({
     queryKey: ['edits', 'count', userId],
     queryFn: countWaiting,
-    enabled: tab === 'review' && isAdmin,
+    enabled: tab === 'review',
   })
   const options = KINDS.map(({ value, label }) => ({
     value,
@@ -120,12 +125,10 @@ function Requests({ tab, userId, isAdmin }: { tab: EditTab; userId: string; isAd
 
   return (
     <>
-      {!postsOnly && (
-        <div className="mb-6 w-fit">
-          <Segmented label="About" options={options} value={kind} onChange={pickKind} />
-        </div>
-      )}
-      <Edits key={tab + kind} tab={tab} kind={kind} userId={userId} isAdmin={isAdmin} />
+      <div className="mb-6 w-fit">
+        <Segmented label="About" options={options} value={kind} onChange={pickKind} />
+      </div>
+      <Edits key={tab + kind} tab={tab} kind={kind} userId={userId} />
     </>
   )
 }
@@ -136,21 +139,20 @@ function answer(edit: Edit, action: Action, userId: string) {
   return isArtistEdit(edit) ? reviewArtistEdit(edit, approve, userId) : reviewEdit(edit, approve, userId)
 }
 
-function emptyText(tab: EditTab, kind: Kind, isAdmin: boolean) {
+function emptyText(tab: EditTab, kind: Kind) {
   if (tab === 'sent') return `Open any ${kind === 'artists' ? 'artist' : 'movie or series'} and choose Request change.`
-  const what = kind === 'artists' ? 'an artist' : isAdmin ? 'a movie or series' : 'one of your posts'
-  return `When someone requests a change to ${what}, it shows up here.`
+  return `When someone requests a change to ${kind === 'artists' ? 'an artist' : 'a movie or series'}, it shows up here.`
 }
 
-function Edits({ tab, kind, userId, isAdmin }: { tab: EditTab; kind: Kind; userId: string; isAdmin: boolean }) {
+function Edits({ tab, kind, userId }: { tab: EditTab; kind: Kind; userId: string }) {
   const toast = useToast()
   const queryClient = useQueryClient()
-  const query = usePaged<Edit>(['edits', tab, kind, userId, isAdmin], (page) =>
-    kind === 'artists' ? listArtistEdits(userId, tab, page) : listEdits(userId, isAdmin, tab, page),
+  const query = usePaged<Edit>(['edits', tab, kind, userId], (page) =>
+    kind === 'artists' ? listArtistEdits(userId, tab, page) : listEdits(userId, tab, page),
   )
   const { data: waiting = [] } = useQuery({
-    queryKey: ['edits', 'all-waiting', kind, userId, isAdmin],
-    queryFn: () => listAllWaiting(kind, userId, isAdmin),
+    queryKey: ['edits', 'all-waiting', kind, userId],
+    queryFn: () => listAllWaiting(kind, userId),
     enabled: tab === 'review',
   })
   const [pending, setPending] = useState<{ edit: Edit; action: Action } | null>(null)
@@ -197,7 +199,7 @@ function Edits({ tab, kind, userId, isAdmin }: { tab: EditTab; kind: Kind; userI
   if (!query.items.length) {
     return (
       <EmptyState title={tab === 'review' ? 'Nothing to review' : 'No requests sent yet'}>
-        <p>{emptyText(tab, kind, isAdmin)}</p>
+        <p>{emptyText(tab, kind)}</p>
       </EmptyState>
     )
   }

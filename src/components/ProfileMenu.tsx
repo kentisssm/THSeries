@@ -61,7 +61,7 @@ export function ProfileMenu({ userId }: { userId: string }) {
               <Heart className="size-5 text-muted" aria-hidden /> Favorites
             </Link>
             <Link to="/edits" onClick={close} className="menu-item">
-              <FilePen className="size-5 text-muted" aria-hidden /> Change requests
+              <FilePen className="size-5 text-muted" aria-hidden /> Requests
             </Link>
             <Link to="/settings" onClick={close} className="menu-item">
               <Settings className="size-5 text-muted" aria-hidden /> Settings

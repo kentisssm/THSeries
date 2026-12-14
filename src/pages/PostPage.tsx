@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Pencil, Trash2 } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
+import { ReviewBanner } from '../components/Approvals'
 import { Comments } from '../components/Comments'
 import { Avatar, Poster } from '../components/Images'
 import { ListButtons } from '../components/ListButtons'
@@ -39,10 +40,13 @@ function PostView({ post }: { post: PostDetail }) {
   const openPostForm = usePostModal()
   const [confirming, setConfirming] = useState(false)
   const mine = user?.id === post.user_id
-  const reviews = mine || Boolean(adminRole)
+  const reviews = Boolean(adminRole)
+  const published = !post.review || post.review === 'approved'
+  // Once a post is published, members request changes to their own too.
+  const direct = mine && (reviews || post.review !== 'approved')
 
   // Wait for the login check, so authors opening their own post are not counted.
-  const countable = !loading && !mine
+  const countable = !loading && !mine && published
   useEffect(() => {
     if (countable) recordVisit(post.id)
   }, [countable, post.id])
@@ -52,6 +56,8 @@ function PostView({ post }: { post: PostDetail }) {
     queryFn: () => listWaitingEdits(post.id),
     enabled: Boolean(user),
   })
+
+  const sentRequest = Boolean(user && waiting.includes(user.id))
 
   const remove = useMutation({
     mutationFn: () => deletePost(post),
@@ -67,140 +73,147 @@ function PostView({ post }: { post: PostDetail }) {
   })
 
   return (
-    // Phones: poster beside the title, the rest below. Tablets: poster beside everything.
-    // Wide screens: comments get their own column.
-    <div className="grid grid-cols-[7.5rem_minmax(0,1fr)] gap-x-4 gap-y-6 md:grid-cols-[17rem_minmax(0,1fr)] md:grid-rows-[auto_auto_1fr] md:gap-x-8 md:gap-y-8 min-[90rem]:grid-cols-[20rem_minmax(0,1fr)_minmax(0,26rem)] min-[90rem]:grid-rows-[auto_1fr] min-[90rem]:gap-x-10">
-      <div className="md:row-span-3 min-[90rem]:row-span-2">
-        <div className="overflow-hidden rounded-lg border border-line/50 md:sticky md:top-22">
-          <Poster src={post.poster_url} title={post.title} eager />
+    <>
+      <ReviewBanner
+        item={{ kind: 'post', id: post.id, name: post.title }}
+        review={post.review}
+        newArtists={post.artists.filter((a) => a.review === 'pending').map((a) => a.name)}
+      />
+      {/* Phones: poster beside the title, the rest below. Tablets: poster beside everything.
+          Wide screens: comments get their own column. */}
+      <div className="grid grid-cols-[7.5rem_minmax(0,1fr)] gap-x-4 gap-y-6 md:grid-cols-[17rem_minmax(0,1fr)] md:grid-rows-[auto_auto_1fr] md:gap-x-8 md:gap-y-8 min-[90rem]:grid-cols-[20rem_minmax(0,1fr)_minmax(0,26rem)] min-[90rem]:grid-rows-[auto_1fr] min-[90rem]:gap-x-10">
+        <div className="md:row-span-3 min-[90rem]:row-span-2">
+          <div className="overflow-hidden rounded-lg border border-line/50 md:sticky md:top-22">
+            <Poster src={post.poster_url} title={post.title} eager />
+          </div>
         </div>
-      </div>
 
-      <header className="min-w-0">
-        <h1 className="text-3xl leading-none font-bold break-words sm:text-6xl">{post.title}</h1>
-        <div className="mt-4 flex flex-wrap items-center gap-2">
-          <PostBadges post={post} className="px-2.5 py-1 text-sm" />
-          <span className="mr-1 font-medium">
-            {releaseDate(post)}
-            {post.type === 'Series' && post.end_date && <> – {dateText(post.end_date)}</>}
-            {post.type === 'Series' && post.episodes && <> · {plural(post.episodes, 'episode')}</>}
-          </span>
-          {post.genres.map((g) => (
-            <Link key={g} to={`/?genre=${encodeURIComponent(g)}`} className="chip">
-              {g}
-            </Link>
-          ))}
-        </div>
-      </header>
-
-      <div className="min-w-0 space-y-7 max-md:col-span-2 max-sm:space-y-5 min-[90rem]:max-w-4xl">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-2.5 text-sm">
-            <Avatar src={post.author.avatar_url} name={post.author.username} />
-            <div>
-              <Link to={`/profile/${post.author.id}`} className="font-semibold hover:underline">
-                {post.author.username}
+        <header className="min-w-0">
+          <h1 className="text-3xl leading-none font-bold break-words sm:text-6xl">{post.title}</h1>
+          <div className="mt-4 flex flex-wrap items-center gap-2">
+            <PostBadges post={post} className="px-2.5 py-1 text-sm" />
+            <span className="mr-1 font-medium">
+              {releaseDate(post)}
+              {post.type === 'Series' && post.end_date && <> – {dateText(post.end_date)}</>}
+              {post.type === 'Series' && post.episodes && <> · {plural(post.episodes, 'episode')}</>}
+            </span>
+            {post.genres.map((g) => (
+              <Link key={g} to={`/?genre=${encodeURIComponent(g)}`} className="chip">
+                {g}
               </Link>
-              <p className="text-muted">
-                <time dateTime={post.created_at} title={fullDate(post.created_at)}>
-                  Posted {timeAgo(post.created_at)}
-                </time>
-                {post.visit_count !== undefined && <> · {plural(post.visit_count, 'visit')}</>}
-              </p>
+            ))}
+          </div>
+        </header>
+
+        <div className="min-w-0 space-y-7 max-md:col-span-2 max-sm:space-y-5 min-[90rem]:max-w-4xl">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-2.5 text-sm">
+              <Avatar src={post.author.avatar_url} name={post.author.username} />
+              <div>
+                <Link to={`/profile/${post.author.id}`} className="font-semibold hover:underline">
+                  {post.author.username}
+                </Link>
+                <p className="text-muted">
+                  <time dateTime={post.created_at} title={fullDate(post.created_at)}>
+                    Posted {timeAgo(post.created_at)}
+                  </time>
+                  {post.visit_count !== undefined && <> · {plural(post.visit_count, 'visit')}</>}
+                </p>
+              </div>
+            </div>
+            <div className="flex flex-wrap gap-2 max-sm:w-full max-sm:*:flex-1">
+              {!loading && !direct && published && !sentRequest && (
+                <button type="button" className="btn-outline" onClick={() => openPostForm(post)}>
+                  <Pencil className="size-4" aria-hidden /> Request change
+                </button>
+              )}
+              {direct && (
+                <button type="button" className="btn-outline" onClick={() => openPostForm(post)}>
+                  <Pencil className="size-4" aria-hidden /> Edit
+                </button>
+              )}
+              {(mine || adminRole) && (
+                <button type="button" className="btn-outline" onClick={() => setConfirming(true)}>
+                  <Trash2 className="size-4" aria-hidden /> Delete
+                </button>
+              )}
+              {!mine && !adminRole && published && <ReportButton target="post" id={post.id} />}
             </div>
           </div>
-          <div className="flex flex-wrap gap-2 max-sm:w-full max-sm:*:flex-1">
-            {!loading && !mine && !(user && waiting.includes(user.id)) && (
-              <button type="button" className="btn-outline" onClick={() => openPostForm(post)}>
-                <Pencil className="size-4" aria-hidden /> Request change
-              </button>
-            )}
-            {mine && (
-              <button type="button" className="btn-outline" onClick={() => openPostForm(post)}>
-                <Pencil className="size-4" aria-hidden /> Edit
-              </button>
-            )}
-            {(mine || adminRole) && (
-              <button type="button" className="btn-outline" onClick={() => setConfirming(true)}>
-                <Trash2 className="size-4" aria-hidden /> Delete
-              </button>
-            )}
-            {!mine && !adminRole && <ReportButton target="post" id={post.id} />}
-          </div>
+
+          {published && <ListButtons postId={post.id} />}
+
+          {(reviews ? waiting.length > 0 : sentRequest) && (
+            <Link
+              to={reviews ? '/edits?kind=posts' : '/edits?tab=sent&kind=posts'}
+              className="flex items-center justify-between gap-3 rounded-lg border border-sky bg-accent/15 px-4 py-3 hover:bg-accent/25"
+            >
+              <span>
+                {reviews
+                  ? `${plural(waiting.length, 'change request')} waiting for you`
+                  : 'Your change request is waiting for approval'}
+              </span>
+              <span className="shrink-0 font-semibold underline decoration-sky decoration-2 underline-offset-4">
+                {reviews ? 'Review' : 'View'}
+              </span>
+            </Link>
+          )}
+
+          {published && <RatingPanel post={post} />}
+
+          <p className="text-justify leading-relaxed sm:text-lg break-words whitespace-pre-wrap">{post.content}</p>
+
+          {post.artists.length > 0 && (
+            <section aria-labelledby="cast-heading">
+              <h2 id="cast-heading" className="text-3xl">
+                Cast and Artist
+              </h2>
+              {/* Set like the billing block at the foot of a film poster. */}
+              <div className="mt-3 divide-y divide-line/50">
+                {[...CAST_PARTS, 'Creator' as const, 'Mascot' as const].map((part) => {
+                  const people = post.artists.filter((a) => a.part === part)
+                  if (!people.length) return null
+                  return (
+                    <div key={part} className="grid gap-x-4 gap-y-1 py-4 sm:grid-cols-[7rem_minmax(0,1fr)]">
+                      <h3 className="font-sans text-sm font-medium text-muted sm:pt-1">{part}</h3>
+                      <ul className="flex flex-wrap gap-x-6 gap-y-2 font-display text-2xl leading-tight">
+                        {people.map((a) => (
+                          <li key={a.id}>
+                            <Link
+                              to={`/artists/${a.id}`}
+                              className="font-semibold uppercase decoration-sky decoration-2 underline-offset-4 hover:underline"
+                            >
+                              {a.name}
+                            </Link>
+                            {a.character && (
+                              <p className="font-sans text-base leading-snug break-words text-muted">as {a.character}</p>
+                            )}
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )
+                })}
+              </div>
+            </section>
+          )}
         </div>
 
-        <ListButtons postId={post.id} />
+        <div className="min-w-0 max-md:col-span-2 min-[90rem]:col-start-3 min-[90rem]:row-span-2 min-[90rem]:row-start-1">
+          {published && <Comments postId={post.id} />}
+        </div>
 
-        {waiting.length > 0 && (
-          <Link
-            to={reviews ? '/edits?kind=posts' : '/edits?tab=sent&kind=posts'}
-            className="flex items-center justify-between gap-3 rounded-lg border border-sky bg-accent/15 px-4 py-3 hover:bg-accent/25"
-          >
-            <span>
-              {reviews
-                ? `${plural(waiting.length, 'change request')} waiting for you`
-                : 'Your change request is waiting for approval'}
-            </span>
-            <span className="shrink-0 font-semibold underline decoration-sky decoration-2 underline-offset-4">
-              {reviews ? 'Review' : 'View'}
-            </span>
-          </Link>
-        )}
-
-        <RatingPanel post={post} />
-
-        <p className="text-justify leading-relaxed sm:text-lg break-words whitespace-pre-wrap">{post.content}</p>
-
-        {post.artists.length > 0 && (
-          <section aria-labelledby="cast-heading">
-            <h2 id="cast-heading" className="text-3xl">
-              Cast and Artist
-            </h2>
-            {/* Set like the billing block at the foot of a film poster. */}
-            <div className="mt-3 divide-y divide-line/50">
-              {[...CAST_PARTS, 'Creator' as const, 'Mascot' as const].map((part) => {
-                const people = post.artists.filter((a) => a.part === part)
-                if (!people.length) return null
-                return (
-                  <div key={part} className="grid gap-x-4 gap-y-1 py-4 sm:grid-cols-[7rem_minmax(0,1fr)]">
-                    <h3 className="font-sans text-sm font-medium text-muted sm:pt-1">{part}</h3>
-                    <ul className="flex flex-wrap gap-x-6 gap-y-2 font-display text-2xl leading-tight">
-                      {people.map((a) => (
-                        <li key={a.id}>
-                          <Link
-                            to={`/artists/${a.id}`}
-                            className="font-semibold uppercase decoration-sky decoration-2 underline-offset-4 hover:underline"
-                          >
-                            {a.name}
-                          </Link>
-                          {a.character && (
-                            <p className="font-sans text-base leading-snug break-words text-muted">as {a.character}</p>
-                          )}
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                )
-              })}
-            </div>
-          </section>
+        {confirming && (
+          <ConfirmModal
+            title="Delete post?"
+            body={`“${post.title}” will be removed along with its ratings and comments. This can't be undone.`}
+            confirmLabel="Delete post"
+            busy={remove.isPending}
+            onConfirm={() => remove.mutate()}
+            onClose={() => setConfirming(false)}
+          />
         )}
       </div>
-
-      <div className="min-w-0 max-md:col-span-2 min-[90rem]:col-start-3 min-[90rem]:row-span-2 min-[90rem]:row-start-1">
-        <Comments postId={post.id} />
-      </div>
-
-      {confirming && (
-        <ConfirmModal
-          title="Delete post?"
-          body={`“${post.title}” will be removed along with its ratings and comments. This can't be undone.`}
-          confirmLabel="Delete post"
-          busy={remove.isPending}
-          onConfirm={() => remove.mutate()}
-          onClose={() => setConfirming(false)}
-        />
-      )}
-    </div>
+    </>
   )
 }

@@ -31,7 +31,7 @@ export function ArtistPicker({
 
   const { data: matches = [], isFetching } = useQuery({
     queryKey: ['artists', 'picker', search],
-    queryFn: () => listArtists(search, null, 0),
+    queryFn: () => listArtists(search, null, 0, true),
     enabled: Boolean(search),
   })
   const options = matches.filter((a) => !value.some((v) => v.id === a.id)).slice(0, 6)
@@ -160,7 +160,7 @@ export function ArtistPicker({
             </button>
             {create.isError && (
               <p role="alert" className="basis-full font-medium">
-                {errorMessage(create.error, `${name} is already listed as ${role}.`)}
+                {errorMessage(create.error, `${name} is already listed as ${role}, or waiting for approval.`)}
               </p>
             )}
           </div>

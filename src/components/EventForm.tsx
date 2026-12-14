@@ -1,10 +1,12 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState, type FormEvent } from 'react'
+import { useAuth } from '../context/AuthContext'
 import { useToast } from '../context/ToastContext'
 import { saveEvent, type ImageValue } from '../lib/api'
 import { COUNTRIES } from '../lib/countries'
 import { errorMessage, firstDay } from '../lib/format'
 import type { CastMember, Event } from '../lib/types'
+import { ApprovalNote } from './Approvals'
 import { ArtistPicker } from './ArtistPicker'
 import { DateFields, dayOf, partsOf, type DateParts } from './DateFields'
 import { ImageField } from './ImageField'
@@ -24,6 +26,7 @@ export function EventForm({
   onSaved?: (id: string) => void
 }) {
   const toast = useToast()
+  const { adminRole } = useAuth()
   const queryClient = useQueryClient()
   const [name, setName] = useState(event?.name ?? '')
   const [date, setDate] = useState<DateParts>(
@@ -58,7 +61,8 @@ export function EventForm({
       }),
     onSuccess: (id) => {
       queryClient.invalidateQueries({ queryKey: ['events'] })
-      toast(event ? 'Changes saved' : 'Event added')
+      queryClient.invalidateQueries({ queryKey: ['approvals'] })
+      toast(!adminRole ? 'Sent to the admins for approval' : event ? 'Changes saved' : 'Event added')
       onClose()
       onSaved?.(id)
     },
@@ -85,6 +89,11 @@ export function EventForm({
     <>
       <Modal title={event ? 'Edit FanMeet/Event' : 'Add FanMeet/Event'} onClose={close} wide>
         <form onSubmit={submit} className="space-y-5">
+          <ApprovalNote>
+            {event?.review === 'approved'
+              ? 'An admin checks your changes first. The event is hidden from everyone else until they approve it.'
+              : undefined}
+          </ApprovalNote>
           <div className="grid gap-x-8 gap-y-5 lg:grid-cols-2">
             <div className="min-w-0 space-y-5">
               <div>

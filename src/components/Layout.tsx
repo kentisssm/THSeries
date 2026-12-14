@@ -4,6 +4,7 @@ import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { useChat } from '../context/ChatContext'
 import { usePostModal } from '../context/PostModalContext'
+import { useWaiting } from './Approvals'
 import { NotificationBell } from './NotificationBell'
 import { ProfileMenu } from './ProfileMenu'
 import { ThemeToggle } from './ThemeToggle'
@@ -23,6 +24,7 @@ export function Layout() {
   const { user, loading, adminRole, moderation } = useAuth()
   const openPostForm = usePostModal()
   const chat = useChat()
+  const waiting = useWaiting(Boolean(adminRole)).data?.length ?? 0
   // A page can put its own controls in the header: see HeaderToolbar.
   const [headerSlot, setHeaderSlot] = useState<HTMLElement | null>(null)
   const { pathname, search } = useLocation()
@@ -66,11 +68,12 @@ export function Layout() {
               // Works like the theme button: one press opens the admin page, another leaves it.
               <Link
                 to={onAdmin ? '/' : '/admin'}
-                className={`btn-icon max-md:hidden ${onAdmin ? 'bg-accent text-white' : ''}`}
-                aria-label={onAdmin ? 'Leave admin' : 'Admin'}
+                className={`btn-icon relative max-md:hidden ${onAdmin ? 'bg-accent text-white' : ''}`}
+                aria-label={onAdmin ? 'Leave admin' : waiting ? `Admin, ${waiting} waiting for approval` : 'Admin'}
                 title={onAdmin ? 'Leave admin' : 'Admin'}
               >
                 <ShieldCheck className="size-5" aria-hidden />
+                {!onAdmin && <CountBadge count={waiting} />}
               </Link>
             )}
             <ThemeToggle />
@@ -133,7 +136,13 @@ export function Layout() {
         </button>
         {adminRole && (
           <NavLink to="/admin" className={bottomLink}>
-            <ShieldCheck className="size-5.5" aria-hidden /> Admin
+            <span className="relative block">
+              <ShieldCheck className="size-5.5" aria-hidden />
+              <span className="absolute -top-2 -right-3 size-6">
+                <CountBadge count={waiting} />
+              </span>
+            </span>
+            Admin
           </NavLink>
         )}
         {user ? (

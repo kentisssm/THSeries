@@ -1,5 +1,6 @@
 import { statusOf } from '../lib/format'
-import type { ReleaseStatus } from '../lib/types'
+import type { ReleaseStatus, Review } from '../lib/types'
+import { ReviewBadge } from './Approvals'
 
 const LOOK: Record<ReleaseStatus, string> = {
   Upcoming: 'bg-gold text-deep',
@@ -7,8 +8,14 @@ const LOOK: Record<ReleaseStatus, string> = {
   Completed: 'bg-white text-deep',
 }
 
-/** Movie or Series, then where it is in its run. The parent lays them out. */
-export function PostBadges({ post, className }: { post: Parameters<typeof statusOf>[0]; className: string }) {
+/** Movie or Series, where it is in its run, and whether it still needs approval. The parent lays them out. */
+export function PostBadges({
+  post,
+  className,
+}: {
+  post: Parameters<typeof statusOf>[0] & { review?: Review }
+  className: string
+}) {
   const status = statusOf(post)
   return (
     <>
@@ -20,6 +27,7 @@ export function PostBadges({ post, className }: { post: Parameters<typeof status
       {status && (
         <span className={`rounded font-semibold ${LOOK[status]} ${className}`}>{status}</span>
       )}
+      <ReviewBadge review={post.review} className={className} />
     </>
   )
 }

@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Bell, MessageCircle, MessageSquareText, Pencil, Star } from 'lucide-react'
+import { Bell, CircleCheck, CircleX, Hourglass, MessageCircle, MessageSquareText, Pencil, Star } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useChat } from '../context/ChatContext'
@@ -20,6 +20,9 @@ const ICONS = {
   artist_request: Pencil,
   artist_approved: Pencil,
   artist_rejected: Pencil,
+  review_request: Hourglass,
+  review_approved: CircleCheck,
+  review_rejected: CircleX,
 }
 
 function summary(n: Notification) {
@@ -33,6 +36,9 @@ function summary(n: Notification) {
   if (n.kind === 'artist_request') return ` requested a change to ${n.excerpt}`
   if (n.kind === 'artist_approved') return ` approved your change to ${n.excerpt}`
   if (n.kind === 'artist_rejected') return ` didn't approve your change to ${n.excerpt}`
+  if (n.kind === 'review_request') return ` added ${n.excerpt}, which is waiting for approval`
+  if (n.kind === 'review_approved') return ` approved ${n.excerpt}. Everyone can see it now`
+  if (n.kind === 'review_rejected') return ` didn't approve ${n.excerpt}`
   return ` commented on ${n.post?.title ?? 'your post'}: ${n.excerpt}`
 }
 
@@ -61,6 +67,7 @@ export function NotificationBell({ userId }: { userId: string }) {
     if (n.conversation_id) openChat(n.conversation_id)
     else if (n.kind === 'edit_request') navigate('/edits?kind=posts')
     else if (n.kind === 'artist_request') navigate('/edits?kind=artists')
+    else if (n.event_id) navigate(`/events/${n.event_id}`)
     else if (n.artist_id) navigate(`/artists/${n.artist_id}`)
     else if (n.post_id) navigate(`/post/${n.post_id}`)
   }
@@ -102,7 +109,7 @@ export function NotificationBell({ userId }: { userId: string }) {
               <ErrorState error={query.error} onRetry={() => query.refetch()} />
             ) : items.length === 0 ? (
               <p className="px-4 py-10 text-center text-muted">
-                Nothing yet. Comments, ratings and change requests show up here.
+                Nothing yet. Comments, ratings, approvals and change requests show up here.
               </p>
             ) : (
               <ul>

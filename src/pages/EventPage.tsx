@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { CalendarDays, Clock, MapPin, Pencil, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
+import { ReviewBanner } from '../components/Approvals'
 import { EventBadge } from '../components/EventBadge'
 import { EventForm } from '../components/EventForm'
 import { ArtistPhoto, Poster } from '../components/Images'
@@ -55,6 +56,11 @@ export function EventPage() {
 
   return (
     <>
+      <ReviewBanner
+        item={{ kind: 'event', id, name: event.name }}
+        review={event.review}
+        newArtists={event.artists.filter((a) => a.review === 'pending').map((a) => a.name)}
+      />
       <div className="grid gap-6 sm:grid-cols-[14rem_minmax(0,1fr)] sm:gap-8 lg:grid-cols-[20rem_minmax(0,1fr)]">
         <div className="w-full max-w-72 self-start overflow-hidden rounded-lg border border-line/50 max-sm:mx-auto sm:max-w-none">
           <Poster src={event.poster_url} title={event.name} eager />

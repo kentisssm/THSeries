@@ -1,24 +1,27 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { useAuth } from '../context/AuthContext'
 import { useToast } from '../context/ToastContext'
 import { savePost, saveWithImage, submitEdit, type ImageValue, type PostInput } from '../lib/api'
 import { ACTING_PARTS, GENRES, MAX_EPISODES, MAX_GENRES, POST_TYPES } from '../lib/constants'
 import { errorMessage, firstDay, statusOf } from '../lib/format'
 import type { CastMember, PostDetail, PostType } from '../lib/types'
+import { ApprovalNote } from './Approvals'
 import { ArtistPicker } from './ArtistPicker'
 import { DateFields, dayOf, partsOf, type DateParts } from './DateFields'
 import { ImageField } from './ImageField'
 import { ConfirmModal, Modal } from './Modal'
 import { Chip, FormError, Segmented } from './ui'
 
-/** Creates a post, edits your own, or requests a change to someone else's. */
+/** Creates a post, edits your own, or requests a change. Members request changes to their own published posts too. */
 export function PostForm({ post, userId, onClose }: { post?: PostDetail; userId: string; onClose: () => void }) {
   const toast = useToast()
   const navigate = useNavigate()
   const queryClient = useQueryClient()
 
-  const suggesting = post !== undefined && post.user_id !== userId
+  const { adminRole } = useAuth()
+  const suggesting = post !== undefined && (post.user_id !== userId || (post.review === 'approved' && !adminRole))
   const [note, setNote] = useState('')
   const [title, setTitle] = useState(post?.title ?? '')
   const [type, setType] = useState<PostType>(post?.type ?? 'Movie')
@@ -84,7 +87,7 @@ export function PostForm({ post, userId, onClose }: { post?: PostDetail; userId:
         artistCharacters: anyCharacter ? characters : null,
       })
       if (suggesting) {
-        // null: the post keeps using its current poster until the publisher approves.
+        // null: the post keeps using its current poster until an admin approves.
         return saveWithImage('posters', userId, poster, null, async (url) => {
           await submitEdit(post.id, input(url), note)
           return post.id
@@ -94,7 +97,16 @@ export function PostForm({ post, userId, onClose }: { post?: PostDetail; userId:
     },
     onSuccess: (id) => {
       queryClient.invalidateQueries({ queryKey: [suggesting ? 'edits' : 'posts'] })
-      toast(suggesting ? 'Change request sent' : post ? 'Changes saved' : 'Post published')
+      queryClient.invalidateQueries({ queryKey: ['approvals'] })
+      toast(
+        suggesting
+          ? 'Change request sent'
+          : !adminRole
+            ? 'Sent to the admins for approval'
+            : post
+              ? 'Changes saved'
+              : 'Post published',
+      )
       onClose()
       navigate(`/post/${id}`)
     },
@@ -133,9 +145,10 @@ export function PostForm({ post, userId, onClose }: { post?: PostDetail; userId:
         <form onSubmit={submit} className="space-y-5">
           {suggesting && (
             <p className="text-muted">
-              Change what needs fixing. The post stays as it is until {post.author.username} or an admin approves your request.
+              Change what needs fixing. The post stays as it is until an admin approves your request.
             </p>
           )}
+          {!suggesting && <ApprovalNote />}
           <div className="grid gap-x-8 gap-y-5 lg:grid-cols-2">
             <div className="min-w-0 space-y-5">
               <div>
@@ -271,7 +284,15 @@ export function PostForm({ post, userId, onClose }: { post?: PostDetail; userId:
                 Cancel
               </button>
               <button className="btn-primary" disabled={save.isPending}>
-                {save.isPending ? 'Saving…' : suggesting ? 'Send request' : post ? 'Save changes' : 'Publish post'}
+                {save.isPending
+                  ? 'Saving…'
+                  : suggesting
+                    ? 'Send request'
+                    : !adminRole
+                      ? 'Send for approval'
+                      : post
+                        ? 'Save changes'
+                        : 'Publish post'}
               </button>
             </div>
           </div>

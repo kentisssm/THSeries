@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Pencil, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
+import { ReviewBanner } from '../components/Approvals'
 import { ArtistForm } from '../components/ArtistForm'
 import { Bio } from '../components/Bio'
 import { ArtistPhoto } from '../components/Images'
@@ -63,6 +64,7 @@ export function ArtistPage() {
 
   return (
     <>
+      <ReviewBanner item={{ kind: 'artist', id, name: artist.name }} review={artist.review} />
       {/* Phones: the details sit beside the photo, with the name and the rest below. Larger screens: all beside it,
           and on computers the buttons move up beside the name. */}
       <header className="grid grid-cols-[min(11rem,46%)_minmax(0,1fr)] gap-x-4 sm:grid-cols-[16rem_minmax(0,1fr)] sm:grid-rows-[auto_auto_auto_1fr] sm:gap-x-8 lg:grid-cols-[16rem_minmax(0,1fr)_auto] lg:grid-rows-[auto_auto_1fr]">
