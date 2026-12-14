@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { CalendarDays, Clock, DoorOpen, ExternalLink, MapPin, Pencil, Ticket, Trash2 } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { useNavigate, useParams } from 'react-router-dom'
 import { ReviewBanner } from '../components/Approvals'
 import { Comments } from '../components/Comments'
 import { EventBadge } from '../components/EventBadge'
@@ -103,12 +103,6 @@ export function EventPage() {
             <div className="min-w-0 flex-1 basis-72">
               <EventBadge event={event} className="inline-block px-2.5 py-1 text-sm" />
               <h1 className="mt-3 text-4xl leading-none font-bold break-words sm:text-6xl">{event.name}</h1>
-              <p className="mt-3 text-sm text-muted">
-                Added by{' '}
-                <Link to={`/profile/${event.author.id}`} className="font-semibold text-ink hover:underline">
-                  {event.author.username}
-                </Link>
-              </p>
             </div>
             {(user?.id === event.user_id || adminRole) && (
               <div className="flex gap-2">
