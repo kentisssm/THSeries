@@ -8,18 +8,22 @@ import { PopupLink } from './PopupLink'
 import { PostBadges } from './PostBadges'
 
 const SECONDS = 5
+const COMING = {
+  gold: { border: 'border-gold/60', date: 'bg-gold' },
+  violet: { border: 'border-violet/60', date: 'bg-violet' },
+}
 const lessMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches
 
 /** One series at a time. Moves on by itself, and by swiping, the arrows or the dots. Looks the same in both themes. */
 export function PosterSlides({
   posts,
   label,
-  upcoming = false,
+  coming,
 }: {
   posts: Post[]
   label: string
-  /** Not out yet, so the date is when they start. */
-  upcoming?: boolean
+  /** Not out yet, so the date is when they start. The colour of its section. */
+  coming?: 'gold' | 'violet'
 }) {
   const track = useRef<HTMLUListElement>(null)
   const ghost = useRef<HTMLDivElement>(null)
@@ -64,7 +68,7 @@ export function PosterSlides({
       role="group"
       aria-roledescription="carousel"
       aria-label={label}
-      className={`relative overflow-hidden rounded-xl border bg-deep text-white ${upcoming ? 'border-gold/60' : 'border-line/50'}`}
+      className={`relative overflow-hidden rounded-xl border bg-deep text-white ${coming ? COMING[coming].border : 'border-line/50'}`}
       onPointerEnter={(e) => e.pointerType === 'mouse' && setBusy(true)}
       onPointerLeave={() => setBusy(false)}
       onFocus={(e) => e.target.matches(':focus-visible') && setBusy(true)}
@@ -107,9 +111,9 @@ export function PosterSlides({
                     {post.title}
                   </PopupLink>
                 </h3>
-                {upcoming ? (
+                {coming ? (
                   <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm font-medium sm:text-base">
-                    <span className="rounded bg-gold px-2 py-0.5 font-semibold text-deep">
+                    <span className={`rounded px-2 py-0.5 font-semibold text-deep ${COMING[coming].date}`}>
                       Coming {releaseDate(post, true)}
                     </span>
                     {post.episodes && plural(post.episodes, 'episode')}

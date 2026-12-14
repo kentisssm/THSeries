@@ -1,5 +1,5 @@
 import { statusOf } from '../lib/format'
-import type { ReleaseStatus, Review } from '../lib/types'
+import type { ReleaseStatus, Review, Visibility } from '../lib/types'
 import { ReviewBadge } from './Approvals'
 
 const LOOK: Record<ReleaseStatus, string> = {
@@ -13,7 +13,7 @@ export function PostBadges({
   post,
   className,
 }: {
-  post: Parameters<typeof statusOf>[0] & { review?: Review }
+  post: Parameters<typeof statusOf>[0] & { review?: Review; visibility?: Visibility }
   className: string
 }) {
   const status = statusOf(post)
@@ -24,8 +24,13 @@ export function PostBadges({
       >
         {post.type}
       </span>
-      {status && (
+      {post.visibility === 'soon' ? (
+        <span className={`rounded bg-violet font-semibold text-deep ${className}`}>Coming Soon</span>
+      ) : status && (
         <span className={`rounded font-semibold ${LOOK[status]} ${className}`}>{status}</span>
+      )}
+      {post.visibility === 'hidden' && (
+        <span className={`rounded bg-violet font-semibold text-deep ${className}`}>Hidden</span>
       )}
       <ReviewBadge review={post.review} className={className} />
     </>

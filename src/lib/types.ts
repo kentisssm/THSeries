@@ -91,8 +91,13 @@ export interface Event {
   artists: CastMember[]
 }
 
+/** public: everywhere. soon: only on Home, under Coming Soon. hidden: only admins see it. */
+export type Visibility = 'public' | 'soon' | 'hidden'
+
 /** A row of the posts_with_stats view, joined with its author. */
 export interface Post {
+  /** Missing until 20270110000000_hidden_posts.sql has been run. */
+  visibility?: Visibility
   /** Missing until 20270102000000_approvals.sql has been run. */
   review?: Review
   id: string

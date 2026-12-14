@@ -1,12 +1,12 @@
 import { useQuery } from '@tanstack/react-query'
-import { CalendarDays, Hourglass, Tv, type LucideIcon } from 'lucide-react'
+import { CalendarDays, Hourglass, Sparkles, Tv, type LucideIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { Link, Navigate, useSearchParams } from 'react-router-dom'
 import { Poster } from '../components/Images'
 import { PopupLink } from '../components/PopupLink'
 import { PosterSlides } from '../components/PosterSlides'
 import { ErrorState, Spinner } from '../components/ui'
-import { listRunningSeries, listSchedule } from '../lib/api'
+import { listComingSoon, listRunningSeries, listSchedule } from '../lib/api'
 import { WEEKDAYS } from '../lib/constants'
 import { airsNow, dateText, firstDay, statusOf, weekday } from '../lib/format'
 import { useTitle, useToday } from '../lib/hooks'
@@ -41,13 +41,14 @@ function Section({
   )
 }
 
-/** Today's series, every series still to come, and the whole week as the admins set it. */
+/** Today's series, every series still to come, what the admins announced early, and the whole week as the admins set it. */
 export function HomePage() {
   useTitle()
   const today = useToday()
   const [params] = useSearchParams()
   const { data, error, isPending, refetch } = useQuery({ queryKey: ['posts', 'schedule'], queryFn: listSchedule })
   const running = useQuery({ queryKey: ['posts', 'running'], queryFn: listRunningSeries })
+  const { data: soon = [] } = useQuery({ queryKey: ['posts', 'soon'], queryFn: listComingSoon })
 
   // The feed used to be here, so older links to a search or genre still arrive at this address.
   if (['q', 'type', 'genre', 'year', 'sort'].some((key) => params.has(key))) {
@@ -91,8 +92,14 @@ export function HomePage() {
             key={upcoming.map((p) => p.id).join()}
             posts={upcoming}
             label="Upcoming series"
-            upcoming
+            coming="gold"
           />
+        </Section>
+      )}
+
+      {soon.length > 0 && (
+        <Section title="Coming Soon" note="Something to look forward to" icon={Sparkles} colour="bg-violet text-deep">
+          <PosterSlides key={soon.map((p) => p.id).join()} posts={soon} label="Coming soon" coming="violet" />
         </Section>
       )}
 

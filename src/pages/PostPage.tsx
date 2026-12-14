@@ -12,6 +12,7 @@ import { PostBadges } from '../components/PostBadges'
 import { RatingPanel } from '../components/Rating'
 import { ReportButton } from '../components/ReportButton'
 import { ErrorState, Spinner } from '../components/ui'
+import { VisibilityBanner, VisibilityButtons } from '../components/Visibility'
 import { useAuth } from '../context/AuthContext'
 import { usePostModal } from '../context/PostModalContext'
 import { useToast } from '../context/ToastContext'
@@ -53,7 +54,7 @@ function PostView({ post }: { post: PostDetail }) {
   const direct = reviews || (mine && post.review !== 'approved')
 
   // Wait for the login check, so authors opening their own post are not counted.
-  const countable = !loading && !mine && published
+  const countable = !loading && !mine && published && post.visibility !== 'hidden'
   useEffect(() => {
     if (countable) recordVisit(post.id)
   }, [countable, post.id])
@@ -87,6 +88,7 @@ function PostView({ post }: { post: PostDetail }) {
         review={post.review}
         newArtists={post.artists.filter((a) => a.review === 'pending').map((a) => a.name)}
       />
+      {adminRole && published && <VisibilityBanner post={post} />}
       {/* Phones: poster beside the title, the rest below. Tablets: poster beside everything.
           Wide screens: comments get their own column. */}
       <div className="grid grid-cols-[7.5rem_minmax(0,1fr)] gap-x-4 gap-y-6 md:grid-cols-[17rem_minmax(0,1fr)] md:grid-rows-[auto_auto_1fr] md:gap-x-8 md:gap-y-8 @min-[82rem]:grid-cols-[20rem_minmax(0,1fr)_minmax(0,26rem)] @min-[82rem]:grid-rows-[auto_1fr] @min-[82rem]:gap-x-10">
@@ -152,6 +154,7 @@ function PostView({ post }: { post: PostDetail }) {
                   <Pencil className="size-4" aria-hidden /> Edit
                 </button>
               )}
+              {adminRole && published && (post.visibility ?? 'public') === 'public' && <VisibilityButtons post={post} />}
               {(mine || adminRole) && (
                 <button type="button" className="btn-outline" onClick={() => setConfirming(true)}>
                   <Trash2 className="size-4" aria-hidden /> Delete

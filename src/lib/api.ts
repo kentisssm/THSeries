@@ -1,8 +1,9 @@
 import { PAGE_SIZE, shownPart } from './constants'
-import { today } from './format'
+import { firstDay, today } from './format'
 import { supabase } from './supabase'
 import type {
   Account,
+  Visibility,
   AccountDetails,
   AccountFilter,
   AdminRole,
@@ -70,6 +71,19 @@ async function hideWaiting() {
   if (!reviewReady) reviewReady = !(await supabase.from('artists').select('review').limit(1)).error
   return reviewReady
 }
+
+let noVisibility = false
+/** Runs a search for posts everyone can see, or for all of them until 20270110000000_hidden_posts.sql has been run. */
+async function onlyPublic<T extends { error: { code: string; message: string } | null }>(
+  run: (filter: boolean) => PromiseLike<T>,
+) {
+  if (noVisibility) return run(false)
+  const result = await run(true)
+  if (result.error?.code !== '42703' || !result.error.message.includes('visibility')) return result
+  noVisibility = true
+  return run(false)
+}
+const isPublic = (post: Post) => (post.visibility ?? 'public') === 'public'
 
 export type SubmissionKind = 'post' | 'artist' | 'event'
 
@@ -139,33 +153,38 @@ export interface FeedFilters {
   sort: 'newest' | 'top' | 'rated' | 'visited'
 }
 
-export async function listFeed(filters: FeedFilters, page: number, byDay = true): Promise<Post[]> {
+/** With `all`, also what isn't in the feed, for admins. */
+export async function listFeed(filters: FeedFilters, page: number, all = false, byDay = true): Promise<Post[]> {
   const { search, type, genre, year, sort } = filters
-  let query = supabase.from('posts_with_stats').select(`*, ${AUTHOR}`)
-  if (await hideWaiting()) query = query.eq('review', 'approved')
-  if (search) query = query.ilike('title', contains(search))
-  if (type) query = query.eq('type', type)
-  if (genre) query = query.contains('genres', [genre])
-  if (year) query = query.eq('release_year', year)
-  if (sort === 'newest') {
-    query = query
-      .order('release_year', { ascending: false })
-      .order('release_month', { ascending: false, nullsFirst: false })
-    if (byDay) query = query.order('release_day', { ascending: false, nullsFirst: false })
-  }
-  if (sort === 'rated') query = query.order('rating_count', { ascending: false })
-  if (sort === 'visited') query = query.order('visit_count', { ascending: false })
-  if (sort === 'top') {
-    query = query
-      .order('avg_rating', { ascending: false, nullsFirst: false })
-      .order('rating_count', { ascending: false })
-  }
-  const { data, error } = await query
-    .order('created_at', { ascending: false })
-    .order('id') // tie-breaker, so pages never overlap
-    .range(...pageRange(page))
+  const approved = await hideWaiting()
+  const { data, error } = await onlyPublic((filter) => {
+    let query = supabase.from('posts_with_stats').select(`*, ${AUTHOR}`)
+    if (approved) query = query.eq('review', 'approved')
+    if (filter && !all) query = query.eq('visibility', 'public')
+    if (search) query = query.ilike('title', contains(search))
+    if (type) query = query.eq('type', type)
+    if (genre) query = query.contains('genres', [genre])
+    if (year) query = query.eq('release_year', year)
+    if (sort === 'newest') {
+      query = query
+        .order('release_year', { ascending: false })
+        .order('release_month', { ascending: false, nullsFirst: false })
+      if (byDay) query = query.order('release_day', { ascending: false, nullsFirst: false })
+    }
+    if (sort === 'rated') query = query.order('rating_count', { ascending: false })
+    if (sort === 'visited') query = query.order('visit_count', { ascending: false })
+    if (sort === 'top') {
+      query = query
+        .order('avg_rating', { ascending: false, nullsFirst: false })
+        .order('rating_count', { ascending: false })
+    }
+    return query
+      .order('created_at', { ascending: false })
+      .order('id') // tie-breaker, so pages never overlap
+      .range(...pageRange(page))
+  })
   // 42703: no such column, so 20261226000000_release_day.sql has not been run yet: go by month only.
-  if (error?.code === '42703' && sort === 'newest' && byDay) return listFeed(filters, page, false)
+  if (error?.code === '42703' && sort === 'newest' && byDay) return listFeed(filters, page, all, false)
   // Likewise for 20261217000000_visits.sql.
   if (error?.code === '42703' && sort === 'visited') {
     throw new Error("Most visited isn't ready yet. Pick another order for now.")
@@ -185,7 +204,7 @@ export async function listSchedule(): Promise<ScheduledPost[]> {
   if (error?.code === 'PGRST205' || error?.code === '42P01') return []
   if (error) throw error
   return (data as unknown as ScheduledPost[])
-    .filter((s) => s.post && (s.post.review ?? 'approved') === 'approved')
+    .filter((s) => s.post && (s.post.review ?? 'approved') === 'approved' && isPublic(s.post))
     .sort((a, b) => a.post.title.localeCompare(b.post.title))
 }
 
@@ -199,7 +218,38 @@ export async function listRunningSeries(): Promise<Post[]> {
   if (await hideWaiting()) query = query.eq('review', 'approved')
   const { data, error } = await query.order('title').order('id')
   if (error) throw error
-  return data as unknown as Post[]
+  return (data as unknown as Post[]).filter(isPublic)
+}
+
+const NOT_READY = "This isn't ready yet. Run 20270110000000_hidden_posts.sql in Supabase first."
+
+/** What is on Home under Coming Soon, first to come first. Not in the feed. */
+export async function listComingSoon(): Promise<Post[]> {
+  const { data, error } = await supabase
+    .from('posts_with_stats')
+    .select(`*, ${AUTHOR}`)
+    .eq('visibility', 'soon')
+    .eq('review', 'approved')
+  if (error?.code === '42703') return []
+  if (error) throw error
+  return byRelease(data as unknown as Post[])
+}
+
+/** Everything that isn't in the feed. The database sends hidden posts to admins only. */
+export async function listNotPublic(): Promise<Post[]> {
+  const { data, error } = await supabase.from('posts_with_stats').select(`*, ${AUTHOR}`).neq('visibility', 'public')
+  if (error?.code === '42703') throw new Error(NOT_READY)
+  if (error) throw error
+  return byRelease(data as unknown as Post[])
+}
+
+const byRelease = (posts: Post[]) =>
+  posts.sort((a, b) => firstDay(a).localeCompare(firstDay(b)) || a.title.localeCompare(b.title))
+
+export async function setVisibility(postId: string, visibility: Visibility) {
+  const { error } = await supabase.rpc('set_post_visibility', { p_id: postId, p_visibility: visibility })
+  if (error?.code === 'PGRST202') throw new Error(NOT_READY)
+  if (error) throw error
 }
 
 export async function addToSchedule(postId: string, weekday: number) {
@@ -217,10 +267,10 @@ export async function removeFromSchedule(postId: string, weekday: number) {
 
 /** Release years that have posts, newest first, and genres that have posts, most used first. Supabase returns at most 1,000 rows, so very old years can drop off. */
 export async function listPostFilters() {
-  const { data, error } = await supabase
-    .from('posts')
-    .select('release_year, genres')
-    .order('release_year', { ascending: false })
+  const { data, error } = await onlyPublic((filter) => {
+    const query = supabase.from('posts').select('release_year, genres')
+    return (filter ? query.eq('visibility', 'public') : query).order('release_year', { ascending: false })
+  })
   if (error) throw error
   const rows = data as Pick<Post, 'release_year' | 'genres'>[]
   const uses = new Map<string, number>()
@@ -254,13 +304,13 @@ export async function recordVisit(postId: string) {
 }
 
 export async function listPostsByUser(userId: string, page: number) {
-  const { data, error } = await supabase
-    .from('posts_with_stats')
-    .select(`*, ${AUTHOR}`)
-    .eq('user_id', userId)
-    .order('created_at', { ascending: false })
-    .order('id')
-    .range(...pageRange(page))
+  const { data, error } = await onlyPublic((filter) => {
+    const query = supabase.from('posts_with_stats').select(`*, ${AUTHOR}`).eq('user_id', userId)
+    return (filter ? query.eq('visibility', 'public') : query)
+      .order('created_at', { ascending: false })
+      .order('id')
+      .range(...pageRange(page))
+  })
   if (error) throw error
   return data as unknown as Post[]
 }
@@ -276,9 +326,9 @@ export async function listPostsByArtist(artistId: string): Promise<CreditedPost[
     .order('release_year', { ascending: false })
     .order('id')
   if (error) throw error
-  return (data as unknown as (Post & { post_artists: { part?: StoredPart | null }[] })[]).map(
-    ({ post_artists, ...post }) => ({ ...post, part: post_artists[0]?.part ?? null }),
-  )
+  return (data as unknown as (Post & { post_artists: { part?: StoredPart | null }[] })[])
+    .filter(isPublic)
+    .map(({ post_artists, ...post }) => ({ ...post, part: post_artists[0]?.part ?? null }))
 }
 
 export async function listRatedByUser(userId: string, page: number): Promise<RatedPost[]> {
@@ -337,8 +387,9 @@ const genresError = (error: { message: string }, input: PostInput) =>
     ? new Error("More than 6 genres can't be saved yet. An admin has to run 20270109000000_all_genres.sql in Supabase first.")
     : error
 
-export async function savePost(input: PostInput) {
-  const { data, error } = await supabase.rpc('save_post', {
+/** With a visibility, also sets who can see it. Admins only. */
+export async function savePost(input: PostInput, visibility?: Visibility) {
+  const post = {
     p_id: input.id ?? null,
     p_title: input.title,
     p_type: input.type,
@@ -355,7 +406,11 @@ export async function savePost(input: PostInput) {
     ...(input.release_day !== null && { p_release_day: input.release_day }),
     ...(input.oldStatus && { p_release_status: input.oldStatus }),
     ...(input.end_date && { p_end_date: input.end_date }),
-  })
+  }
+  const { data, error } = await (visibility
+    ? supabase.rpc('save_post_as', { p_post: post, p_visibility: visibility })
+    : supabase.rpc('save_post', post))
+  if (error?.code === 'PGRST202' && visibility) throw new Error(NOT_READY)
   if (error) throw genresError(error, input)
   return data as string
 }

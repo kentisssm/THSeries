@@ -5,7 +5,7 @@ import { useToast } from '../context/ToastContext'
 import { savePost, saveWithImage, submitEdit, type ImageValue, type PostInput } from '../lib/api'
 import { ACTING_PARTS, MAX_EPISODES, POST_TYPES, shownPart, storedPart } from '../lib/constants'
 import { errorMessage, firstDay, statusOf } from '../lib/format'
-import type { CastMember, PostDetail, PostType } from '../lib/types'
+import type { CastMember, PostDetail, PostType, Visibility } from '../lib/types'
 import { ApprovalNote } from './Approvals'
 import { ArtistPicker } from './ArtistPicker'
 import { DateFields, dayOf, partsOf, type DateParts } from './DateFields'
@@ -14,13 +14,34 @@ import { ImageField } from './ImageField'
 import { ConfirmModal, Modal } from './Modal'
 import { FormError, Segmented } from './ui'
 
+const AUDIENCE: Record<Visibility, string> = {
+  public: 'Shows in the feed and everywhere else.',
+  soon: 'Shows only on Home, under Coming Soon. Not in the feed.',
+  hidden: 'Only admins can see it.',
+}
+
 /** Creates or edits a post, or requests a change. Admins edit any post; members request changes to published ones, their own too. */
-export function PostForm({ post, userId, onClose }: { post?: PostDetail; userId: string; onClose: () => void }) {
+export function PostForm({
+  post,
+  startAs = 'public',
+  userId,
+  onClose,
+}: {
+  post?: PostDetail
+  /** Who can see a new post, until the admin picks something else. */
+  startAs?: Visibility
+  userId: string
+  onClose: () => void
+}) {
   const toast = useToast()
   const queryClient = useQueryClient()
 
   const { adminRole } = useAuth()
   const suggesting = post !== undefined && !adminRole && (post.user_id !== userId || post.review === 'approved')
+  // Only for admins, and not for what still waits for approval.
+  const choosesAudience = Boolean(adminRole) && (!post?.review || post.review === 'approved')
+  const before = post?.visibility ?? 'public'
+  const [visibility, setVisibility] = useState<Visibility>(post ? before : startAs)
   const [note, setNote] = useState('')
   const [title, setTitle] = useState(post?.title ?? '')
   const [type, setType] = useState<PostType>(post?.type ?? 'Movie')
@@ -56,7 +77,7 @@ export function PostForm({ post, userId, onClose }: { post?: PostDetail; userId:
   const status = statusOf({ type, ...dates })
 
   const snapshot = JSON.stringify([
-    title, type, genres, release.year, month, dayOf(release), end.year, endMonth, dayOf(end), episodes, content, poster.url, poster.file?.name,
+    title, type, visibility, genres, release.year, month, dayOf(release), end.year, endMonth, dayOf(end), episodes, content, poster.url, poster.file?.name,
     artists.map((a) => [a.id, a.part, a.character]),
   ])
   const [initial] = useState(snapshot)
@@ -92,7 +113,9 @@ export function PostForm({ post, userId, onClose }: { post?: PostDetail; userId:
           return post.id
         })
       }
-      return saveWithImage('posters', userId, poster, post?.poster_url ?? null, (url) => savePost(input(url)))
+      return saveWithImage('posters', userId, poster, post?.poster_url ?? null, (url) =>
+        savePost(input(url), choosesAudience && visibility !== before ? visibility : undefined),
+      )
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: [suggesting ? 'edits' : 'posts'] })
@@ -104,7 +127,11 @@ export function PostForm({ post, userId, onClose }: { post?: PostDetail; userId:
             ? 'Sent to the admins for approval'
             : post
               ? 'Changes saved'
-              : 'Post published',
+              : visibility === 'public'
+                ? 'Post published'
+                : visibility === 'soon'
+                  ? 'Added to Coming Soon'
+                  : 'Saved as hidden',
       )
       onClose()
     },
@@ -216,6 +243,25 @@ export function PostForm({ post, userId, onClose }: { post?: PostDetail; userId:
                 )}
               </div>
 
+              {choosesAudience && (
+                <div>
+                  <span className="label">Who can see this</span>
+                  <div className="w-fit">
+                    <Segmented
+                      label="Who can see this"
+                      options={[
+                        { value: 'public', label: 'Everyone' },
+                        { value: 'soon', label: 'Coming Soon' },
+                        { value: 'hidden', label: 'Hidden' },
+                      ]}
+                      value={visibility}
+                      onChange={setVisibility}
+                    />
+                  </div>
+                  <p className="mt-2 text-sm text-muted">{AUDIENCE[visibility]}</p>
+                </div>
+              )}
+
               <div>
                 <label htmlFor="post-content" className="label">
                   Synopsis or review
@@ -271,7 +317,11 @@ export function PostForm({ post, userId, onClose }: { post?: PostDetail; userId:
                       ? 'Send for approval'
                       : post
                         ? 'Save changes'
-                        : 'Publish post'}
+                        : visibility === 'public'
+                          ? 'Publish post'
+                          : visibility === 'soon'
+                            ? 'Add to Coming Soon'
+                            : 'Save as hidden'}
               </button>
             </div>
           </div>

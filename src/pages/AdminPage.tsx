@@ -2,12 +2,14 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useState, type ReactNode } from 'react'
 import { Link, Navigate, useSearchParams } from 'react-router-dom'
 import { ApprovalQueue, useApprovalCounts } from '../components/Approvals'
+import { ComingSoonEditor } from '../components/ComingSoonEditor'
 import { Avatar } from '../components/Images'
 import { ConfirmModal, Modal } from '../components/Modal'
 import { LoadMore } from '../components/PostGrid'
 import { ScheduleEditor } from '../components/ScheduleEditor'
 import { SearchBox } from '../components/SearchBox'
 import { EmptyState, ErrorState, FormError, Segmented, Spinner } from '../components/ui'
+import { VisibilityButtons } from '../components/Visibility'
 import { useAuth } from '../context/AuthContext'
 import { useToast } from '../context/ToastContext'
 import {
@@ -29,7 +31,7 @@ import type { Account, AccountFilter, Post, Report, ReportAction } from '../lib/
 import { ReviewRequests } from './EditsPage'
 import { NotFoundPage } from './NotFoundPage'
 
-const TABS = ['approvals', 'schedule', 'reports', 'accounts', 'posts'] as const
+const TABS = ['approvals', 'schedule', 'soon', 'reports', 'accounts', 'posts'] as const
 type Tab = (typeof TABS)[number]
 
 export default function AdminPage() {
@@ -54,6 +56,7 @@ export default function AdminPage() {
           options={[
             { value: 'approvals', label: total ? `Approval (${total})` : 'Approval' },
             { value: 'schedule', label: 'Schedule' },
+            { value: 'soon', label: 'Coming Soon' },
             { value: 'reports', label: 'Reports' },
             { value: 'accounts', label: 'Accounts' },
             { value: 'posts', label: 'Posts' },
@@ -64,6 +67,7 @@ export default function AdminPage() {
       </div>
       {tab === 'approvals' && <Approval userId={user.id} />}
       {tab === 'schedule' && <ScheduleEditor />}
+      {tab === 'soon' && <ComingSoonEditor />}
       {tab === 'reports' && <Reports />}
       {tab === 'accounts' && <Accounts isSuper={adminRole === 'super_admin'} />}
       {tab === 'posts' && <Posts />}
@@ -570,7 +574,7 @@ function Posts() {
   const [search, setSearch] = useState('')
   const [deleting, setDeleting] = useState<Post | null>(null)
   const query = usePaged(['posts', 'admin', search], (page) =>
-    listFeed({ search, type: null, genre: null, year: null, sort: 'newest' }, page),
+    listFeed({ search, type: null, genre: null, year: null, sort: 'newest' }, page, true),
   )
   const remove = useAdminAction(
     (post: Post) => deletePost(post),
@@ -592,16 +596,21 @@ function Posts() {
               </Link>
               <p className="text-sm text-muted">
                 {p.type}, {p.release_year}. Posted by {p.author.username} {timeAgo(p.created_at)}.
+                {p.visibility === 'hidden' && <strong className="font-semibold text-ink"> Hidden.</strong>}
+                {p.visibility === 'soon' && <strong className="font-semibold text-ink"> Only in Coming Soon.</strong>}
               </p>
             </div>
-            <button
-              type="button"
-              className="btn-outline"
-              aria-label={`Delete ${p.title}`}
-              onClick={() => setDeleting(p)}
-            >
-              Delete
-            </button>
+            <div className="flex flex-wrap gap-2">
+              <VisibilityButtons post={p} />
+              <button
+                type="button"
+                className="btn-outline"
+                aria-label={`Delete ${p.title}`}
+                onClick={() => setDeleting(p)}
+              >
+                Delete
+              </button>
+            </div>
           </div>
         )}
       </PagedList>
