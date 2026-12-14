@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { ReviewBanner } from '../components/Approvals'
 import { Comments } from '../components/Comments'
-import { Avatar, Poster } from '../components/Images'
+import { ArtistPhoto, Avatar, Poster } from '../components/Images'
 import { ListButtons } from '../components/ListButtons'
 import { ConfirmModal } from '../components/Modal'
 import { PopupLink, usePopupClose } from '../components/PopupLink'
@@ -184,18 +184,28 @@ function PostView({ post }: { post: PostDetail }) {
                   return (
                     <div key={part} className="grid gap-x-4 gap-y-1 py-4 sm:grid-cols-[7rem_minmax(0,1fr)]">
                       <h3 className="font-sans text-sm font-medium text-muted sm:pt-1">{part}</h3>
-                      <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(19rem,100%),1fr))] gap-x-6 gap-y-3 font-display text-2xl leading-tight">
+                      <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(19rem,100%),1fr))] gap-x-6 gap-y-4 font-display text-xl leading-tight">
                         {people.map((a) => (
                           <li key={a.id} className="min-w-0 break-words">
-                            <PopupLink
-                              to={`/artists/${a.id}`}
-                              className="font-semibold uppercase decoration-sky decoration-2 underline-offset-4 hover:underline"
-                            >
-                              {a.name}
+                            <PopupLink to={`/artists/${a.id}`} className="group flex items-center gap-3">
+                              {/* The name is right next to it, so screen readers skip the photo. */}
+                              <span
+                                aria-hidden
+                                className="block w-14 shrink-0 overflow-hidden rounded-lg border border-line/50 group-hover:border-sky [&_div_div]:text-xl"
+                              >
+                                <ArtistPhoto src={a.photo_url} name={a.name} />
+                              </span>
+                              <span className="min-w-0">
+                                <span className="block font-semibold uppercase decoration-sky decoration-2 underline-offset-4 group-hover:underline">
+                                  {a.name}
+                                </span>
+                                {a.character && (
+                                  <span className="mt-0.5 block font-sans text-base leading-snug text-muted">
+                                    as {a.character}
+                                  </span>
+                                )}
+                              </span>
                             </PopupLink>
-                            {a.character && (
-                              <p className="font-sans text-base leading-snug break-words text-muted">as {a.character}</p>
-                            )}
                           </li>
                         ))}
                       </ul>
