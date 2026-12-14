@@ -1,14 +1,15 @@
 import { useQuery } from '@tanstack/react-query'
-import { Plus } from 'lucide-react'
+import { Plus, SlidersHorizontal } from 'lucide-react'
+import { useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useOutletContext, useSearchParams } from 'react-router-dom'
 import { PostGrid } from '../components/PostGrid'
 import { SearchBox } from '../components/SearchBox'
-import { Chip, EmptyState, Segmented } from '../components/ui'
+import { Chip, CountBadge, EmptyState, Segmented } from '../components/ui'
 import { usePostModal } from '../context/PostModalContext'
 import { listFeed, listPostYears, type FeedFilters } from '../lib/api'
 import { GENRES, MAX_YEAR, MIN_YEAR } from '../lib/constants'
-import { useMediaQuery, useTitle } from '../lib/hooks'
+import { useDismiss, useTitle } from '../lib/hooks'
 
 const SORTS: Record<FeedFilters['sort'], string> = {
   newest: 'Newest',
@@ -20,8 +21,9 @@ const SORTS: Record<FeedFilters['sort'], string> = {
 export function FeedPage() {
   useTitle()
   const openPostForm = usePostModal()
-  // On phones the search and filters stay on the page: in the header they would cover a third of the screen.
-  const toolbarInHeader = useMediaQuery('(width >= 48rem)')
+  // Phones show the search and one button that opens the filters; larger screens show them all in a line.
+  const [filtersOpen, setFiltersOpen] = useState(false)
+  const toolbarRef = useDismiss<HTMLDivElement>(filtersOpen, () => setFiltersOpen(false))
   const headerSlot = useOutletContext<HTMLElement | null>()
   // Filters live in the URL so a filtered feed can be shared and survives Back.
   const [params, setParams] = useSearchParams()
@@ -38,6 +40,9 @@ export function FeedPage() {
   }
   const filtered = Boolean(filters.search || filters.type || filters.genre || filters.year)
 
+  // What the closed filter panel hides on phones.
+  const active = [filters.type, filters.year, filters.sort !== 'newest'].filter(Boolean).length
+
   // Starts with 'posts' so it refreshes whenever posts change.
   const { data: years = [] } = useQuery({ queryKey: ['posts', 'years'], queryFn: listPostYears })
   // A shared link can hold a year that has no posts (any more).
@@ -52,9 +57,30 @@ export function FeedPage() {
   }
 
   const toolbar = (
-    <div className="flex flex-col gap-2 max-md:mt-3 sm:gap-3 md:flex-row md:items-center">
+    <div ref={toolbarRef} className="flex items-center gap-2 md:gap-3">
       <SearchBox label="Search titles" value={filters.search} onChange={(v) => set('q', v)} />
-      <div className="flex shrink-0 flex-col gap-2 sm:flex-row sm:gap-3">
+      <button
+        type="button"
+        className={`relative flex w-10.5 shrink-0 items-center self-stretch justify-center rounded-md border transition-colors md:hidden ${
+          filtersOpen ? 'border-accent bg-accent text-white' : 'border-line/50 bg-surface text-muted'
+        }`}
+        aria-label={active ? `Filters, ${active} on` : 'Filters'}
+        aria-expanded={filtersOpen}
+        aria-controls="feed-filters"
+        onClick={() => setFiltersOpen(!filtersOpen)}
+      >
+        <SlidersHorizontal className="size-5" aria-hidden />
+        <span className="absolute -top-2 -right-2 size-6">
+          <CountBadge count={active} />
+        </span>
+      </button>
+      {/* On phones this drops down over the page, so opening it doesn't move the posts. */}
+      <div
+        id="feed-filters"
+        className={`shrink-0 gap-3 max-md:absolute max-md:inset-x-0 max-md:top-full max-md:flex-col max-md:border-y max-md:border-line/50 max-md:bg-panel max-md:px-page max-md:py-3 max-md:shadow-lg max-md:shadow-deep/30 md:flex ${
+          filtersOpen ? 'flex' : 'hidden'
+        }`}
+      >
         <Segmented
           label="Type"
           options={[
@@ -65,7 +91,7 @@ export function FeedPage() {
           value={filters.type ?? 'all'}
           onChange={(v) => set('type', v === 'all' ? null : v)}
         />
-        <div className="grid flex-1 grid-cols-2 gap-2 sm:gap-3 md:grid-cols-[7rem_9rem]">
+        <div className="grid flex-1 grid-cols-2 gap-3 md:grid-cols-[7rem_9rem]">
           <select
             aria-label="Year"
             className="field"
@@ -106,7 +132,7 @@ export function FeedPage() {
         </button>
       </div>
 
-      {toolbarInHeader ? headerSlot && createPortal(toolbar, headerSlot) : toolbar}
+      {headerSlot && createPortal(toolbar, headerSlot)}
 
       <div
         role="group"

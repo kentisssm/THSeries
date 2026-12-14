@@ -53,7 +53,7 @@ export function Layout() {
               Artists
             </NavLink>
           </nav>
-          {/* Beside the links on computers, on its own line below them on tablets. */}
+          {/* Beside the links on computers, on its own line below them on tablets and phones. */}
           <div
             ref={setHeaderSlot}
             className="order-last w-full pb-3 empty:hidden xl:order-none xl:w-auto xl:min-w-0 xl:flex-1 xl:pb-0"
