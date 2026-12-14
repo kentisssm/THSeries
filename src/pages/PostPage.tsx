@@ -158,7 +158,7 @@ function PostView({ post }: { post: PostDetail }) {
             </h2>
             {/* Set like the billing block at the foot of a film poster. */}
             <div className="mt-3 divide-y divide-line/50">
-              {[...CAST_PARTS, 'Creator' as const].map((part) => {
+              {[...CAST_PARTS, 'Creator' as const, 'Mascot' as const].map((part) => {
                 const people = post.artists.filter((a) => a.part === part)
                 if (!people.length) return null
                 return (

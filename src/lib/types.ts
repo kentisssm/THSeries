@@ -1,7 +1,7 @@
 export type PostType = 'Movie' | 'Series'
 /** Where a series is in its run. */
 export type ReleaseStatus = 'Upcoming' | 'Ongoing' | 'Completed'
-export type ArtistRole = 'Actor' | 'Director' | 'Writer' | 'Creator'
+export type ArtistRole = 'Actor' | 'Director' | 'Writer' | 'Creator' | 'Mascot'
 
 export type Gender = 'Male' | 'Female' | 'Non-binary' | 'Other'
 
