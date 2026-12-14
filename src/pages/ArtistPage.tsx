@@ -3,6 +3,7 @@ import { Pencil, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { ArtistForm } from '../components/ArtistForm'
+import { Bio } from '../components/Bio'
 import { ArtistPhoto } from '../components/Images'
 import { ConfirmModal } from '../components/Modal'
 import { PostGrid } from '../components/PostGrid'
@@ -84,9 +85,7 @@ export function ArtistPage() {
         )}
         <div className="min-w-0 max-sm:col-span-2 sm:col-start-2 lg:col-span-2 lg:row-start-3">
           <SocialLinks artist={artist} className="mt-5" />
-          {artist.bio && (
-            <p className="mt-5 text-justify leading-relaxed whitespace-pre-wrap lg:text-lg lg:leading-loose">{artist.bio}</p>
-          )}
+          {artist.bio && <Bio key={id} text={artist.bio} />}
           {waiting.length > 0 && (
             <Link
               to={adminRole ? '/edits?kind=artists' : '/edits?tab=sent&kind=artists'}

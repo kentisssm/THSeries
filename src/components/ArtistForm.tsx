@@ -2,8 +2,8 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState, type FormEvent } from 'react'
 import { useToast } from '../context/ToastContext'
 import { createArtist, saveWithImage, submitArtistEdit, updateArtist, type ImageValue } from '../lib/api'
-import { ARTIST_ROLES, GENDERS, SOCIALS } from '../lib/constants'
-import { ageOf, errorMessage, socialName, zodiacOf } from '../lib/format'
+import { ARTIST_ROLES, BIO_WORDS, GENDERS, SOCIALS } from '../lib/constants'
+import { ageOf, errorMessage, plural, socialName, wordCount, zodiacOf } from '../lib/format'
 import type { Artist, ArtistRole, Gender } from '../lib/types'
 import { ImageField } from './ImageField'
 import { Modal } from './Modal'
@@ -37,6 +37,7 @@ export function ArtistForm({
     tiktok: artist?.tiktok ?? '',
     x: artist?.x ?? '',
   })
+  const words = wordCount(bio)
   const [note, setNote] = useState('')
   const [photo, setPhoto] = useState<ImageValue>({ url: artist?.photo_url ?? '', file: null })
 
@@ -227,16 +228,27 @@ export function ArtistForm({
           <div className="min-w-0 space-y-5">
             <div>
               <label htmlFor="artist-bio" className="label">
-                Short bio <span className="font-normal text-muted">(optional)</span>
+                Bio <span className="font-normal text-muted">(up to {BIO_WORDS.toLocaleString()} words, optional)</span>
               </label>
               <textarea
                 id="artist-bio"
                 className="field"
-                rows={6}
-                maxLength={1000}
+                rows={10}
+                maxLength={10000}
+                aria-describedby="artist-bio-count"
                 value={bio}
-                onChange={(e) => setBio(e.target.value)}
+                onChange={(e) => {
+                  const { value } = e.target
+                  const over = wordCount(value) - BIO_WORDS
+                  e.target.setCustomValidity(over > 0 ? `The bio is ${plural(over, 'word')} too long.` : '')
+                  setBio(value)
+                }}
               />
+              <p id="artist-bio-count" className={`mt-1.5 text-sm ${words > BIO_WORDS ? 'font-semibold' : 'text-muted'}`}>
+                {words > BIO_WORDS
+                  ? `${plural(words - BIO_WORDS, 'word')} too long`
+                  : `${plural(words, 'word')}. Leave an empty line to start a new paragraph.`}
+              </p>
             </div>
             <ImageField linkOnly label="Photo" value={photo} onChange={setPhoto} />
           </div>

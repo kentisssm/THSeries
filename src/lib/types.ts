@@ -46,6 +46,22 @@ export interface CastMember extends Artist {
   character: string
 }
 
+/** A fan meet or event. */
+export interface Event {
+  id: string
+  user_id: string
+  name: string
+  /** YYYY-MM-DD, on the calendar at the venue. */
+  event_date: string
+  /** HH:MM:SS, on the clock at the venue. Null when not announced. */
+  event_time: string | null
+  location: string
+  poster_url: string | null
+  created_at: string
+  author: Author
+  artists: CastMember[]
+}
+
 /** A row of the posts_with_stats view, joined with its author. */
 export interface Post {
   id: string

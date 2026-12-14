@@ -31,6 +31,12 @@ export function LiveUpdates() {
     }
   }, [queryClient, userId])
 
+  // On its own, because a missing table would stop the others: it needs 20261229000000_events.sql.
+  useEffect(
+    () => watchTables('events', ['events'], () => queryClient.invalidateQueries({ queryKey: ['events'] })),
+    [queryClient],
+  )
+
   useEffect(() => {
     const waiting = new Set<string>()
     let everything = false

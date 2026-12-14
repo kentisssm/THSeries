@@ -20,7 +20,7 @@ import {
   type EditTab,
 } from '../lib/api'
 import { SOCIALS } from '../lib/constants'
-import { birthdayText, endDate, errorMessage, plural, releaseDate, timeAgo } from '../lib/format'
+import { birthdayText, dateText, errorMessage, plural, releaseDate, timeAgo } from '../lib/format'
 import { usePaged, useTitle } from '../lib/hooks'
 import type { ArtistEdit, CastMember, PostEdit } from '../lib/types'
 
@@ -266,7 +266,7 @@ const ARTIST_FIELDS = [
   { key: 'birthday', label: 'Birthday' },
   { key: 'nationality', label: 'Nationality' },
   ...SOCIALS,
-  { key: 'bio', label: 'Short bio' },
+  { key: 'bio', label: 'Bio' },
 ] as const
 
 function ArtistEditCard({ edit, sent, onAction }: CardProps<ArtistEdit>) {
@@ -309,7 +309,7 @@ function PostEditCard({ edit, sent, onAction }: CardProps<PostEdit>) {
       {(c.release_year !== undefined || c.release_month !== undefined || c.release_day !== undefined) &&
         text('Release date', releaseDate(post), releaseDate({ ...post, ...c }))}
       {c.end_date !== undefined &&
-        text('End date', post.end_date ? endDate(post.end_date) : 'Not set', c.end_date ? endDate(c.end_date) : 'Not set')}
+        text('End date', post.end_date ? dateText(post.end_date) : 'Not set', c.end_date ? dateText(c.end_date) : 'Not set')}
       {c.release_status !== undefined &&
         text('Status', post.release_status ?? 'Not set', c.release_status ?? 'Not set')}
       {c.episodes !== undefined &&

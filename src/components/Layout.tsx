@@ -1,4 +1,4 @@
-import { Clapperboard, Lock, LogIn, MessageCircle, Plus, ShieldCheck, UserRound, UsersRound } from 'lucide-react'
+import { CalendarDays, Clapperboard, Lock, LogIn, MessageCircle, Plus, ShieldCheck, UserRound, UsersRound } from 'lucide-react'
 import { useState } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
@@ -41,7 +41,7 @@ export function Layout() {
       </a>
 
       <header className="sticky top-0 z-30 border-b border-line/50 bg-panel">
-        <div className="flex flex-wrap items-center gap-x-8 px-page xl:flex-nowrap xl:gap-x-6">
+        <div className="flex flex-wrap items-center gap-x-8 px-page min-[85rem]:flex-nowrap min-[85rem]:gap-x-6">
           <Link to="/" className="font-display text-3xl font-bold tracking-tight">
             TH<span className="text-sky">Series</span>
           </Link>
@@ -52,11 +52,14 @@ export function Layout() {
             <NavLink to="/artists" className={topLink}>
               Artists
             </NavLink>
+            <NavLink to="/events" className={topLink}>
+              FanMeet/Event
+            </NavLink>
           </nav>
           {/* Beside the links on computers, on its own line below them on tablets and phones. */}
           <div
             ref={setHeaderSlot}
-            className="order-last w-full pb-3 empty:hidden xl:order-none xl:w-auto xl:min-w-0 xl:flex-1 xl:pb-0"
+            className="order-last w-full pb-3 empty:hidden min-[85rem]:order-none min-[85rem]:w-auto min-[85rem]:min-w-0 min-[85rem]:flex-1 min-[85rem]:pb-0"
           />
           <div className="ml-auto flex h-15 items-center sm:gap-1">
             {adminRole && (
@@ -121,6 +124,9 @@ export function Layout() {
         </NavLink>
         <NavLink to="/artists" className={bottomLink}>
           <UsersRound className="size-5.5" aria-hidden /> Artists
+        </NavLink>
+        <NavLink to="/events" className={bottomLink}>
+          <CalendarDays className="size-5.5" aria-hidden /> Events
         </NavLink>
         <button type="button" className={bottomLink({ isActive: false })} onClick={() => openPostForm()}>
           <Plus className="h-5.5 w-9 rounded-full bg-accent p-0.5 text-white" aria-hidden /> New post

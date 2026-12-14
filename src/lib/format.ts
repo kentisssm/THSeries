@@ -61,11 +61,18 @@ export function releaseDate(
   return day ? `${month} ${day}, ${year}` : `${month} ${year}`
 }
 
-/** An end date (YYYY-MM-DD) written like a release date. */
-export function endDate(date: string) {
+/** A plain date (YYYY-MM-DD) written like a release date. */
+export function dateText(date: string, short = false) {
   const [release_year, release_month, release_day] = date.split('-').map(Number)
-  return releaseDate({ release_year, release_month, release_day })
+  return releaseDate({ release_year, release_month, release_day }, short)
 }
+
+export const weekday = (date: string) =>
+  new Date(date).toLocaleDateString('en', { weekday: 'long', timeZone: 'UTC' })
+
+/** "17:30:00" as "5:30 PM". */
+export const timeText = (time: string) =>
+  new Date(`2000-01-01T${time}`).toLocaleTimeString('en', { hour: 'numeric', minute: '2-digit' })
 
 /** Today here, as YYYY-MM-DD. */
 export const today = () => new Date().toLocaleDateString('en-CA')
@@ -138,6 +145,10 @@ export function socialName(site: Social, text: string) {
 
 export function plural(n: number, word: string) {
   return `${n.toLocaleString()} ${word}${n === 1 ? '' : 's'}`
+}
+
+export function wordCount(text: string) {
+  return text.trim() ? text.trim().split(/\s+/).length : 0
 }
 
 export function errorMessage(error: unknown, duplicate = 'That already exists.') {

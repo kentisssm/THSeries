@@ -1,4 +1,5 @@
 import { PAGE_SIZE } from './constants'
+import { today } from './format'
 import { supabase } from './supabase'
 import type {
   Account,
@@ -13,6 +14,7 @@ import type {
   CastPart,
   Comment,
   Conversation,
+  Event,
   Message,
   Moderation,
   ModerationAction,
@@ -545,6 +547,58 @@ export function watchComments(postId: string, onChange: () => void, onDelete: (i
     )
     .subscribe()
   return () => void supabase.removeChannel(channel)
+}
+
+// ---- Fan meets and events -------------------------------------------------
+
+const EVENT = '*, author:profiles!events_user_id_fkey(id, username, avatar_url), event_artists(artist:artists(*))'
+type EventRow = Omit<Event, 'artists'> & { event_artists: CastLink[] }
+const toEvent = ({ event_artists, ...event }: EventRow): Event => ({ ...event, artists: toCast(event_artists) })
+
+/** An event is upcoming until its day is over. The nearest comes first. */
+export async function listEvents(search: string, when: 'upcoming' | 'past', page: number) {
+  const upcoming = when === 'upcoming'
+  let query = supabase.from('events').select(EVENT)
+  query = upcoming ? query.gte('event_date', today()) : query.lt('event_date', today())
+  if (search) query = query.ilike('name', contains(search))
+  const { data, error } = await query
+    .order('event_date', { ascending: upcoming })
+    .order('event_time', { ascending: upcoming, nullsFirst: false })
+    .order('id')
+    .range(...pageRange(page))
+  if (error) throw error
+  return (data as unknown as EventRow[]).map(toEvent)
+}
+
+export async function getEvent(id: string): Promise<Event | null> {
+  if (!UUID.test(id)) return null
+  const { data, error } = await supabase.from('events').select(EVENT).eq('id', id).maybeSingle()
+  if (error) throw error
+  return data && toEvent(data as unknown as EventRow)
+}
+
+export type EventInput = Pick<Event, 'name' | 'event_date' | 'event_time' | 'location' | 'poster_url'> & {
+  id?: string
+  artistIds: string[]
+}
+
+export async function saveEvent(input: EventInput) {
+  const { data, error } = await supabase.rpc('save_event', {
+    p_id: input.id ?? null,
+    p_name: input.name,
+    p_date: input.event_date,
+    p_time: input.event_time,
+    p_location: input.location,
+    p_poster_url: input.poster_url,
+    p_artist_ids: input.artistIds,
+  })
+  if (error) throw error
+  return data as string
+}
+
+export async function deleteEvent(id: string) {
+  const { error } = await supabase.from('events').delete().eq('id', id)
+  if (error) throw error
 }
 
 // ---- Artists --------------------------------------------------------------

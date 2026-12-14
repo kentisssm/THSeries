@@ -15,7 +15,7 @@ import { usePostModal } from '../context/PostModalContext'
 import { useToast } from '../context/ToastContext'
 import { deletePost, getPost, listWaitingEdits, recordVisit } from '../lib/api'
 import { CAST_PARTS } from '../lib/constants'
-import { endDate, errorMessage, fullDate, plural, releaseDate, timeAgo } from '../lib/format'
+import { dateText, errorMessage, fullDate, plural, releaseDate, timeAgo } from '../lib/format'
 import { useTitle } from '../lib/hooks'
 import type { PostDetail } from '../lib/types'
 import { NotFoundPage } from './NotFoundPage'
@@ -82,7 +82,7 @@ function PostView({ post }: { post: PostDetail }) {
           <PostBadges post={post} className="px-2.5 py-1 text-sm" />
           <span className="mr-1 font-medium">
             {releaseDate(post)}
-            {post.type === 'Series' && post.end_date && <> – {endDate(post.end_date)}</>}
+            {post.type === 'Series' && post.end_date && <> – {dateText(post.end_date)}</>}
             {post.type === 'Series' && post.episodes && <> · {plural(post.episodes, 'episode')}</>}
           </span>
           {post.genres.map((g) => (

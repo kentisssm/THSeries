@@ -15,6 +15,7 @@
   --color-teal: #2dd4bf; /* Series cards and badges, approved */
   --color-orange: #fb923c; /* Movie cards and badges */
   --color-violet: #a78bfa; /* artist cards and roles */
+  --color-pink: #f472b6; /* fan meet and event cards */
   --color-gold: #fbbf24; /* star fills, Locked/Banned badges */
   --color-star: #fbbf24; /* star outlines */
   --color-deep: #0b1120; /* text on teal, orange, violet and gold */
@@ -31,7 +32,7 @@
 }
 
 /* The values above are the dark theme. The toggle sets data-theme on <html>, and
-   only the tokens that differ are replaced; blue, navy, teal, orange, violet and gold stay. */
+   only the tokens that differ are replaced; blue, navy, teal, orange, violet, pink and gold stay. */
 :root[data-theme='light'] {
   color-scheme: light;
   --color-canvas: #f8fafc;
@@ -163,6 +164,9 @@
   }
   .kind-series {
     --kind: var(--color-teal);
+  }
+  .kind-event {
+    --kind: var(--color-pink);
   }
   .kind-artist {
     --kind: var(--color-violet);

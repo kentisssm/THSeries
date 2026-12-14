@@ -8,6 +8,8 @@ import { ArtistPage } from './pages/ArtistPage'
 import { ArtistsPage } from './pages/ArtistsPage'
 import { ForgotPasswordPage, LoginPage, ResetPasswordPage } from './pages/AuthPages'
 import { EditsPage } from './pages/EditsPage'
+import { EventPage } from './pages/EventPage'
+import { EventsPage } from './pages/EventsPage'
 import { FeedPage } from './pages/FeedPage'
 import { FavoritesPage, WatchlistPage } from './pages/ListPages'
 import { NotFoundPage } from './pages/NotFoundPage'
@@ -38,6 +40,8 @@ export function App() {
         <Route path="post/:id" element={<PostPage />} />
         <Route path="artists" element={<ArtistsPage />} />
         <Route path="artists/:id" element={<ArtistPage />} />
+        <Route path="events" element={<EventsPage />} />
+        <Route path="events/:id" element={<EventPage />} />
         <Route path="favorites" element={<FavoritesPage />} />
         <Route path="watchlist" element={<WatchlistPage />} />
         <Route path="edits" element={<EditsPage />} />

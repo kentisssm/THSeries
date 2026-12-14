@@ -9,6 +9,9 @@ export const ACTING_PARTS: CastPart[] = ['Actor', 'Support Role', 'Guest Role']
 
 export const GENDERS: Gender[] = ['Male', 'Female', 'Non-binary', 'Other']
 
+/** The most words in an artist's bio. The database allows 10,000 characters. */
+export const BIO_WORDS = 1000
+
 export const SOCIALS: { key: Social; label: string; url: string }[] = [
   { key: 'instagram', label: 'Instagram', url: 'https://www.instagram.com/' },
   { key: 'tiktok', label: 'TikTok', url: 'https://www.tiktok.com/@' },

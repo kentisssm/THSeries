@@ -12,10 +12,13 @@ export function ArtistPicker({
   userId,
   value,
   onChange,
+  namesOnly = false,
 }: {
   userId: string
   value: CastMember[]
   onChange: (artists: CastMember[]) => void
+  /** Leaves out what each artist does and who they play. */
+  namesOnly?: boolean
 }) {
   const id = useId()
   const queryClient = useQueryClient()
@@ -59,17 +62,19 @@ export function ArtistPicker({
           {value.map((a) => (
             <li key={a.id} className="flex flex-wrap items-center gap-x-2 rounded-md border border-line/50 pl-3">
               <span className="min-w-0 flex-1 py-1 text-sm font-medium break-words">{a.name}</span>
-              <select
-                aria-label={`Role of ${a.name}`}
-                className="field my-1 w-36 shrink-0"
-                value={a.part}
-                onChange={(e) => change(a.id, { part: e.target.value as CastPart })}
-              >
-                {/* Include the artist's own role, even if it is not in the list. */}
-                {[...new Set([...CAST_PARTS, a.role, a.part])].map((p) => (
-                  <option key={p}>{p}</option>
-                ))}
-              </select>
+              {!namesOnly && (
+                <select
+                  aria-label={`Role of ${a.name}`}
+                  className="field my-1 w-36 shrink-0"
+                  value={a.part}
+                  onChange={(e) => change(a.id, { part: e.target.value as CastPart })}
+                >
+                  {/* Include the artist's own role, even if it is not in the list. */}
+                  {[...new Set([...CAST_PARTS, a.role, a.part])].map((p) => (
+                    <option key={p}>{p}</option>
+                  ))}
+                </select>
+              )}
               <button
                 type="button"
                 className="btn-icon"
@@ -78,7 +83,7 @@ export function ArtistPicker({
               >
                 <X className="size-4" />
               </button>
-              {ACTING_PARTS.includes(a.part) && (
+              {!namesOnly && ACTING_PARTS.includes(a.part) && (
                 <div className="basis-full pr-3 pb-2.5">
                   <input
                     aria-label={`Character of ${a.name}`}
