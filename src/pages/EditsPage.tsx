@@ -297,7 +297,8 @@ function ArtistEditCard({ edit, sent, onAction }: CardProps<ArtistEdit>) {
 function PostEditCard({ edit, sent, onAction }: CardProps<PostEdit>) {
   const { post, changes: c } = edit
   const compare = edit.status === 'pending'
-  const names = (artists: CastMember[]) => artists.map((a) => `${a.name} (${a.part})`).join(', ') || 'None'
+  const names = (artists: CastMember[]) =>
+    artists.map((a) => `${a.name} (${a.part}${a.character && ` as ${a.character}`})`).join(', ') || 'None'
   const text = (label: string, now: string, next: string) => (
     <TextChange label={label} compare={compare} now={now} next={next} />
   )

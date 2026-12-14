@@ -172,6 +172,9 @@ function PostView({ post }: { post: PostDetail }) {
                           >
                             {a.name}
                           </Link>
+                          {a.character && (
+                            <p className="font-sans text-base leading-snug break-words text-muted">as {a.character}</p>
+                          )}
                         </li>
                       ))}
                     </ul>

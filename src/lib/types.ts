@@ -42,6 +42,8 @@ export type CastPart = ArtistRole | 'Support Role' | 'Guest Role'
 /** An artist on a post, with what they did in it. */
 export interface CastMember extends Artist {
   part: CastPart
+  /** Who they play. Empty when not given, or when the part has no character. */
+  character: string
 }
 
 /** A row of the posts_with_stats view, joined with its author. */
@@ -185,6 +187,8 @@ export interface PostEdit {
     artist_ids?: string[]
     /** In the order of artist_ids. Missing on edits sent before parts existed. */
     artist_parts?: CastPart[]
+    /** In the order of artist_ids, '' for none. Missing on requests sent before characters existed. */
+    artist_characters?: string[]
   }
   note: string
   status: 'pending' | 'approved' | 'rejected'

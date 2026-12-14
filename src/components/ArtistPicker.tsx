@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Plus, X } from 'lucide-react'
 import { useId, useState } from 'react'
 import { createArtist, listArtists } from '../lib/api'
-import { CAST_PARTS } from '../lib/constants'
+import { ACTING_PARTS, CAST_PARTS } from '../lib/constants'
 import { errorMessage } from '../lib/format'
 import { useDebounced } from '../lib/hooks'
 import type { Artist, ArtistRole, CastMember, CastPart } from '../lib/types'
@@ -34,9 +34,12 @@ export function ArtistPicker({
   const options = matches.filter((a) => !value.some((v) => v.id === a.id)).slice(0, 6)
 
   function add(artist: Artist, part: CastPart = artist.role) {
-    onChange([...value, { ...artist, part }])
+    onChange([...value, { ...artist, part, character: '' }])
     setTerm('')
   }
+
+  const change = (artistId: string, changes: Partial<CastMember>) =>
+    onChange(value.map((v) => (v.id === artistId ? { ...v, ...changes } : v)))
 
   const create = useMutation({
     mutationFn: () => createArtist({ name, role, photo_url: null, bio: null }, userId),
@@ -54,15 +57,13 @@ export function ArtistPicker({
       {value.length > 0 && (
         <ul className="mb-2 space-y-2">
           {value.map((a) => (
-            <li key={a.id} className="flex items-center gap-2 rounded-md border border-line/50 pl-3">
+            <li key={a.id} className="flex flex-wrap items-center gap-x-2 rounded-md border border-line/50 pl-3">
               <span className="min-w-0 flex-1 py-1 text-sm font-medium break-words">{a.name}</span>
               <select
                 aria-label={`Role of ${a.name}`}
                 className="field my-1 w-36 shrink-0"
                 value={a.part}
-                onChange={(e) =>
-                  onChange(value.map((v) => (v.id === a.id ? { ...v, part: e.target.value as CastPart } : v)))
-                }
+                onChange={(e) => change(a.id, { part: e.target.value as CastPart })}
               >
                 {/* Include the artist's own role, even if it is not in the list. */}
                 {[...new Set([...CAST_PARTS, a.role, a.part])].map((p) => (
@@ -77,6 +78,22 @@ export function ArtistPicker({
               >
                 <X className="size-4" />
               </button>
+              {ACTING_PARTS.includes(a.part) && (
+                <div className="basis-full pr-3 pb-2.5">
+                  <input
+                    aria-label={`Character of ${a.name}`}
+                    className="field"
+                    placeholder="Character name (optional)"
+                    autoComplete="off"
+                    maxLength={120}
+                    value={a.character}
+                    onChange={(e) => change(a.id, { character: e.target.value })}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') e.preventDefault() // don't submit the post
+                    }}
+                  />
+                </div>
+              )}
             </li>
           ))}
         </ul>

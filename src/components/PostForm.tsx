@@ -3,7 +3,7 @@ import { useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useToast } from '../context/ToastContext'
 import { savePost, saveWithImage, submitEdit, type ImageValue, type PostInput } from '../lib/api'
-import { GENRES, MAX_EPISODES, MAX_GENRES, MAX_YEAR, MIN_YEAR, MONTHS, POST_TYPES, RELEASE_STATUSES } from '../lib/constants'
+import { ACTING_PARTS, GENRES, MAX_EPISODES, MAX_GENRES, MAX_YEAR, MIN_YEAR, MONTHS, POST_TYPES, RELEASE_STATUSES } from '../lib/constants'
 import { daysInMonth, errorMessage } from '../lib/format'
 import type { CastMember, PostDetail, PostType, ReleaseStatus } from '../lib/types'
 import { ArtistPicker } from './ArtistPicker'
@@ -39,13 +39,17 @@ export function PostForm({ post, userId, onClose }: { post?: PostDetail; userId:
 
   const snapshot = JSON.stringify([
     title, type, genres, year, month, day, status, episodes, content, poster.url, poster.file?.name,
-    artists.map((a) => [a.id, a.part]),
+    artists.map((a) => [a.id, a.part, a.character]),
   ])
   const [initial] = useState(snapshot)
 
   const usualParts = artists.every(
     (a) => a.part === a.role && a.part === (post?.artists.find((p) => p.id === a.id)?.part ?? a.part),
   )
+
+  // A director or writer plays nobody, even if a character was typed before their part was changed.
+  const characters = artists.map((a) => (ACTING_PARTS.includes(a.part) ? a.character.trim() : ''))
+  const anyCharacter = characters.some(Boolean) || Boolean(post?.artists.some((a) => a.character))
 
   const save = useMutation({
     mutationFn: () => {
@@ -63,6 +67,7 @@ export function PostForm({ post, userId, onClose }: { post?: PostDetail; userId:
         poster_url,
         artistIds: artists.map((a) => a.id),
         artistParts: usualParts ? null : artists.map((a) => a.part),
+        artistCharacters: anyCharacter ? characters : null,
       })
       if (suggesting) {
         // null: the post keeps using its current poster until the publisher approves.

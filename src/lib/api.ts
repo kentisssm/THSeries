@@ -42,10 +42,12 @@ const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i
 const contains = (term: string) => `%${term.replace(/[\\%_]/g, '\\$&')}%`
 const pageRange = (page: number) => [page * PAGE_SIZE, (page + 1) * PAGE_SIZE - 1] as const
 
-/** post_artists rows as they come from the database. part is missing until 20261221000000_cast_parts.sql has been run. */
-type CastLink = { artist: Artist; part?: CastPart | null }
+/** post_artists rows as they come from the database. part and character_name are missing until their migrations have been run. */
+type CastLink = { artist: Artist; part?: CastPart | null; character_name?: string | null }
 const toCast = (links: CastLink[]): CastMember[] =>
-  links.map((l) => ({ ...l.artist, part: l.part ?? l.artist.role })).sort((a, b) => a.name.localeCompare(b.name))
+  links
+    .map((l) => ({ ...l.artist, part: l.part ?? l.artist.role, character: l.character_name ?? '' }))
+    .sort((a, b) => a.name.localeCompare(b.name))
 
 // ---- Posts ----------------------------------------------------------------
 
@@ -188,6 +190,8 @@ export interface PostInput {
   artistIds: string[]
   /** In the order of artistIds. Null when nobody's part was changed from the usual one. */
   artistParts: CastPart[] | null
+  /** In the order of artistIds, '' for none. Null when nobody has one, before or after. */
+  artistCharacters: string[] | null
 }
 
 export async function savePost(input: PostInput) {
@@ -201,6 +205,7 @@ export async function savePost(input: PostInput) {
     p_poster_url: input.poster_url,
     p_artist_ids: input.artistIds,
     ...(input.artistParts && { p_artist_parts: input.artistParts }),
+    ...(input.artistCharacters && { p_artist_characters: input.artistCharacters }),
     // Left out when blank, which the database stores as "unknown".
     ...(input.episodes !== null && { p_episodes: input.episodes }),
     ...(input.release_month !== null && { p_release_month: input.release_month }),
@@ -230,6 +235,7 @@ export async function submitEdit(postId: string, input: PostInput, note: string)
     p_poster_url: input.poster_url,
     p_artist_ids: input.artistIds,
     ...(input.artistParts && { p_artist_parts: input.artistParts }),
+    ...(input.artistCharacters && { p_artist_characters: input.artistCharacters }),
     p_note: note,
     p_episodes: input.episodes,
     ...(input.release_month !== null && { p_release_month: input.release_month }),
@@ -275,7 +281,16 @@ export async function listEdits(userId: string, isAdmin: boolean, tab: EditTab, 
     artists: toCast(
       suggested
         .filter((artist) => r.changes.artist_ids?.includes(artist.id))
-        .map((artist) => ({ artist, part: r.changes.artist_parts?.[r.changes.artist_ids!.indexOf(artist.id)] })),
+        .map((artist) => {
+          const i = r.changes.artist_ids!.indexOf(artist.id)
+          // A request sent before characters existed leaves them as they are on the post.
+          const now = r.post.post_artists.find((l) => l.artist.id === artist.id)?.character_name
+          return {
+            artist,
+            part: r.changes.artist_parts?.[i],
+            character_name: r.changes.artist_characters ? r.changes.artist_characters[i] : now,
+          }
+        }),
     ),
   }))
 }
