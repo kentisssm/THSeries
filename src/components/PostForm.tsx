@@ -11,6 +11,103 @@ import { ImageField } from './ImageField'
 import { ConfirmModal, Modal } from './Modal'
 import { Chip, FormError, Segmented } from './ui'
 
+/** As typed in the form: '' when not set. */
+interface DateParts {
+  year: string
+  month: string
+  day: string
+}
+
+// Without a year yet, February offers 29 days.
+const daysIn = ({ year, month }: DateParts) => (month ? daysInMonth(Number(year) || 2024, Number(month)) : 0)
+/** The day goes blank if the month doesn't have it, such as February 30. */
+const dayOf = (date: DateParts) => (Number(date.day) <= daysIn(date) ? date.day : '')
+
+function DateFields({
+  id,
+  legend,
+  hint,
+  labelPrefix = '',
+  value,
+  onChange,
+  yearRequired = false,
+}: {
+  id: string
+  legend: string
+  hint: string
+  /** Tells screen readers which date a box belongs to. */
+  labelPrefix?: string
+  value: DateParts
+  onChange: (value: DateParts) => void
+  yearRequired?: boolean
+}) {
+  const name = (part: string) => (labelPrefix ? labelPrefix + part.toLowerCase() : undefined)
+  return (
+    <fieldset className="col-span-2 min-w-0">
+      <legend className="label">
+        {legend} <span className="font-normal text-muted">{hint}</span>
+      </legend>
+      <div className="grid grid-cols-[1.5fr_1fr_1fr] gap-x-3">
+        <div>
+          <label htmlFor={`${id}-month`} className="mb-1 block text-sm text-muted">
+            Month
+          </label>
+          <select
+            id={`${id}-month`}
+            aria-label={name('Month')}
+            className="field"
+            value={value.month}
+            onChange={(e) => onChange({ ...value, month: e.target.value })}
+          >
+            <option value="">Not set</option>
+            {MONTHS.map((m, i) => (
+              <option key={m} value={i + 1}>
+                {m}
+              </option>
+            ))}
+          </select>
+        </div>
+        <div>
+          <label htmlFor={`${id}-day`} className="mb-1 block text-sm text-muted">
+            Day
+          </label>
+          <select
+            id={`${id}-day`}
+            aria-label={name('Day')}
+            className="field disabled:opacity-50"
+            disabled={!value.month}
+            title={value.month ? undefined : 'Pick a month first'}
+            value={dayOf(value)}
+            onChange={(e) => onChange({ ...value, day: e.target.value })}
+          >
+            <option value="">{value.month ? 'Not set' : '–'}</option>
+            {Array.from({ length: daysIn(value) }, (_, i) => (
+              <option key={i}>{i + 1}</option>
+            ))}
+          </select>
+        </div>
+        <div>
+          <label htmlFor={`${id}-year`} className="mb-1 block text-sm text-muted">
+            Year
+          </label>
+          <input
+            id={`${id}-year`}
+            aria-label={name('Year')}
+            className="field"
+            type="number"
+            inputMode="numeric"
+            required={yearRequired}
+            min={MIN_YEAR}
+            max={MAX_YEAR}
+            value={value.year}
+            onChange={(e) => onChange({ ...value, year: e.target.value })}
+          />
+        </div>
+      </div>
+    </fieldset>
+  )
+}
+
 /** Creates a post, edits your own, or requests a change to someone else's. */
 export function PostForm({ post, userId, onClose }: { post?: PostDetail; userId: string; onClose: () => void }) {
   const toast = useToast()
@@ -22,10 +119,15 @@ export function PostForm({ post, userId, onClose }: { post?: PostDetail; userId:
   const [title, setTitle] = useState(post?.title ?? '')
   const [type, setType] = useState<PostType>(post?.type ?? 'Movie')
   const [genres, setGenres] = useState<string[]>(post?.genres ?? [])
-  const [year, setYear] = useState(String(post?.release_year ?? new Date().getFullYear()))
-  const [month, setMonth] = useState(String(post?.release_month ?? ''))
-  const [pickedDay, setPickedDay] = useState(String(post?.release_day ?? ''))
-  const [ends, setEnds] = useState(post?.end_date ?? '')
+  const [release, setRelease] = useState<DateParts>({
+    year: String(post?.release_year ?? new Date().getFullYear()),
+    month: String(post?.release_month ?? ''),
+    day: String(post?.release_day ?? ''),
+  })
+  const [end, setEnd] = useState<DateParts>(() => {
+    const [year = '', month = '', day = ''] = post?.end_date?.split('-') ?? []
+    return { year, month: month && String(Number(month)), day: day && String(Number(day)) }
+  })
   const [episodes, setEpisodes] = useState(String(post?.episodes ?? ''))
   const [content, setContent] = useState(post?.content ?? '')
   const [poster, setPoster] = useState<ImageValue>({ url: post?.poster_url ?? '', file: null })
@@ -33,20 +135,23 @@ export function PostForm({ post, userId, onClose }: { post?: PostDetail; userId:
   const [discarding, setDiscarding] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
-  // The day goes blank if the month doesn't have it, such as February 30.
-  const days = month ? daysInMonth(Number(year), Number(month)) : 0
-  const day = Number(pickedDay) <= days ? pickedDay : ''
-
+  const month = Number(release.month) || null
+  const endMonth = Number(end.month) || null
+  const endDay = Number(dayOf(end)) || null
+  const endYear = Number(end.year) || null
   const dates = {
-    release_year: Number(year),
-    release_month: month ? Number(month) : null,
-    release_day: day ? Number(day) : null,
-    end_date: ends || null,
+    release_year: Number(release.year),
+    release_month: month,
+    release_day: Number(dayOf(release)) || null,
+    end_date:
+      endYear && endMonth && endDay
+        ? firstDay({ release_year: endYear, release_month: endMonth, release_day: endDay })
+        : null,
   }
   const status = statusOf({ type, ...dates })
 
   const snapshot = JSON.stringify([
-    title, type, genres, year, month, day, ends, episodes, content, poster.url, poster.file?.name,
+    title, type, genres, release.year, month, dayOf(release), end.year, endMonth, dayOf(end), episodes, content, poster.url, poster.file?.name,
     artists.map((a) => [a.id, a.part, a.character]),
   ])
   const [initial] = useState(snapshot)
@@ -106,6 +211,12 @@ export function PostForm({ post, userId, onClose }: { post?: PostDetail; userId:
     if (!title.trim()) return setError('Add a title.')
     if (!genres.length) return setError('Pick at least one genre.')
     if (!content.trim()) return setError('Write a synopsis or review.')
+    if (!dates.end_date && (end.month || end.year)) {
+      return setError('Pick the month, day and year of the end date, or set its month to “Not set”.')
+    }
+    if (dates.end_date && dates.end_date < firstDay(dates)) {
+      return setError("The end date can't be before the release date.")
+    }
     save.mutate()
   }
 
@@ -148,79 +259,31 @@ export function PostForm({ post, userId, onClose }: { post?: PostDetail; userId:
                     onChange={setType}
                   />
                 </div>
-                <fieldset className="col-span-2 min-w-0">
-                  <legend className="label">
-                    Release date <span className="font-normal text-muted">(month and day are optional)</span>
-                  </legend>
-                  <div className="grid grid-cols-[1.5fr_1fr_1fr] gap-x-3">
-                    <div>
-                      <label htmlFor="post-month" className="mb-1 block text-sm text-muted">
-                        Month
-                      </label>
-                      <select
-                        id="post-month"
-                        className="field"
-                        value={month}
-                        onChange={(e) => setMonth(e.target.value)}
-                      >
-                        <option value="">Not set</option>
-                        {MONTHS.map((m, i) => (
-                          <option key={m} value={i + 1}>
-                            {m}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-                    <div>
-                      <label htmlFor="post-day" className="mb-1 block text-sm text-muted">
-                        Day
-                      </label>
-                      <select
-                        id="post-day"
-                        className="field disabled:opacity-50"
-                        disabled={!month}
-                        title={month ? undefined : 'Pick a month first'}
-                        value={day}
-                        onChange={(e) => setPickedDay(e.target.value)}
-                      >
-                        <option value="">{month ? 'Not set' : '–'}</option>
-                        {Array.from({ length: days }, (_, i) => (
-                          <option key={i}>{i + 1}</option>
-                        ))}
-                      </select>
-                    </div>
-                    <div>
-                      <label htmlFor="post-year" className="mb-1 block text-sm text-muted">
-                        Year
-                      </label>
-                      <input
-                        id="post-year"
-                        className="field"
-                        type="number"
-                        inputMode="numeric"
-                        required
-                        min={MIN_YEAR}
-                        max={MAX_YEAR}
-                        value={year}
-                        onChange={(e) => setYear(e.target.value)}
-                      />
-                    </div>
-                  </div>
-                </fieldset>
-                <div>
-                  <label htmlFor="post-ends" className="label">
-                    End date <span className="font-normal text-muted">(optional)</span>
-                  </label>
-                  <input
-                    id="post-ends"
-                    className="field"
-                    type="date"
-                    min={firstDay(dates)}
-                    max={`${MAX_YEAR}-12-31`}
-                    value={ends}
-                    onChange={(e) => setEnds(e.target.value)}
-                    aria-describedby="post-ends-hint"
+                <DateFields
+                  id="post"
+                  legend="Release date"
+                  hint="(month and day are optional)"
+                  value={release}
+                  onChange={setRelease}
+                  yearRequired
+                />
+                <div className="col-span-2">
+                  <DateFields
+                    id="post-end"
+                    legend="End date"
+                    hint="(optional)"
+                    labelPrefix="End "
+                    value={end}
+                    onChange={(next) => {
+                      // Picking a month starts with the release year; taking it away clears the date.
+                      if (next.month !== end.month) next = { ...next, year: next.month && (end.year || release.year) }
+                      setEnd(next)
+                    }}
                   />
+                  <p className="mt-2 text-sm text-muted">
+                    {status ? `Shows as ${status} today.` : 'No status shows today.'} The status follows the release and
+                    end dates.
+                  </p>
                 </div>
                 {type === 'Series' && (
                   <div>
@@ -239,10 +302,6 @@ export function PostForm({ post, userId, onClose }: { post?: PostDetail; userId:
                     />
                   </div>
                 )}
-                <p id="post-ends-hint" className="col-span-2 -mt-3 text-sm text-muted">
-                  {status ? `Shows as ${status} today.` : 'No status shows today.'} The status follows the release and end
-                  dates.
-                </p>
               </div>
 
               <div>
