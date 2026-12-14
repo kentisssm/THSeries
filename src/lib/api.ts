@@ -322,6 +322,12 @@ export interface PostInput {
   artistCharacters: string[] | null
 }
 
+/** Until 20270109000000_all_genres.sql has been run, the database still takes 6 genres at most. */
+const genresError = (error: { message: string }, input: PostInput) =>
+  input.genres.length > 6 && error.message.includes('genres')
+    ? new Error("More than 6 genres can't be saved yet. An admin has to run 20270109000000_all_genres.sql in Supabase first.")
+    : error
+
 export async function savePost(input: PostInput) {
   const { data, error } = await supabase.rpc('save_post', {
     p_id: input.id ?? null,
@@ -341,7 +347,7 @@ export async function savePost(input: PostInput) {
     ...(input.oldStatus && { p_release_status: input.oldStatus }),
     ...(input.end_date && { p_end_date: input.end_date }),
   })
-  if (error) throw error
+  if (error) throw genresError(error, input)
   return data as string
 }
 
@@ -372,7 +378,7 @@ export async function submitEdit(postId: string, input: PostInput, note: string)
     ...(input.oldStatus && { p_release_status: input.oldStatus }),
     ...(input.end_date && { p_end_date: input.end_date }),
   })
-  if (error) throw error
+  if (error) throw genresError(error, input)
 }
 
 /** 'review': waiting requests this person can answer. 'sent': every request they made. */

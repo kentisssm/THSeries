@@ -48,7 +48,6 @@ export const GENRES = [
 ]
 
 // These mirror the CHECK constraints in the SQL migration.
-export const MAX_GENRES = 6
 export const MAX_SCORE = 5
 export const MIN_YEAR = 1870
 export const MAX_YEAR = 2100

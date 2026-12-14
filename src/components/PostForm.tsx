@@ -3,7 +3,7 @@ import { useState, type FormEvent } from 'react'
 import { useAuth } from '../context/AuthContext'
 import { useToast } from '../context/ToastContext'
 import { savePost, saveWithImage, submitEdit, type ImageValue, type PostInput } from '../lib/api'
-import { ACTING_PARTS, GENRES, MAX_EPISODES, MAX_GENRES, POST_TYPES, shownPart, storedPart } from '../lib/constants'
+import { ACTING_PARTS, GENRES, MAX_EPISODES, POST_TYPES, shownPart, storedPart } from '../lib/constants'
 import { errorMessage, firstDay, statusOf } from '../lib/format'
 import type { CastMember, PostDetail, PostType } from '../lib/types'
 import { ApprovalNote } from './Approvals'
@@ -133,7 +133,7 @@ export function PostForm({ post, userId, onClose }: { post?: PostDetail; userId:
   }
 
   function toggleGenre(genre: string) {
-    setGenres((g) => (g.includes(genre) ? g.filter((x) => x !== genre) : g.length < MAX_GENRES ? [...g, genre] : g))
+    setGenres((g) => (g.includes(genre) ? g.filter((x) => x !== genre) : [...g, genre]))
   }
 
   return (
@@ -239,9 +239,7 @@ export function PostForm({ post, userId, onClose }: { post?: PostDetail; userId:
               <div role="group" aria-labelledby="post-genres">
                 <span id="post-genres" className="label">
                   Genres{' '}
-                  <span className="font-normal text-muted">
-                    ({genres.length} of {MAX_GENRES})
-                  </span>
+                  <span className="font-normal text-muted">(pick all that fit)</span>
                 </span>
                 <div className="flex flex-wrap gap-2">
                   {/* Include any genre already on the post, even if it is no longer in the list. */}
