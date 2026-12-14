@@ -107,10 +107,13 @@ function PostView({ post }: { post: PostDetail }) {
             <dd className="font-medium">
               {releaseDate(post)}
               {post.type === 'Series' && post.end_date && <> – {dateText(post.end_date)}</>}
-              {post.type === 'Series' && post.episodes && (
-                <span className="text-muted"> · {plural(post.episodes, 'episode')}</span>
-              )}
             </dd>
+            {post.type === 'Series' && post.episodes && (
+              <>
+                <dt className="sm:leading-6">Episodes</dt>
+                <dd className="font-medium">{post.episodes}</dd>
+              </>
+            )}
             <dt className="sm:leading-9">Genre</dt>
             <dd className="flex flex-wrap gap-2 max-sm:mt-1">
               {post.genres.map((g) => (
