@@ -1,6 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState, type FormEvent } from 'react'
-import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { useToast } from '../context/ToastContext'
 import { savePost, saveWithImage, submitEdit, type ImageValue, type PostInput } from '../lib/api'
@@ -17,7 +16,6 @@ import { Chip, FormError, Segmented } from './ui'
 /** Creates a post, edits your own, or requests a change. Members request changes to their own published posts too. */
 export function PostForm({ post, userId, onClose }: { post?: PostDetail; userId: string; onClose: () => void }) {
   const toast = useToast()
-  const navigate = useNavigate()
   const queryClient = useQueryClient()
 
   const { adminRole } = useAuth()
@@ -95,7 +93,7 @@ export function PostForm({ post, userId, onClose }: { post?: PostDetail; userId:
       }
       return saveWithImage('posters', userId, poster, post?.poster_url ?? null, (url) => savePost(input(url)))
     },
-    onSuccess: (id) => {
+    onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: [suggesting ? 'edits' : 'posts'] })
       queryClient.invalidateQueries({ queryKey: ['approvals'] })
       toast(
@@ -108,8 +106,6 @@ export function PostForm({ post, userId, onClose }: { post?: PostDetail; userId:
               : 'Post published',
       )
       onClose()
-      // Already there when changing a post, and going there again would close the pop-up it is in.
-      if (window.location.pathname !== `/post/${id}`) navigate(`/post/${id}`)
     },
     onError: (e) => setError(errorMessage(e)),
   })

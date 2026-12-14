@@ -18,12 +18,10 @@ export function EventForm({
   event,
   userId,
   onClose,
-  onSaved,
 }: {
   event?: Event
   userId: string
   onClose: () => void
-  onSaved?: (id: string) => void
 }) {
   const toast = useToast()
   const { adminRole } = useAuth()
@@ -59,12 +57,11 @@ export function EventForm({
         poster_url: poster.url.trim() || null,
         artistIds: artists.map((a) => a.id),
       }),
-    onSuccess: (id) => {
+    onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['events'] })
       queryClient.invalidateQueries({ queryKey: ['approvals'] })
       toast(!adminRole ? 'Sent to the admins for approval' : event ? 'Changes saved' : 'Event added')
       onClose()
-      onSaved?.(id)
     },
     onError: (e) => setError(errorMessage(e)),
   })

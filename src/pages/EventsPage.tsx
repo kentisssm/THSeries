@@ -148,7 +148,7 @@ export function EventsPage() {
       )}
 
       {adding && user && (
-        <EventForm userId={user.id} onClose={() => setAdding(false)} onSaved={(id) => navigate(`/events/${id}`)} />
+        <EventForm userId={user.id} onClose={() => setAdding(false)} />
       )}
     </>
   )

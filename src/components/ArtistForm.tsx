@@ -16,13 +16,11 @@ export function ArtistForm({
   requesting = false,
   userId,
   onClose,
-  onSaved,
 }: {
   artist?: Artist
   requesting?: boolean
   userId: string
   onClose: () => void
-  onSaved?: (artist: Artist) => void
 }) {
   const toast = useToast()
   const queryClient = useQueryClient()
@@ -88,7 +86,6 @@ export function ArtistForm({
               : `${saved.name} added`,
       )
       onClose()
-      onSaved?.(saved)
     },
   })
 

@@ -79,7 +79,7 @@ export function ArtistsPage() {
       )}
 
       {adding && user && (
-        <ArtistForm userId={user.id} onClose={() => setAdding(false)} onSaved={(a) => navigate(`/artists/${a.id}`)} />
+        <ArtistForm userId={user.id} onClose={() => setAdding(false)} />
       )}
     </>
   )
