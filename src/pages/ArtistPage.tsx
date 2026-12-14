@@ -155,10 +155,23 @@ const PANEL_TITLE = 'text-2xl leading-tight'
 const PANEL_GRID = 'card-grid max-sm:grid-cols-[repeat(auto-fill,minmax(7.5rem,1fr))]'
 
 /** A framed group of cards with its name on a strip along the top. */
-function Panel({ title, label, note, children }: { title: ReactNode; label: string; note?: string; children: ReactNode }) {
+function Panel({
+  title,
+  label,
+  note,
+  strip = 'bg-accent/15',
+  children,
+}: {
+  title: ReactNode
+  label: string
+  note?: string
+  /** The colour of the strip. */
+  strip?: string
+  children: ReactNode
+}) {
   return (
     <section aria-label={label} className="overflow-hidden rounded-xl border border-line/50 bg-panel">
-      <div className="flex items-center justify-between gap-3 border-b border-line/50 bg-accent/15 px-3 py-2.5 sm:px-4">
+      <div className={`flex items-center justify-between gap-3 border-b border-line/50 px-3 py-2.5 sm:px-4 ${strip}`}>
         {title}
         {note && <span className="shrink-0 text-sm font-medium text-ink">{note}</span>}
       </div>
@@ -218,10 +231,14 @@ function ArtistCredits({ artist }: { artist: Artist }) {
 function ArtistEvents({ id }: { id: string }) {
   const query = usePaged(['events', 'artist', id], (page) => listEventsByArtist(id, page))
   return (
-    <div className="mt-10">
+    <section aria-labelledby="artist-events" className="mt-10 border-t border-line/50 pt-8">
+      <h2 id="artist-events" className="mb-4 text-3xl">
+        FanMeets &amp; Events
+      </h2>
       <Panel
-        title={<h2 className={PANEL_TITLE}>FanMeets &amp; Events</h2>}
-        label="FanMeets & Events"
+        title={<h3 className={PANEL_TITLE}>All Events</h3>}
+        label="All Events"
+        strip="bg-pink/15"
         // With more still to load, the total isn't known yet.
         note={query.items.length && !query.hasNextPage ? plural(query.items.length, 'event') : undefined}
       >
@@ -242,6 +259,6 @@ function ArtistEvents({ id }: { id: string }) {
           </>
         )}
       </Panel>
-    </div>
+    </section>
   )
 }
