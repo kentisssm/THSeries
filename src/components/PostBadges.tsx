@@ -10,7 +10,11 @@ const LOOK: Record<ReleaseStatus, string> = {
 export function PostBadges({ post, className }: { post: Pick<Post, 'type' | 'release_status'>; className: string }) {
   return (
     <>
-      <span className={`rounded bg-teal font-semibold text-deep ${className}`}>{post.type}</span>
+      <span
+        className={`rounded font-semibold text-deep ${post.type === 'Movie' ? 'bg-orange' : 'bg-teal'} ${className}`}
+      >
+        {post.type}
+      </span>
       {post.type === 'Series' && post.release_status && (
         <span className={`rounded font-semibold ${LOOK[post.release_status]} ${className}`}>{post.release_status}</span>
       )}

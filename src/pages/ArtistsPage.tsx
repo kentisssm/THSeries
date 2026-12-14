@@ -84,20 +84,24 @@ function ArtistCard({ artist }: { artist: Artist }) {
   return (
     <article
       // Six shared rows, so names, roles, bios and social icons line up across the cards beside each other.
-      className="card relative row-span-6 mb-3 grid grid-rows-subgrid overflow-hidden pb-3 transition-colors hover:border-sky sm:mb-4"
+      className="card-kind kind-artist row-span-6 mb-3 grid grid-cols-1 grid-rows-subgrid pb-3 sm:mb-4"
     >
       <ArtistPhoto src={artist.photo_url} name={artist.name} />
-      <h2 className="px-3 pt-3 text-xl leading-tight break-words">
+      <h2 className="px-3 pt-3 text-lg leading-tight break-words">
         {/* Stretched over the whole card. The social links sit above it. */}
         <Link
           to={`/artists/${artist.id}`}
-          className="outline-none after:absolute after:inset-0 after:rounded-lg focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-sky"
+          className="outline-none after:absolute after:inset-0 after:rounded-3xl focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-sky"
         >
           {artist.name}
         </Link>
       </h2>
       <p className="px-3 text-sm break-words">{artist.native_name}</p>
-      <p className="px-3 text-sm font-medium text-muted">{artist.role}</p>
+      <p className="px-3 pt-1">
+        <span className="inline-block rounded-full bg-violet px-2.5 py-0.5 text-xs font-semibold text-deep">
+          {artist.role}
+        </span>
+      </p>
       {/* The inner text is cut to three lines; the row itself can be taller. */}
       <div className="px-3 pt-1.5">
         <p className="line-clamp-3 text-sm">{artist.bio}</p>

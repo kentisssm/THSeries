@@ -12,10 +12,12 @@
   --color-accent: #2563eb; /* primary buttons, active tabs, selected genres */
   --color-navy: #1e3a8a; /* button hover, avatars, placeholder posters */
   --color-sky: #60a5fa; /* link underlines, focus rings, hover borders, logo */
-  --color-teal: #2dd4bf; /* Movie/Series badges, tagged artists */
+  --color-teal: #2dd4bf; /* Series cards and badges, approved */
+  --color-orange: #fb923c; /* Movie cards and badges */
+  --color-violet: #a78bfa; /* artist cards and roles */
   --color-gold: #fbbf24; /* star fills, Locked/Banned badges */
   --color-star: #fbbf24; /* star outlines */
-  --color-deep: #0b1120; /* text on teal and gold */
+  --color-deep: #0b1120; /* text on teal, orange, violet and gold */
   --color-white: #ffffff; /* text on blue */
   --color-ink: #f8fafc; /* main text and icons */
   --color-muted: #cbd5e1; /* secondary text */
@@ -29,7 +31,7 @@
 }
 
 /* The values above are the dark theme. The toggle sets data-theme on <html>, and
-   only the tokens that differ are replaced; blue, navy, teal and gold stay. */
+   only the tokens that differ are replaced; blue, navy, teal, orange, violet and gold stay. */
 :root[data-theme='light'] {
   color-scheme: light;
   --color-canvas: #f8fafc;
@@ -141,6 +143,30 @@
   }
   .card {
     @apply rounded-lg border border-line/50 bg-surface;
+  }
+  /* Cards in a grid. The frame, the line under the picture and a light tint say what the card is. */
+  .card-kind {
+    @apply relative overflow-hidden rounded-xl border-2 shadow-lg shadow-deep/20 transition-[border-color,box-shadow];
+    border-color: color-mix(in oklab, var(--kind) 55%, var(--color-surface));
+    background-color: color-mix(in oklab, var(--kind) 10%, var(--color-surface));
+  }
+  .card-kind:hover,
+  .card-kind:focus-within {
+    border-color: var(--kind);
+    box-shadow: 0 0 0 2px color-mix(in oklab, var(--kind) 35%, transparent);
+  }
+  .card-kind > :first-child {
+    border-bottom: 3px solid var(--kind);
+  }
+  .kind-movie {
+    --kind: var(--color-orange);
+  }
+  .kind-series {
+    --kind: var(--color-teal);
+  }
+  .kind-artist {
+    --kind: var(--color-violet);
+    @apply rounded-3xl;
   }
   .field {
     @apply min-h-10 w-full rounded-md border border-line/50 bg-surface px-3 py-2 text-base text-ink placeholder:text-muted focus:border-sky focus:outline-2 focus:outline-offset-0 focus:outline-sky sm:text-sm;

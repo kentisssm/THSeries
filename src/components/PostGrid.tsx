@@ -13,7 +13,7 @@ import { ErrorState, Spinner } from './ui'
 
 function PostCard({ post }: { post: Post | RatedPost | WatchlistPost }) {
   return (
-    <article className="card relative flex flex-col overflow-hidden transition-colors hover:border-sky">
+    <article className={`card-kind flex flex-col ${post.type === 'Movie' ? 'kind-movie' : 'kind-series'}`}>
       <div className="relative">
         <Poster src={post.poster_url} title={post.title} />
         <div className="absolute inset-x-1.5 top-2 flex flex-wrap gap-1">

@@ -126,7 +126,9 @@ Tailwind v4 is configured in CSS, so the theme is the `@theme` block in [`src/in
 | `accent` | `#2563EB` | Primary buttons, active tabs, selected genres |
 | `navy` | `#1E3A8A` | Button hover, avatars, placeholder posters |
 | `sky` | `#60A5FA` | Link underlines, focus rings, hover borders, logo |
-| `teal` | `#2DD4BF` | Movie/Series badges, tagged artists |
+| `teal` | `#2DD4BF` | Series cards and badges |
+| `orange` | `#FB923C` | Movie cards and badges |
+| `violet` | `#A78BFA` | Artist cards and roles |
 | `gold` | `#FBBF24` | Star fills |
 | `white` | `#FFFFFF` | Text on blue |
 | `ink` | `#F8FAFC` | Main text and icons |
