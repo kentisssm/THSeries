@@ -3,9 +3,9 @@ import { useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useToast } from '../context/ToastContext'
 import { savePost, saveWithImage, submitEdit, type ImageValue, type PostInput } from '../lib/api'
-import { ACTING_PARTS, GENRES, MAX_EPISODES, MAX_GENRES, MAX_YEAR, MIN_YEAR, MONTHS, POST_TYPES, RELEASE_STATUSES } from '../lib/constants'
-import { daysInMonth, errorMessage, today } from '../lib/format'
-import type { CastMember, PostDetail, PostType, ReleaseStatus } from '../lib/types'
+import { ACTING_PARTS, GENRES, MAX_EPISODES, MAX_GENRES, MAX_YEAR, MIN_YEAR, MONTHS, POST_TYPES } from '../lib/constants'
+import { daysInMonth, errorMessage, firstDay, statusOf } from '../lib/format'
+import type { CastMember, PostDetail, PostType } from '../lib/types'
 import { ArtistPicker } from './ArtistPicker'
 import { ImageField } from './ImageField'
 import { ConfirmModal, Modal } from './Modal'
@@ -25,7 +25,6 @@ export function PostForm({ post, userId, onClose }: { post?: PostDetail; userId:
   const [year, setYear] = useState(String(post?.release_year ?? new Date().getFullYear()))
   const [month, setMonth] = useState(String(post?.release_month ?? ''))
   const [pickedDay, setPickedDay] = useState(String(post?.release_day ?? ''))
-  const [status, setStatus] = useState<ReleaseStatus | ''>(post?.release_status ?? '')
   const [ends, setEnds] = useState(post?.end_date ?? '')
   const [episodes, setEpisodes] = useState(String(post?.episodes ?? ''))
   const [content, setContent] = useState(post?.content ?? '')
@@ -38,10 +37,16 @@ export function PostForm({ post, userId, onClose }: { post?: PostDetail; userId:
   const days = month ? daysInMonth(Number(year), Number(month)) : 0
   const day = Number(pickedDay) <= days ? pickedDay : ''
 
-  const firstDay = `${year.padStart(4, '0')}-${(month || '1').padStart(2, '0')}-${(day || '1').padStart(2, '0')}`
+  const dates = {
+    release_year: Number(year),
+    release_month: month ? Number(month) : null,
+    release_day: day ? Number(day) : null,
+    end_date: ends || null,
+  }
+  const status = statusOf({ type, ...dates })
 
   const snapshot = JSON.stringify([
-    title, type, genres, year, month, day, ends, status, episodes, content, poster.url, poster.file?.name,
+    title, type, genres, year, month, day, ends, episodes, content, poster.url, poster.file?.name,
     artists.map((a) => [a.id, a.part, a.character]),
   ])
   const [initial] = useState(snapshot)
@@ -61,11 +66,8 @@ export function PostForm({ post, userId, onClose }: { post?: PostDetail; userId:
         title: title.trim(),
         type,
         genres,
-        release_year: Number(year),
-        release_month: month ? Number(month) : null,
-        release_day: day ? Number(day) : null,
-        end_date: ends || null,
-        release_status: (type === 'Series' && status) || null,
+        ...dates,
+        oldStatus: post?.release_status ?? null,
         episodes: type === 'Series' && episodes ? Number(episodes) : null,
         content: content.trim(),
         poster_url,
@@ -213,36 +215,13 @@ export function PostForm({ post, userId, onClose }: { post?: PostDetail; userId:
                     id="post-ends"
                     className="field"
                     type="date"
-                    min={firstDay}
+                    min={firstDay(dates)}
                     max={`${MAX_YEAR}-12-31`}
                     value={ends}
                     onChange={(e) => setEnds(e.target.value)}
                     aria-describedby="post-ends-hint"
                   />
                 </div>
-                {type === 'Series' && (
-                  <div>
-                    <label htmlFor="post-status" className="label">
-                      Status <span className="font-normal text-muted">(optional)</span>
-                    </label>
-                    <select
-                      id="post-status"
-                      className="field"
-                      value={status}
-                      onChange={(e) => setStatus(e.target.value as ReleaseStatus | '')}
-                    >
-                      <option value="">Not set</option>
-                      {RELEASE_STATUSES.map((s) => (
-                        <option key={s}>{s}</option>
-                      ))}
-                    </select>
-                  </div>
-                )}
-                <p id="post-ends-hint" className="col-span-2 -mt-3 text-sm text-muted">
-                  {ends && ends <= today()
-                    ? 'The end date has come, so this shows as Completed.'
-                    : 'It changes to Completed by itself on the end date.'}
-                </p>
                 {type === 'Series' && (
                   <div>
                     <label htmlFor="post-episodes" className="label">
@@ -260,6 +239,10 @@ export function PostForm({ post, userId, onClose }: { post?: PostDetail; userId:
                     />
                   </div>
                 )}
+                <p id="post-ends-hint" className="col-span-2 -mt-3 text-sm text-muted">
+                  {status ? `Shows as ${status} today.` : 'No status shows today.'} The status follows the release and end
+                  dates.
+                </p>
               </div>
 
               <div>

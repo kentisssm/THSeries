@@ -68,9 +68,9 @@ export interface Post {
   release_month?: number | null
   /** Only with a month. Null when unknown, missing until 20261226000000_release_day.sql has been run. */
   release_day?: number | null
-  /** Series only. Null when unknown, missing until 20261225000000_release_status.sql has been run. */
+  /** No longer shown: see statusOf. Picked by hand before the status followed the dates. */
   release_status?: ReleaseStatus | null
-  /** YYYY-MM-DD. Completed from this date on: see statusOf. Missing until 20261228000000_end_date.sql has been run. */
+  /** YYYY-MM-DD. On or after the release date. Missing until 20261228000000_end_date.sql has been run. */
   end_date?: string | null
   author: Author
 }

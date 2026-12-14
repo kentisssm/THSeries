@@ -1,7 +1,6 @@
-import type { ArtistRole, CastPart, Gender, PostType, ReleaseStatus, Social, WatchStatus } from './types'
+import type { ArtistRole, CastPart, Gender, PostType, Social, WatchStatus } from './types'
 
 export const POST_TYPES: PostType[] = ['Movie', 'Series']
-export const RELEASE_STATUSES: ReleaseStatus[] = ['Upcoming', 'Ongoing', 'Completed']
 export const ARTIST_ROLES: ArtistRole[] = ['Actor', 'Director', 'Writer', 'Creator']
 /** What an artist can do in a title, in the order a post lists them. */
 export const CAST_PARTS: CastPart[] = ['Actor', 'Support Role', 'Guest Role', 'Director', 'Writer']

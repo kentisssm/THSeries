@@ -1,5 +1,5 @@
 import { statusOf } from '../lib/format'
-import type { Post, ReleaseStatus } from '../lib/types'
+import type { ReleaseStatus } from '../lib/types'
 
 const LOOK: Record<ReleaseStatus, string> = {
   Upcoming: 'bg-gold text-deep',
@@ -8,7 +8,7 @@ const LOOK: Record<ReleaseStatus, string> = {
 }
 
 /** Movie or Series, then where it is in its run. The parent lays them out. */
-export function PostBadges({ post, className }: { post: Pick<Post, 'type' | 'release_status' | 'end_date'>; className: string }) {
+export function PostBadges({ post, className }: { post: Parameters<typeof statusOf>[0]; className: string }) {
   const status = statusOf(post)
   return (
     <>

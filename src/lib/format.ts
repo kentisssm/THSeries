@@ -70,10 +70,20 @@ export function endDate(date: string) {
 /** Today here, as YYYY-MM-DD. */
 export const today = () => new Date().toLocaleDateString('en-CA')
 
-/** The status to show: Completed from the end date on, whatever was picked before. */
-export function statusOf(post: Pick<Post, 'type' | 'release_status' | 'end_date'>): ReleaseStatus | null {
-  if (post.end_date && post.end_date <= today()) return 'Completed'
-  return (post.type === 'Series' && post.release_status) || null
+type Dates = Pick<Post, 'release_year' | 'release_month' | 'release_day' | 'end_date'>
+
+/** The first day a release date can mean, as YYYY-MM-DD: "March 2026" starts on March 1. */
+export function firstDay({ release_year, release_month, release_day }: Dates) {
+  const two = (n: number | null | undefined) => String(n || 1).padStart(2, '0')
+  return `${String(release_year).padStart(4, '0')}-${two(release_month)}-${two(release_day)}`
+}
+
+/** Worked out from the dates. A released movie without an end date has none. */
+export function statusOf(post: Dates & Pick<Post, 'type'>): ReleaseStatus | null {
+  const now = today()
+  if (now < firstDay(post)) return 'Upcoming'
+  if (post.end_date && post.end_date <= now) return 'Completed'
+  return post.type === 'Series' || post.end_date ? 'Ongoing' : null
 }
 
 export function daysInMonth(year: number, month: number) {

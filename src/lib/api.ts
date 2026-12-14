@@ -181,8 +181,8 @@ export interface PostInput {
   release_month: number | null
   /** Only with a month. */
   release_day: number | null
-  /** Series only. */
-  release_status: ReleaseStatus | null
+  /** The status picked before it followed the dates. Sent back as it was, so it never counts as a change. */
+  oldStatus: ReleaseStatus | null
   /** YYYY-MM-DD, on or after the release date. */
   end_date: string | null
   /** Series only. */
@@ -212,7 +212,7 @@ export async function savePost(input: PostInput) {
     ...(input.episodes !== null && { p_episodes: input.episodes }),
     ...(input.release_month !== null && { p_release_month: input.release_month }),
     ...(input.release_day !== null && { p_release_day: input.release_day }),
-    ...(input.release_status && { p_release_status: input.release_status }),
+    ...(input.oldStatus && { p_release_status: input.oldStatus }),
     ...(input.end_date && { p_end_date: input.end_date }),
   })
   if (error) throw error
@@ -243,7 +243,7 @@ export async function submitEdit(postId: string, input: PostInput, note: string)
     p_episodes: input.episodes,
     ...(input.release_month !== null && { p_release_month: input.release_month }),
     ...(input.release_day !== null && { p_release_day: input.release_day }),
-    ...(input.release_status && { p_release_status: input.release_status }),
+    ...(input.oldStatus && { p_release_status: input.oldStatus }),
     ...(input.end_date && { p_end_date: input.end_date }),
   })
   if (error) throw error
