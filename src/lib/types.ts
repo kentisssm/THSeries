@@ -42,7 +42,11 @@ export interface Artist {
   created_at: string
 }
 
-export type CastPart = ArtistRole | 'Support Role' | 'Guest Role'
+type MinorPart = 'Support Role' | 'Guest Role' | 'Cameo'
+/** What someone did in a title, as the site shows it. */
+export type CastPart = Exclude<ArtistRole, 'Actor' | 'Actress'> | 'Main Role' | MinorPart
+/** The same, as the database keeps it: a main role is saved as Actor or Actress. */
+export type StoredPart = ArtistRole | MinorPart
 
 /** An artist on a post, with what they did in it. */
 export interface CastMember extends Artist {
@@ -230,7 +234,7 @@ export interface PostEdit {
   > & {
     artist_ids?: string[]
     /** In the order of artist_ids. Missing on edits sent before parts existed. */
-    artist_parts?: CastPart[]
+    artist_parts?: StoredPart[]
     /** In the order of artist_ids, '' for none. Missing on requests sent before characters existed. */
     artist_characters?: string[]
   }

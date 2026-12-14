@@ -3,7 +3,7 @@ import { useState, type FormEvent } from 'react'
 import { useAuth } from '../context/AuthContext'
 import { useToast } from '../context/ToastContext'
 import { savePost, saveWithImage, submitEdit, type ImageValue, type PostInput } from '../lib/api'
-import { ACTING_PARTS, GENRES, MAX_EPISODES, MAX_GENRES, POST_TYPES } from '../lib/constants'
+import { ACTING_PARTS, GENRES, MAX_EPISODES, MAX_GENRES, POST_TYPES, shownPart, storedPart } from '../lib/constants'
 import { errorMessage, firstDay, statusOf } from '../lib/format'
 import type { CastMember, PostDetail, PostType } from '../lib/types'
 import { ApprovalNote } from './Approvals'
@@ -61,7 +61,7 @@ export function PostForm({ post, userId, onClose }: { post?: PostDetail; userId:
   const [initial] = useState(snapshot)
 
   const usualParts = artists.every(
-    (a) => a.part === a.role && a.part === (post?.artists.find((p) => p.id === a.id)?.part ?? a.part),
+    (a) => a.part === shownPart(a.role) && a.part === (post?.artists.find((p) => p.id === a.id)?.part ?? a.part),
   )
 
   // A director or writer plays nobody, even if a character was typed before their part was changed.
@@ -81,7 +81,7 @@ export function PostForm({ post, userId, onClose }: { post?: PostDetail; userId:
         content: content.trim(),
         poster_url,
         artistIds: artists.map((a) => a.id),
-        artistParts: usualParts ? null : artists.map((a) => a.part),
+        artistParts: usualParts ? null : artists.map((a) => storedPart(a.part, a.role)),
         artistCharacters: anyCharacter ? characters : null,
       })
       if (suggesting) {

@@ -1,4 +1,4 @@
-import { PAGE_SIZE } from './constants'
+import { PAGE_SIZE, shownPart } from './constants'
 import { today } from './format'
 import { supabase } from './supabase'
 import type {
@@ -11,7 +11,7 @@ import type {
   ArtistRole,
   Author,
   CastMember,
-  CastPart,
+  StoredPart,
   Comment,
   CommentTarget,
   Conversation,
@@ -47,12 +47,12 @@ const contains = (term: string) => `%${term.replace(/[\\%_]/g, '\\$&')}%`
 const pageRange = (page: number) => [page * PAGE_SIZE, (page + 1) * PAGE_SIZE - 1] as const
 
 /** post_artists rows as they come from the database. part and character_name are missing until their migrations have been run. */
-type CastLink = { artist: Artist; part?: CastPart | null; character_name?: string | null }
+type CastLink = { artist: Artist; part?: StoredPart | null; character_name?: string | null }
 const toCast = (links: CastLink[]): CastMember[] =>
   links
     // The database leaves out artists that are still waiting for approval.
     .filter((l) => l.artist)
-    .map((l) => ({ ...l.artist, part: l.part ?? l.artist.role, character: l.character_name ?? '' }))
+    .map((l) => ({ ...l.artist, part: shownPart(l.part ?? l.artist.role), character: l.character_name ?? '' }))
     .sort((a, b) => a.name.localeCompare(b.name))
 
 // ---- Approval -------------------------------------------------------------
@@ -272,7 +272,7 @@ export interface PostInput {
   poster_url: string | null
   artistIds: string[]
   /** In the order of artistIds. Null when nobody's part was changed from the usual one. */
-  artistParts: CastPart[] | null
+  artistParts: StoredPart[] | null
   /** In the order of artistIds, '' for none. Null when nobody has one, before or after. */
   artistCharacters: string[] | null
 }

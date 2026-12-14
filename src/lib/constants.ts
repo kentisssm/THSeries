@@ -1,11 +1,15 @@
-import type { ArtistRole, CastPart, Gender, PostType, Social, WatchStatus } from './types'
+import type { ArtistRole, CastPart, Gender, PostType, Social, StoredPart, WatchStatus } from './types'
 
 export const POST_TYPES: PostType[] = ['Movie', 'Series']
 export const ARTIST_ROLES: ArtistRole[] = ['Actor', 'Actress', 'Director', 'Writer', 'Creator', 'Mascot']
 /** What an artist can do in a title, in the order a post lists them. */
-export const CAST_PARTS: CastPart[] = ['Actor', 'Actress', 'Support Role', 'Guest Role', 'Director', 'Writer']
+export const CAST_PARTS: CastPart[] = ['Main Role', 'Support Role', 'Guest Role', 'Cameo', 'Director', 'Writer']
 /** The parts that play a character. */
-export const ACTING_PARTS: CastPart[] = ['Actor', 'Actress', 'Support Role', 'Guest Role']
+export const ACTING_PARTS: CastPart[] = ['Main Role', 'Support Role', 'Guest Role', 'Cameo']
+/** A saved part, or an artist's own role, as a title shows it. */
+export const shownPart = (part: StoredPart): CastPart => (part === 'Actor' || part === 'Actress' ? 'Main Role' : part)
+export const storedPart = (part: CastPart, role: ArtistRole): StoredPart =>
+  part !== 'Main Role' ? part : role === 'Actress' ? 'Actress' : 'Actor'
 
 export const GENDERS: Gender[] = ['Male', 'Female', 'Non-binary', 'Other']
 

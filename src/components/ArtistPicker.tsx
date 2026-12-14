@@ -2,11 +2,14 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Plus, Search, X } from 'lucide-react'
 import { useEffect, useId, useRef, useState } from 'react'
 import { createArtist, listArtists } from '../lib/api'
-import { ACTING_PARTS, CAST_PARTS } from '../lib/constants'
+import { ACTING_PARTS, CAST_PARTS, shownPart } from '../lib/constants'
 import { errorMessage } from '../lib/format'
 import { useDebounced } from '../lib/hooks'
 import type { Artist, ArtistRole, CastMember, CastPart } from '../lib/types'
 import { ArtistPhoto } from './Images'
+
+/** What a missing artist can be added as. What they did in the title is picked after that. */
+const NEW_ARTIST_ROLES: ArtistRole[] = ['Actor', 'Actress', 'Director', 'Writer']
 
 /** The name is always written next to it, so screen readers skip the photo. */
 function Thumb({ artist }: { artist: Artist }) {
@@ -34,9 +37,7 @@ export function ArtistPicker({
   const searchBox = useRef<HTMLInputElement>(null)
   const queryClient = useQueryClient()
   const [term, setTerm] = useState('')
-  const [newPart, setNewPart] = useState<CastPart>('Actor')
-  // The directory has no support or guest role: those people are actors.
-  const role: ArtistRole = newPart === 'Support Role' || newPart === 'Guest Role' ? 'Actor' : newPart
+  const [role, setRole] = useState<ArtistRole>('Actor')
   const name = term.trim()
   const search = useDebounced(name, 200)
 
@@ -54,8 +55,8 @@ export function ArtistPicker({
     if (searching) searchBox.current?.scrollIntoView({ block: 'start', behavior: 'smooth' })
   }, [searching, found])
 
-  function add(artist: Artist, part: CastPart = artist.role) {
-    onChange([...value, { ...artist, part, character: '' }])
+  function add(artist: Artist) {
+    onChange([...value, { ...artist, part: shownPart(artist.role), character: '' }])
     setTerm('')
     searchBox.current?.focus() // ready for the next name
   }
@@ -67,7 +68,7 @@ export function ArtistPicker({
     mutationFn: () => createArtist({ name, role, photo_url: null, bio: null }, userId),
     onSuccess: (artist) => {
       queryClient.invalidateQueries({ queryKey: ['artists'] })
-      add(artist, newPart)
+      add(artist)
     },
   })
 
@@ -104,7 +105,7 @@ export function ArtistPicker({
                         onChange={(e) => change(a.id, { part: e.target.value as CastPart })}
                       >
                         {/* Include the artist's own role, even if it is not in the list. */}
-                        {[...new Set([...CAST_PARTS, a.role, a.part])].map((p) => (
+                        {[...new Set([...CAST_PARTS, shownPart(a.role), a.part])].map((p) => (
                           <option key={p}>{p}</option>
                         ))}
                       </select>
@@ -188,13 +189,13 @@ export function ArtistPicker({
             <select
               aria-label="Role for the new artist"
               className="field w-auto"
-              value={newPart}
+              value={role}
               onChange={(e) => {
-                setNewPart(e.target.value as CastPart)
+                setRole(e.target.value as ArtistRole)
                 create.reset()
               }}
             >
-              {CAST_PARTS.map((r) => (
+              {NEW_ARTIST_ROLES.map((r) => (
                 <option key={r}>{r}</option>
               ))}
             </select>
