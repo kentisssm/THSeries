@@ -11,6 +11,7 @@ import type {
   ArtistRole,
   Author,
   CastMember,
+  ScheduledPost,
   StoredPart,
   Comment,
   CommentTarget,
@@ -170,6 +171,47 @@ export async function listFeed(filters: FeedFilters, page: number, byDay = true)
   }
   if (error) throw error
   return data as unknown as Post[]
+}
+
+// ---- Weekly schedule ------------------------------------------------------
+
+/** Every series on the schedule, by title. Also those that haven't started or have ended. */
+export async function listSchedule(): Promise<ScheduledPost[]> {
+  const { data, error } = await supabase
+    .from('weekly_schedule')
+    .select(`weekday, post:posts_with_stats!weekly_schedule_post_id_fkey!inner(*, ${AUTHOR})`)
+  // No such table, so 20270108000000_weekly_schedule.sql has not been run yet.
+  if (error?.code === 'PGRST205' || error?.code === '42P01') return []
+  if (error) throw error
+  return (data as unknown as ScheduledPost[])
+    .filter((s) => s.post && (s.post.review ?? 'approved') === 'approved')
+    .sort((a, b) => a.post.title.localeCompare(b.post.title))
+}
+
+/** Series that can go on the schedule: published, and not over yet. */
+export async function listRunningSeries(): Promise<Post[]> {
+  let query = supabase
+    .from('posts_with_stats')
+    .select(`*, ${AUTHOR}`)
+    .eq('type', 'Series')
+    .or(`end_date.is.null,end_date.gte.${today()}`)
+  if (await hideWaiting()) query = query.eq('review', 'approved')
+  const { data, error } = await query.order('title').order('id')
+  if (error) throw error
+  return data as unknown as Post[]
+}
+
+export async function addToSchedule(postId: string, weekday: number) {
+  const { error } = await supabase.from('weekly_schedule').insert({ post_id: postId, weekday })
+  if (error?.code === 'PGRST205' || error?.code === '42P01') {
+    throw new Error("The schedule isn't ready yet. Run 20270108000000_weekly_schedule.sql in Supabase first.")
+  }
+  if (error && error.code !== '23505') throw error // 23505: another admin just added it
+}
+
+export async function removeFromSchedule(postId: string, weekday: number) {
+  const { error } = await supabase.from('weekly_schedule').delete().eq('post_id', postId).eq('weekday', weekday)
+  if (error) throw error
 }
 
 /** Release years that have posts, newest first. Supabase returns at most 1,000 rows, so very old years can drop off. */

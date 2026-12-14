@@ -13,6 +13,7 @@ import { EditsPage } from './pages/EditsPage'
 import { EventPage } from './pages/EventPage'
 import { EventsPage } from './pages/EventsPage'
 import { FeedPage } from './pages/FeedPage'
+import { HomePage } from './pages/HomePage'
 import { FavoritesPage, SavedEventsPage, WatchlistPage } from './pages/ListPages'
 import { NotFoundPage } from './pages/NotFoundPage'
 import { PostPage } from './pages/PostPage'
@@ -43,7 +44,8 @@ export function App() {
     <>
       <Routes location={page}>
         <Route element={<Layout />}>
-          <Route index element={<FeedPage />} />
+          <Route index element={<HomePage />} />
+          <Route path="feed" element={<FeedPage />} />
           <Route path="post/:id" element={<PostPage />} />
           <Route path="artists" element={<ArtistsPage />} />
           <Route path="artists/:id" element={<ArtistPage />} />

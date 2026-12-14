@@ -103,6 +103,12 @@ export function statusOf(post: Dates & Pick<Post, 'type'>): ReleaseStatus | null
   return post.end_date && post.end_date <= now ? 'Completed' : 'Ongoing'
 }
 
+/** Whether a series is on the weekly schedule now. Its last day still counts, although the status is Completed by then. */
+export function airsNow(post: Dates & Pick<Post, 'type'>) {
+  const now = today()
+  return post.type === 'Series' && now >= firstDay(post) && (!post.end_date || now <= post.end_date)
+}
+
 export function daysInMonth(year: number, month: number) {
   return new Date(Date.UTC(year, month, 0)).getUTCDate()
 }

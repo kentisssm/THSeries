@@ -45,7 +45,7 @@ export function HeaderToolbar({
       {/* On phones this drops down over the page, so opening it doesn't move what is below. */}
       <div
         id="header-filters"
-        className={`shrink-0 gap-3 max-md:absolute max-md:inset-x-0 max-md:top-full max-md:flex-col max-md:border-y max-md:border-line/50 max-md:bg-panel max-md:px-page max-md:py-3 max-md:shadow-lg max-md:shadow-deep/30 md:flex ${
+        className={`shrink-0 gap-3 max-md:absolute max-md:inset-x-0 max-md:top-full max-md:flex-col max-md:border-y max-md:border-line/50 max-md:bg-panel max-md:px-page max-md:py-3 max-md:shadow-lg max-md:shadow-deep/30 md:flex min-[85rem]:max-[95rem]:gap-2 min-[85rem]:max-[95rem]:[&_[role=group]_button]:px-2 ${
           open ? 'flex' : 'hidden'
         }`}
       >

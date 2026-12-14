@@ -5,6 +5,7 @@ import { ApprovalQueue, useApprovalCounts } from '../components/Approvals'
 import { Avatar } from '../components/Images'
 import { ConfirmModal, Modal } from '../components/Modal'
 import { LoadMore } from '../components/PostGrid'
+import { ScheduleEditor } from '../components/ScheduleEditor'
 import { SearchBox } from '../components/SearchBox'
 import { EmptyState, ErrorState, FormError, Segmented, Spinner } from '../components/ui'
 import { useAuth } from '../context/AuthContext'
@@ -28,14 +29,15 @@ import type { Account, AccountFilter, Post, Report, ReportAction } from '../lib/
 import { ReviewRequests } from './EditsPage'
 import { NotFoundPage } from './NotFoundPage'
 
-type Tab = 'approvals' | 'reports' | 'accounts' | 'posts'
+const TABS = ['approvals', 'schedule', 'reports', 'accounts', 'posts'] as const
+type Tab = (typeof TABS)[number]
 
 export default function AdminPage() {
   useTitle('Admin')
   const { user, loading, adminRole, roleLoading } = useAuth()
   const [params, setParams] = useSearchParams()
   const param = params.get('tab')
-  const tab: Tab = param === 'reports' || param === 'accounts' || param === 'posts' ? param : 'approvals'
+  const tab: Tab = TABS.find((t) => t === param) ?? 'approvals'
   const { total } = useApprovalCounts(Boolean(adminRole))
 
   if (loading || roleLoading) return <Spinner />
@@ -51,6 +53,7 @@ export default function AdminPage() {
           label="Section"
           options={[
             { value: 'approvals', label: total ? `Approval (${total})` : 'Approval' },
+            { value: 'schedule', label: 'Schedule' },
             { value: 'reports', label: 'Reports' },
             { value: 'accounts', label: 'Accounts' },
             { value: 'posts', label: 'Posts' },
@@ -60,6 +63,7 @@ export default function AdminPage() {
         />
       </div>
       {tab === 'approvals' && <Approval userId={user.id} />}
+      {tab === 'schedule' && <ScheduleEditor />}
       {tab === 'reports' && <Reports />}
       {tab === 'accounts' && <Accounts isSuper={adminRole === 'super_admin'} />}
       {tab === 'posts' && <Posts />}

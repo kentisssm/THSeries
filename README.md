@@ -68,9 +68,10 @@ There is one super admin, who can add and remove other admins. Admins log in on 
 
 Running it again with another email hands over the super admin role, and the previous super admin becomes a normal admin. If no account has that email, nobody is left as super admin, so check the spelling and run it again.
 
-The dashboard has four sections:
+The dashboard has five sections:
 
 - **Approval**: what members added, and the changes they asked for, under Artist, Movies/Series and FanMeet/Event. Approve or reject them one by one, or approve all.
+- **Schedule**: which series airs on which day of the week. Home shows today's ongoing series and the whole week.
 - **Reports**: members can report posts, comments and other members. Dismiss a report, remove the content, or ban the account.
 - **Accounts**: search by username or email. Lock, ban or delete a member. The super admin also adds and removes admins here.
 - **Posts**: find and delete any post. Admins also get a delete button on every post, comment and artist.
@@ -110,7 +111,7 @@ src/
   context/                    Auth session, toasts, chat state, create/edit post modal
   components/                 Post cards, forms, ratings, comments, menus, layout
   components/chat/            Chat window: list and conversation
-  pages/                      Feed, post, artists, artist, profile, settings, login, admin
+  pages/                      Home, feed, post, artists, artist, profile, settings, login, admin
 ```
 
 ## Theme

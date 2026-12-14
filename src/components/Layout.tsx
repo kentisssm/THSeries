@@ -1,4 +1,4 @@
-import { CalendarDays, Clapperboard, Lock, LogIn, MessageCircle, Plus, ShieldCheck, UserRound, UsersRound } from 'lucide-react'
+import { CalendarDays, Clapperboard, House, Lock, LogIn, MessageCircle, Plus, ShieldCheck, UserRound, UsersRound } from 'lucide-react'
 import { useState } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
@@ -49,6 +49,9 @@ export function Layout() {
           </Link>
           <nav aria-label="Main" className="hidden h-15 gap-6 md:flex min-[85rem]:max-[100rem]:gap-3">
             <NavLink to="/" end className={topLink}>
+              Home
+            </NavLink>
+            <NavLink to="/feed" className={topLink}>
               Feed
             </NavLink>
             <NavLink to="/artists" className={topLink}>
@@ -123,6 +126,9 @@ export function Layout() {
         className="fixed inset-x-0 bottom-0 z-30 flex border-t border-line/50 bg-panel pr-[env(safe-area-inset-right)] pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] md:hidden"
       >
         <NavLink to="/" end className={bottomLink}>
+          <House className="size-5.5" aria-hidden /> Home
+        </NavLink>
+        <NavLink to="/feed" className={bottomLink}>
           <Clapperboard className="size-5.5" aria-hidden /> Feed
         </NavLink>
         <NavLink to="/artists" className={bottomLink}>

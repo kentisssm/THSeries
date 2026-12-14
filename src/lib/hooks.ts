@@ -1,6 +1,7 @@
 import { useInfiniteQuery, type QueryKey } from '@tanstack/react-query'
 import { useEffect, useRef, useState } from 'react'
 import { PAGE_SIZE } from './constants'
+import { today } from './format'
 
 /** "Load more" pagination over any fetcher that returns PAGE_SIZE rows per page. */
 export function usePaged<T extends { id: string }>(queryKey: QueryKey, fetchPage: (page: number) => Promise<T[]>) {
@@ -22,6 +23,16 @@ export function useDebounced<T>(value: T, ms = 300) {
     return () => clearTimeout(timer)
   }, [value, ms])
   return debounced
+}
+
+/** Today as YYYY-MM-DD. A page left open moves on to the next day at midnight. */
+export function useToday() {
+  const [day, setDay] = useState(today)
+  useEffect(() => {
+    const timer = setInterval(() => setDay(today()), 30_000)
+    return () => clearInterval(timer)
+  }, [])
+  return day
 }
 
 export function useTitle(title?: string) {

@@ -42,6 +42,12 @@ export interface Artist {
   created_at: string
 }
 
+/** A series on a day of the weekly schedule. 1 is Monday, 7 is Sunday. */
+export interface ScheduledPost {
+  weekday: number
+  post: Post
+}
+
 type MinorPart = 'Support Role' | 'Guest Role' | 'Cameo'
 /** What someone did in a title, as the site shows it. */
 export type CastPart = Exclude<ArtistRole, 'Actor' | 'Actress'> | 'Main Role' | MinorPart

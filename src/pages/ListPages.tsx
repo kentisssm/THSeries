@@ -9,7 +9,7 @@ import { usePaged, useTitle } from '../lib/hooks'
 import type { WatchStatus } from '../lib/types'
 
 const browse = (
-  <Link to="/" className="btn-outline">
+  <Link to="/feed" className="btn-outline">
     Browse posts
   </Link>
 )

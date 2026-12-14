@@ -70,7 +70,7 @@ function PostView({ post }: { post: PostDetail }) {
     mutationFn: () => deletePost(post),
     onSuccess: () => {
       if (closePopup) closePopup()
-      else navigate('/', { replace: true })
+      else navigate('/feed', { replace: true })
       queryClient.invalidateQueries({ queryKey: ['posts'] })
       toast('Post deleted')
     },
@@ -117,7 +117,7 @@ function PostView({ post }: { post: PostDetail }) {
             <dt className="sm:leading-9">Genre</dt>
             <dd className="flex flex-wrap gap-2 max-sm:mt-1">
               {post.genres.map((g) => (
-                <Link key={g} to={`/?genre=${encodeURIComponent(g)}`} className="chip">
+                <Link key={g} to={`/feed?genre=${encodeURIComponent(g)}`} className="chip">
                   {g}
                 </Link>
               ))}

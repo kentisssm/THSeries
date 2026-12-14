@@ -53,6 +53,8 @@ export const MAX_SCORE = 5
 export const MIN_YEAR = 1870
 export const MAX_YEAR = 2100
 export const MAX_EPISODES = 10000
+/** Numbered 1 to 7 in the weekly schedule. */
+export const WEEKDAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
 export const MONTHS = [
   'January',
   'February',

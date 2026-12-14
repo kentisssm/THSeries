@@ -41,6 +41,15 @@ export function LiveUpdates() {
     [queryClient],
   )
 
+  // Likewise: it needs 20270108000000_weekly_schedule.sql.
+  useEffect(
+    () =>
+      watchTables('schedule', ['weekly_schedule'], () =>
+        queryClient.invalidateQueries({ queryKey: ['posts', 'schedule'] }),
+      ),
+    [queryClient],
+  )
+
   useEffect(() => {
     const waiting = new Set<string>()
     let everything = false

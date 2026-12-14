@@ -18,7 +18,7 @@ const SORTS: Record<FeedFilters['sort'], string> = {
 }
 
 export function FeedPage() {
-  useTitle()
+  useTitle('Feed')
   const openPostForm = usePostModal()
   // Filters live in the URL so a filtered feed can be shared and survives Back.
   const [params, setParams] = useSearchParams()
@@ -72,7 +72,7 @@ export function FeedPage() {
           value={filters.type ?? 'all'}
           onChange={(v) => set('type', v === 'all' ? null : v)}
         />
-        <div className="grid flex-1 grid-cols-2 gap-3 md:grid-cols-[7rem_9rem]">
+        <div className="grid flex-1 grid-cols-2 gap-3 md:grid-cols-[7rem_9rem] min-[85rem]:max-[95rem]:grid-cols-[6rem_8.25rem] min-[85rem]:max-[95rem]:gap-2">
           <select
             aria-label="Year"
             className="field"
