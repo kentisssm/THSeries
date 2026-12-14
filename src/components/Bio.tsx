@@ -26,7 +26,7 @@ export function Bio({ text }: { text: string }) {
       <div
         ref={ref}
         id="artist-bio-text"
-        className={`space-y-4 leading-relaxed break-words [--bio-height:22rem] sm:text-justify lg:text-lg lg:leading-loose ${
+        className={`space-y-4 leading-relaxed break-words [--bio-height:22rem] text-justify lg:text-lg lg:leading-loose ${
           cut ? 'max-h-(--bio-height) overflow-hidden mask-b-from-60%' : ''
         }`}
       >
