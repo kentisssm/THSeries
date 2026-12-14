@@ -5,6 +5,7 @@ import { useToast } from '../context/ToastContext'
 import { saveEvent, type ImageValue } from '../lib/api'
 import { COUNTRIES } from '../lib/countries'
 import { errorMessage, firstDay } from '../lib/format'
+import { TIMEZONES, zoneOfCountry } from '../lib/timezones'
 import type { CastMember, Event } from '../lib/types'
 import { ApprovalNote } from './Approvals'
 import { ArtistPicker } from './ArtistPicker'
@@ -12,6 +13,17 @@ import { DateFields, dayOf, partsOf, type DateParts } from './DateFields'
 import { ImageField } from './ImageField'
 import { ConfirmModal, Modal } from './Modal'
 import { FormError } from './ui'
+
+/** The link with https:// added when it was left out, or null if it isn't one. */
+function webLink(text: string) {
+  const value = text.trim()
+  try {
+    const url = new URL(/^[a-z][a-z0-9+.-]*:/i.test(value) ? value : `https://${value}`)
+    return /^https?:$/.test(url.protocol) && url.hostname.includes('.') ? url.href : null
+  } catch {
+    return null
+  }
+}
 
 /** Adds a fan meet or event, or edits one. */
 export function EventForm({
@@ -33,13 +45,22 @@ export function EventForm({
   const [time, setTime] = useState(event?.event_time?.slice(0, 5) ?? '')
   const [location, setLocation] = useState(event?.location ?? '')
   const [country, setCountry] = useState(event?.country ?? '')
+  const [gates, setGates] = useState(event?.gates_time?.slice(0, 5) ?? '')
+  const [zone, setZone] = useState(event?.timezone || zoneOfCountry(event?.country ?? null))
+  const [ticket, setTicket] = useState(event?.ticket_url ?? '')
+  const [notes, setNotes] = useState(event?.notes ?? '')
   const [poster, setPoster] = useState<ImageValue>({ url: event?.poster_url ?? '', file: null })
   const [artists, setArtists] = useState<CastMember[]>(event?.artists ?? [])
   const [discarding, setDiscarding] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
-  const snapshot = JSON.stringify([name, date, time, location, country, poster.url, artists.map((a) => a.id)])
+  const snapshot = JSON.stringify([
+    name, date, time, location, country, gates, zone, ticket, notes, poster.url,
+    artists.map((a) => a.id),
+  ])
   const [initial] = useState(snapshot)
+
+  const link = webLink(ticket)
 
   const save = useMutation({
     mutationFn: () =>
@@ -56,6 +77,11 @@ export function EventForm({
         country,
         poster_url: poster.url.trim() || null,
         artistIds: artists.map((a) => a.id),
+        // Left out when there is nothing to keep, so plain events still save before the database is updated.
+        extra:
+          event?.notes !== undefined || gates || link || notes.trim() || zone !== zoneOfCountry(country)
+            ? { gates_time: gates || null, timezone: zone || null, ticket_url: link, notes: notes.trim() || null }
+            : null,
       }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['events'] })
@@ -79,6 +105,7 @@ export function EventForm({
     if (!date.month || !dayOf(date)) return setError('Pick the month and day.')
     if (!location.trim()) return setError('Add the location.')
     if (!country) return setError('Pick the country.')
+    if (ticket.trim() && !link) return setError("That ticket link doesn't look right. Copy it from your browser.")
     save.mutate()
   }
 
@@ -107,18 +134,6 @@ export function EventForm({
                 />
               </div>
               <DateFields id="event" legend="Date" value={date} onChange={setDate} yearRequired />
-              <div className="sm:w-1/2">
-                <label htmlFor="event-time" className="label">
-                  Time <span className="font-normal text-muted">(at the venue, optional)</span>
-                </label>
-                <input
-                  id="event-time"
-                  className="field"
-                  type="time"
-                  value={time}
-                  onChange={(e) => setTime(e.target.value)}
-                />
-              </div>
               <div className="grid gap-x-3 gap-y-5 sm:grid-cols-[minmax(0,1fr)_12rem]">
                 <div>
                   <label htmlFor="event-location" className="label">
@@ -143,7 +158,11 @@ export function EventForm({
                     className="field"
                     required
                     value={country}
-                    onChange={(e) => setCountry(e.target.value)}
+                    onChange={(e) => {
+                      // Follows the country, unless another zone was picked by hand.
+                      if (!zone || zone === zoneOfCountry(country)) setZone(zoneOfCountry(e.target.value))
+                      setCountry(e.target.value)
+                    }}
                   >
                     <option value="">Select country</option>
                     {COUNTRIES.map((c) => (
@@ -151,6 +170,78 @@ export function EventForm({
                     ))}
                   </select>
                 </div>
+              </div>
+              <div className="grid grid-cols-2 gap-x-3 gap-y-5 sm:grid-cols-[9rem_9rem_minmax(0,1fr)]">
+                <div>
+                  <label htmlFor="event-gates" className="label">
+                    Gates open
+                  </label>
+                  <input
+                    id="event-gates"
+                    className="field"
+                    type="time"
+                    value={gates}
+                    onChange={(e) => setGates(e.target.value)}
+                  />
+                </div>
+                <div>
+                  <label htmlFor="event-time" className="label">
+                    Showtime
+                  </label>
+                  <input
+                    id="event-time"
+                    className="field"
+                    type="time"
+                    value={time}
+                    onChange={(e) => setTime(e.target.value)}
+                  />
+                </div>
+                <div className="max-sm:col-span-2">
+                  <label htmlFor="event-zone" className="label">
+                    Time zone
+                  </label>
+                  <select id="event-zone" className="field" value={zone} onChange={(e) => setZone(e.target.value)}>
+                    <option value="">Not set</option>
+                    {TIMEZONES.map((t) => (
+                      <option key={t.zone} value={t.zone}>
+                        {t.label}
+                        {t.short && ` (${t.short})`}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <p className="col-span-full -mt-3 text-sm text-muted">
+                  Optional. Copy the times from the poster. The time zone follows the country.
+                </p>
+              </div>
+              <div>
+                <label htmlFor="event-ticket" className="label">
+                  Ticket link <span className="font-normal text-muted">(optional)</span>
+                </label>
+                <input
+                  id="event-ticket"
+                  className="field"
+                  inputMode="url"
+                  autoComplete="off"
+                  placeholder="Where to buy tickets"
+                  maxLength={2000}
+                  value={ticket}
+                  onChange={(e) => setTicket(e.target.value)}
+                />
+              </div>
+              <div>
+                <label htmlFor="event-notes-field" className="label">
+                  Event notes <span className="font-normal text-muted">(optional)</span>
+                </label>
+                <textarea
+                  id="event-notes-field"
+                  className="field"
+                  rows={4}
+                  maxLength={2000}
+                  placeholder="Venue rules, dress code, official hashtag"
+                  value={notes}
+                  onChange={(e) => setNotes(e.target.value)}
+                />
               </div>
             </div>
             <div className="min-w-0 space-y-5">

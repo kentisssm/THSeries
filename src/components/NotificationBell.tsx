@@ -39,7 +39,7 @@ function summary(n: Notification) {
   if (n.kind === 'review_request') return ` added ${n.excerpt}, which is waiting for approval`
   if (n.kind === 'review_approved') return ` approved ${n.excerpt}. Everyone can see it now`
   if (n.kind === 'review_rejected') return ` didn't approve ${n.excerpt}`
-  return ` commented on ${n.post?.title ?? 'your post'}: ${n.excerpt}`
+  return ` commented on ${n.post?.title ?? (n.event_id ? 'your event' : 'your post')}: ${n.excerpt}`
 }
 
 export function NotificationBell({ userId }: { userId: string }) {

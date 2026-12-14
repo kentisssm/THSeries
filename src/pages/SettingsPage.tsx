@@ -501,7 +501,7 @@ function Password({ email }: { email: string }) {
 // ---- Notifications --------------------------------------------------------
 
 const SWITCHES: { key: keyof NotificationPreferences; label: string; note: string }[] = [
-  { key: 'comments', label: 'Comments', note: 'When someone comments on your post' },
+  { key: 'comments', label: 'Comments', note: 'When someone comments on your post or event' },
   { key: 'ratings', label: 'Ratings', note: 'When someone rates your post' },
   {
     key: 'messages',

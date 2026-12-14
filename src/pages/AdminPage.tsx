@@ -190,7 +190,9 @@ function ReportRow({ report: r, onAction }: { report: Report; onAction: (action:
   const link =
     r.target_type === 'user'
       ? r.reported_user_id && `/profile/${r.reported_user_id}`
-      : r.post_id && `/post/${r.post_id}`
+      : r.event_id
+        ? `/events/${r.event_id}`
+        : r.post_id && `/post/${r.post_id}`
   return (
     <>
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">

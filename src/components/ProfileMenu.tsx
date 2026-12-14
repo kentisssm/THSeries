@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { Bookmark, FilePen, Heart, LogOut, Settings } from 'lucide-react'
+import { Bookmark, CalendarHeart, FilePen, Heart, LogOut, Settings } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
@@ -59,6 +59,9 @@ export function ProfileMenu({ userId }: { userId: string }) {
             </Link>
             <Link to="/favorites" onClick={close} className="menu-item">
               <Heart className="size-5 text-muted" aria-hidden /> Favorites
+            </Link>
+            <Link to="/saved-events" onClick={close} className="menu-item">
+              <CalendarHeart className="size-5 text-muted" aria-hidden /> Saved Events
             </Link>
             <Link to="/edits" onClick={close} className="menu-item">
               <FilePen className="size-5 text-muted" aria-hidden /> Requests

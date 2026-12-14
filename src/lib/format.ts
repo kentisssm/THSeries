@@ -1,5 +1,6 @@
 import { MONTHS } from './constants'
-import type { Post, ReleaseStatus, Social } from './types'
+import { visitorTime, zoneName, zoneOfCountry } from './timezones'
+import type { Event, Post, ReleaseStatus, Social } from './types'
 
 const relative = new Intl.RelativeTimeFormat(undefined, { numeric: 'auto' })
 const UNITS: [Intl.RelativeTimeFormatUnit, number][] = [
@@ -73,6 +74,15 @@ export const weekday = (date: string) =>
 /** "17:30:00" as "5:30 PM". */
 export const timeText = (time: string) =>
   new Date(`2000-01-01T${time}`).toLocaleTimeString('en', { hour: 'numeric', minute: '2-digit' })
+
+/** "5:30 PM PHT". The zone comes from the country when the event doesn't say. */
+export function venueTime(event: Pick<Event, 'event_date' | 'timezone' | 'country'>, time: string) {
+  const zone = event.timezone || zoneOfCountry(event.country)
+  return {
+    text: `${timeText(time)} ${zone ? zoneName(event.event_date, time, zone) : 'at the venue'}`.trim(),
+    visitor: zone ? visitorTime(event.event_date, time, zone) : null,
+  }
+}
 
 /** Today here, as YYYY-MM-DD. */
 export const today = () => new Date().toLocaleDateString('en-CA')

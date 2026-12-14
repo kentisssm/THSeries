@@ -218,7 +218,7 @@ function PostView({ post }: { post: PostDetail }) {
         </div>
 
         <div className="min-w-0 max-md:col-span-2 @min-[82rem]:col-start-3 @min-[82rem]:row-span-2 @min-[82rem]:row-start-1">
-          {published && <Comments postId={post.id} />}
+          {published && <Comments target={{ kind: 'post', id: post.id }} />}
         </div>
 
         {confirming && (

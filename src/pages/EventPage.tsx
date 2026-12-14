@@ -1,18 +1,20 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { CalendarDays, Clock, MapPin, Pencil, Trash2 } from 'lucide-react'
-import { useState } from 'react'
+import { CalendarDays, Clock, DoorOpen, ExternalLink, MapPin, Pencil, Ticket, Trash2 } from 'lucide-react'
+import { useState, type ReactNode } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { ReviewBanner } from '../components/Approvals'
+import { Comments } from '../components/Comments'
 import { EventBadge } from '../components/EventBadge'
 import { EventForm } from '../components/EventForm'
 import { ArtistPhoto, Poster } from '../components/Images'
 import { ConfirmModal } from '../components/Modal'
 import { PopupLink, usePopupClose } from '../components/PopupLink'
+import { SaveEventButton } from '../components/SaveEventButton'
 import { ErrorState, Spinner } from '../components/ui'
 import { useAuth } from '../context/AuthContext'
 import { useToast } from '../context/ToastContext'
 import { deleteEvent, getEvent } from '../lib/api'
-import { dateText, errorMessage, placeText, timeText, weekday } from '../lib/format'
+import { dateText, errorMessage, placeText, today, venueTime, weekday } from '../lib/format'
 import { useTitle } from '../lib/hooks'
 import { NotFoundPage } from './NotFoundPage'
 
@@ -47,14 +49,40 @@ export function EventPage() {
   if (event === undefined) return <ErrorState error={query.error} onRetry={() => query.refetch()} />
   if (event === null) return <NotFoundPage what="event" />
 
-  const details = [
+  const published = !event.review || event.review === 'approved'
+  // Comments and saving need the same database update as these details.
+  const ready = event.notes !== undefined
+  const place = placeText(event)
+  const timeOf = (time: string) => {
+    const { text, visitor } = venueTime(event, time)
+    return (
+      <>
+        {text}
+        {visitor && <span className="block text-sm font-normal text-muted">{visitor} your time</span>}
+      </>
+    )
+  }
+  const details: { label: string; icon: typeof Clock; value: ReactNode }[] = [
     { label: 'Date', icon: CalendarDays, value: `${weekday(event.event_date)}, ${dateText(event.event_date)}` },
+    ...(event.gates_time ? [{ label: 'Gates open', icon: DoorOpen, value: timeOf(event.gates_time) }] : []),
+    { label: 'Showtime', icon: Clock, value: event.event_time ? timeOf(event.event_time) : 'To be announced' },
     {
-      label: 'Time',
-      icon: Clock,
-      value: event.event_time ? `${timeText(event.event_time)} at the venue` : 'To be announced',
+      label: 'Location',
+      icon: MapPin,
+      value: (
+        <a
+          href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(place)}`}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="group block"
+        >
+          <span className="underline decoration-sky decoration-2 underline-offset-4">{place}</span>
+          <span className="mt-1 flex items-center gap-1 text-sm font-normal text-muted group-hover:text-ink">
+            Open in Google Maps <ExternalLink className="size-3.5" aria-hidden />
+          </span>
+        </a>
+      ),
     },
-    { label: 'Location', icon: MapPin, value: placeText(event) },
   ]
 
   return (
@@ -92,7 +120,21 @@ export function EventPage() {
             )}
           </div>
 
-          <dl className="mt-6 grid gap-x-6 gap-y-4 border-y border-line/50 py-4 lg:grid-cols-3">
+          {published && (
+            <div className="mt-5 flex flex-wrap gap-2 max-sm:*:flex-1">
+              {event.ticket_url && event.event_date >= today() && (
+                <a href={event.ticket_url} target="_blank" rel="noopener noreferrer nofollow" className="btn-primary">
+                  <Ticket className="size-4" aria-hidden /> Get tickets
+                  <ExternalLink className="size-3.5" aria-hidden />
+                </a>
+              )}
+              {ready && <SaveEventButton eventId={id} />}
+            </div>
+          )}
+
+          <dl
+            className={`mt-6 grid gap-x-6 gap-y-4 border-y border-line/50 py-4 ${details.length > 3 ? 'lg:grid-cols-2' : 'lg:grid-cols-3'}`}
+          >
             {details.map(({ label, icon: Icon, value }) => (
               <div key={label} className="grid min-w-0 grid-cols-[auto_minmax(0,1fr)] content-start gap-x-3">
                 <dt className="col-span-2 grid grid-cols-subgrid items-center text-sm text-muted">
@@ -102,6 +144,15 @@ export function EventPage() {
               </div>
             ))}
           </dl>
+
+          {event.notes && (
+            <section aria-labelledby="event-notes" className="mt-8">
+              <h2 id="event-notes" className="text-3xl">
+                Event Notes
+              </h2>
+              <p className="mt-3 max-w-prose leading-relaxed break-words whitespace-pre-wrap">{event.notes}</p>
+            </section>
+          )}
 
           {event.artists.length > 0 && (
             <section aria-labelledby="event-cast" className="mt-8">
@@ -124,6 +175,16 @@ export function EventPage() {
               </ul>
             </section>
           )}
+
+          {ready && published && (
+            <div className="mt-10 max-w-3xl">
+              <Comments
+                target={{ kind: 'event', id }}
+                title="Fan Discussion"
+                placeholder="Plan a fan project, ask about the venue, or find a concert buddy"
+              />
+            </div>
+          )}
         </div>
       </div>
 
@@ -131,7 +192,7 @@ export function EventPage() {
       {confirming && (
         <ConfirmModal
           title="Delete event?"
-          body={`“${event.name}” will be removed. This can't be undone.`}
+          body={`“${event.name}” will be removed along with its comments. This can't be undone.`}
           confirmLabel="Delete event"
           busy={remove.isPending}
           onConfirm={() => remove.mutate()}

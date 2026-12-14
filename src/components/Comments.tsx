@@ -6,7 +6,7 @@ import { useAuth } from '../context/AuthContext'
 import { useToast } from '../context/ToastContext'
 import { addComment, deleteComment, listComments, updateComment, watchComments } from '../lib/api'
 import { errorMessage, fullDate, timeAgo } from '../lib/format'
-import type { Comment } from '../lib/types'
+import type { Comment, CommentTarget } from '../lib/types'
 import { Avatar } from './Images'
 import { ConfirmModal } from './Modal'
 import { ReportButton } from './ReportButton'
@@ -14,30 +14,39 @@ import { ErrorState, Spinner } from './ui'
 
 const MAX_LENGTH = 2000
 
-export function Comments({ postId }: { postId: string }) {
+export function Comments({
+  target,
+  title = 'Comment',
+  placeholder = 'What did you think?',
+}: {
+  target: CommentTarget
+  title?: string
+  placeholder?: string
+}) {
+  const { kind, id } = target
   const { user } = useAuth()
   const location = useLocation()
   const toast = useToast()
   const queryClient = useQueryClient()
   const [body, setBody] = useState('')
 
-  const comments = useQuery({ queryKey: ['comments', postId], queryFn: () => listComments(postId) })
+  const comments = useQuery({ queryKey: ['comments', id], queryFn: () => listComments(target) })
 
   useEffect(() => {
-    const key = ['comments', postId]
+    const key = ['comments', id]
     return watchComments(
-      postId,
+      { kind, id },
       () => queryClient.invalidateQueries({ queryKey: key }),
-      (id) => queryClient.setQueryData<Comment[]>(key, (list) => list?.filter((c) => c.id !== id)),
+      (gone) => queryClient.setQueryData<Comment[]>(key, (list) => list?.filter((c) => c.id !== gone)),
     )
-  }, [postId, queryClient])
+  }, [kind, id, queryClient])
 
   const add = useMutation({
-    mutationFn: () => addComment(postId, user!.id, body.trim()),
+    mutationFn: () => addComment(target, user!.id, body.trim()),
     onSuccess: () => {
       setBody('')
       queryClient.invalidateQueries({ queryKey: ['posts'] }) // comment counts on cards
-      return queryClient.invalidateQueries({ queryKey: ['comments', postId] })
+      return queryClient.invalidateQueries({ queryKey: ['comments', id] })
     },
     onError: (e) => toast(errorMessage(e), 'error'),
   })
@@ -50,7 +59,7 @@ export function Comments({ postId }: { postId: string }) {
   return (
     <section aria-labelledby="comments-heading">
       <h2 id="comments-heading" className="text-3xl">
-        Comment{' '}
+        {title}{' '}
         {comments.data && <span className="text-muted">{comments.data.length.toLocaleString()}</span>}
       </h2>
 
@@ -58,7 +67,7 @@ export function Comments({ postId }: { postId: string }) {
         <form onSubmit={submit} className="mt-4">
           <textarea
             aria-label="Write a comment"
-            placeholder="What did you think?"
+            placeholder={placeholder}
             className="field"
             rows={3}
             maxLength={MAX_LENGTH}
@@ -90,7 +99,7 @@ export function Comments({ postId }: { postId: string }) {
         ) : (
           <ul className="space-y-3">
             {comments.data.map((c) => (
-              <CommentItem key={c.id} comment={c} mine={c.user_id === user?.id} />
+              <CommentItem key={c.id} comment={c} thread={id} mine={c.user_id === user?.id} />
             ))}
           </ul>
         )}
@@ -99,13 +108,13 @@ export function Comments({ postId }: { postId: string }) {
   )
 }
 
-function CommentItem({ comment, mine }: { comment: Comment; mine: boolean }) {
+function CommentItem({ comment, thread, mine }: { comment: Comment; thread: string; mine: boolean }) {
   const { adminRole } = useAuth()
   const toast = useToast()
   const queryClient = useQueryClient()
   const [draft, setDraft] = useState<string | null>(null)
   const [confirming, setConfirming] = useState(false)
-  const refresh = () => queryClient.invalidateQueries({ queryKey: ['comments', comment.post_id] })
+  const refresh = () => queryClient.invalidateQueries({ queryKey: ['comments', thread] })
 
   const update = useMutation({
     mutationFn: (body: string) => updateComment(comment.id, body),

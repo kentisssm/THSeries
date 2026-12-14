@@ -13,6 +13,7 @@ import type {
   CastMember,
   CastPart,
   Comment,
+  CommentTarget,
   Conversation,
   Event,
   Message,
@@ -584,18 +585,18 @@ export async function setMyRating(postId: string, userId: string, score: number 
 
 // ---- Comments -------------------------------------------------------------
 
-export async function listComments(postId: string) {
+export async function listComments({ kind, id }: CommentTarget) {
   const { data, error } = await supabase
     .from('comments')
     .select(COMMENT)
-    .eq('post_id', postId)
+    .eq(`${kind}_id`, id)
     .order('created_at', { ascending: false })
   if (error) throw error
   return data as unknown as Comment[]
 }
 
-export async function addComment(postId: string, userId: string, body: string) {
-  const { error } = await supabase.from('comments').insert({ post_id: postId, user_id: userId, body })
+export async function addComment({ kind, id }: CommentTarget, userId: string, body: string) {
+  const { error } = await supabase.from('comments').insert({ [`${kind}_id`]: id, user_id: userId, body })
   if (error) throw error
 }
 
@@ -610,10 +611,10 @@ export async function deleteComment(id: string) {
 }
 
 /** Live updates for one thread. Returns an unsubscribe function. */
-export function watchComments(postId: string, onChange: () => void, onDelete: (id: string) => void) {
-  const filter = `post_id=eq.${postId}`
+export function watchComments({ kind, id }: CommentTarget, onChange: () => void, onDelete: (id: string) => void) {
+  const filter = `${kind}_id=eq.${id}`
   const channel = supabase
-    .channel(`comments:${postId}`)
+    .channel(`comments:${id}`)
     .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'comments', filter }, onChange)
     .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'comments', filter }, onChange)
     // Supabase cannot filter deletes: the event only carries the primary key.
@@ -693,6 +694,8 @@ export async function getEvent(id: string): Promise<Event | null> {
 export type EventInput = Pick<Event, 'name' | 'event_date' | 'event_time' | 'location' | 'country' | 'poster_url'> & {
   id?: string
   artistIds: string[]
+  /** null leaves them as they are, which also works before 20270105000000_event_extras.sql has been run. */
+  extra: Pick<Event, 'gates_time' | 'timezone' | 'ticket_url' | 'notes'> | null
 }
 
 export async function saveEvent(input: EventInput) {
@@ -705,6 +708,7 @@ export async function saveEvent(input: EventInput) {
     p_country: input.country,
     p_poster_url: input.poster_url,
     p_artist_ids: input.artistIds,
+    ...(input.extra && { p_extra: input.extra }),
   })
   if (error) throw error
   return data as string
@@ -713,6 +717,39 @@ export async function saveEvent(input: EventInput) {
 export async function deleteEvent(id: string) {
   const { error } = await supabase.from('events').delete().eq('id', id)
   if (error) throw error
+}
+
+// Saved events are private: row level security only returns the signed-in member's own rows.
+
+export async function isEventSaved(eventId: string, userId: string) {
+  const { data, error } = await supabase
+    .from('saved_events')
+    .select('event_id')
+    .eq('event_id', eventId)
+    .eq('user_id', userId)
+    .maybeSingle()
+  if (error) throw error
+  return data !== null
+}
+
+export async function setEventSaved(eventId: string, userId: string, on: boolean) {
+  const { error } = on
+    ? await supabase.from('saved_events').insert({ user_id: userId, event_id: eventId })
+    : await supabase.from('saved_events').delete().eq('user_id', userId).eq('event_id', eventId)
+  if (error && error.code !== '23505') throw error // 23505: already saved, from another tab
+}
+
+/** The last one saved comes first. */
+export async function listSavedEvents(userId: string, page: number): Promise<Event[]> {
+  const { data, error } = await supabase
+    .from('saved_events')
+    .select(`event:events!inner(${EVENT})`)
+    .eq('user_id', userId)
+    .order('created_at', { ascending: false })
+    .order('event_id')
+    .range(...pageRange(page))
+  if (error) throw error
+  return (data as unknown as { event: EventRow }[]).map((s) => toEvent(s.event))
 }
 
 // ---- Artists --------------------------------------------------------------
@@ -902,8 +939,15 @@ export function watchMyModeration(userId: string, onChange: () => void) {
 export const submitReport = (target: ReportTarget, id: string, reason: string, details: string) =>
   rpc<void>('submit_report', { p_target_type: target, p_target_id: id, p_reason: reason, p_details: details })
 
-export const listReports = (open: boolean, page: number) =>
-  rpc<Report[]>('admin_list_reports', { p_open: open, ...pageArgs(page) })
+export async function listReports(open: boolean, page: number) {
+  const reports = await rpc<Report[]>('admin_list_reports', { p_open: open, ...pageArgs(page) })
+  // A reported comment without a post is on an event.
+  const ids = reports.flatMap((r) => (r.comment_id && !r.post_id ? [r.comment_id] : []))
+  if (!ids.length) return reports
+  const { data, error } = await supabase.from('comments').select('id, event_id').in('id', ids)
+  if (error) throw error
+  return reports.map((r) => ({ ...r, event_id: data.find((c) => c.id === r.comment_id)?.event_id ?? null }))
+}
 
 export async function resolveReport(report: Report, action: ReportAction) {
   await rpc<void>('admin_resolve_report', { p_report_id: report.id, p_action: action })

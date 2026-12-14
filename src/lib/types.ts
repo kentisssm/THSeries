@@ -60,8 +60,16 @@ export interface Event {
   name: string
   /** YYYY-MM-DD, on the calendar at the venue. */
   event_date: string
-  /** HH:MM:SS, on the clock at the venue. Null when not announced. */
+  /** When the show starts. HH:MM:SS, on the clock at the venue. Null when not announced. */
   event_time: string | null
+  // Missing until 20270105000000_event_extras.sql has been run, and so are comments on events and saved events.
+  /** When the doors open. HH:MM:SS, like event_time. */
+  gates_time?: string | null
+  /** Such as Asia/Manila. Null: go by the country. */
+  timezone?: string | null
+  ticket_url?: string | null
+  /** Venue rules, dress code, hashtags. */
+  notes?: string | null
   location: string
   /** Null on events added before countries were. */
   country: string | null
@@ -118,9 +126,11 @@ export interface WatchlistPost extends Post {
   watchStatus: WatchStatus
 }
 
+/** What a comment is about. */
+export type CommentTarget = { kind: 'post' | 'event'; id: string }
+
 export interface Comment {
   id: string
-  post_id: string
   user_id: string
   body: string
   created_at: string
@@ -144,6 +154,8 @@ export interface Report {
   target_type: ReportTarget
   post_id: string | null
   comment_id: string | null
+  /** Set when the comment is on an event. */
+  event_id?: string | null
   excerpt: string
   reason: string
   details: string

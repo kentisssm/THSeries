@@ -1,5 +1,5 @@
 import { CalendarDays, Clock, MapPin } from 'lucide-react'
-import { dateText, timeText } from '../lib/format'
+import { dateText, venueTime } from '../lib/format'
 import type { Event } from '../lib/types'
 import { EventBadge } from './EventBadge'
 import { Poster } from './Images'
@@ -27,7 +27,7 @@ export function EventCard({ event }: { event: Event }) {
           </li>
           {event.event_time && (
             <li>
-              <Clock aria-hidden /> {timeText(event.event_time)}
+              <Clock aria-hidden /> {venueTime(event, event.event_time).text}
             </li>
           )}
           <li>
