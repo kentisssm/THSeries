@@ -94,12 +94,18 @@ export function EditsPage() {
   )
 }
 
-/** The review list on its own, for the admin dashboard. */
-export function ReviewRequests({ userId }: { userId: string }) {
+/** The changes members asked for, for the admin dashboard. Nothing when none is waiting. */
+export function ReviewRequests({ kind, userId }: { kind: Kind; userId: string }) {
+  const { data: counts, isPending } = useQuery({ queryKey: ['edits', 'count', userId], queryFn: countWaiting })
+  if (isPending) return <span hidden /> // keeps the page from saying nothing is waiting too early
+  if (counts?.[kind] === 0) return null
   return (
-    <div className="max-w-4xl">
-      <Requests tab="review" userId={userId} />
-    </div>
+    <section aria-labelledby="change-requests">
+      <h2 id="change-requests" className="mb-1 text-2xl">
+        Change requests
+      </h2>
+      <Edits key={kind} tab="review" kind={kind} userId={userId} />
+    </section>
   )
 }
 

@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useState, type ReactNode } from 'react'
 import { Link, Navigate, useSearchParams } from 'react-router-dom'
-import { ApprovalQueue, useWaiting } from '../components/Approvals'
+import { ApprovalQueue, useApprovalCounts } from '../components/Approvals'
 import { Avatar } from '../components/Images'
 import { ConfirmModal, Modal } from '../components/Modal'
 import { LoadMore } from '../components/PostGrid'
@@ -28,16 +28,15 @@ import type { Account, AccountFilter, Post, Report, ReportAction } from '../lib/
 import { ReviewRequests } from './EditsPage'
 import { NotFoundPage } from './NotFoundPage'
 
-type Tab = 'approvals' | 'reports' | 'requests' | 'accounts' | 'posts'
+type Tab = 'approvals' | 'reports' | 'accounts' | 'posts'
 
 export default function AdminPage() {
   useTitle('Admin')
   const { user, loading, adminRole, roleLoading } = useAuth()
   const [params, setParams] = useSearchParams()
   const param = params.get('tab')
-  const tab: Tab =
-    param === 'reports' || param === 'requests' || param === 'accounts' || param === 'posts' ? param : 'approvals'
-  const { data: waiting = [] } = useWaiting(Boolean(adminRole))
+  const tab: Tab = param === 'reports' || param === 'accounts' || param === 'posts' ? param : 'approvals'
+  const { total } = useApprovalCounts(Boolean(adminRole))
 
   if (loading || roleLoading) return <Spinner />
   if (!user) return <Navigate to="/login" state={{ from: '/admin' }} replace />
@@ -47,13 +46,12 @@ export default function AdminPage() {
     <>
       <h1 className="text-4xl sm:text-5xl">Admin</h1>
       <p className="mt-1 text-muted">You are {adminRole === 'super_admin' ? 'the super admin' : 'an admin'}.</p>
-      <div className="mt-6 mb-6 overflow-x-auto *:w-fit">
+      <div className="mt-6 mb-6 overflow-x-auto *:w-fit max-sm:**:[button]:px-1.5">
         <Segmented
           label="Section"
           options={[
-            { value: 'approvals', label: waiting.length ? `Approvals (${waiting.length})` : 'Approvals' },
+            { value: 'approvals', label: total ? `Approval (${total})` : 'Approval' },
             { value: 'reports', label: 'Reports' },
-            { value: 'requests', label: 'Requests' },
             { value: 'accounts', label: 'Accounts' },
             { value: 'posts', label: 'Posts' },
           ]}
@@ -61,12 +59,54 @@ export default function AdminPage() {
           onChange={(v) => setParams({ tab: v }, { replace: true })}
         />
       </div>
-      {tab === 'approvals' && <ApprovalQueue />}
+      {tab === 'approvals' && <Approval userId={user.id} />}
       {tab === 'reports' && <Reports />}
-      {tab === 'requests' && <ReviewRequests userId={user.id} />}
       {tab === 'accounts' && <Accounts isSuper={adminRole === 'super_admin'} />}
       {tab === 'posts' && <Posts />}
     </>
+  )
+}
+
+// ---- Approval -------------------------------------------------------------
+
+const APPROVAL_KINDS = [
+  { value: 'artists', label: 'Artist', kind: 'artist', title: 'New artists' },
+  { value: 'posts', label: 'Movies/Series', kind: 'post', title: 'New movies and series' },
+  // Changing a published event sends it back here, so these aren't all new.
+  { value: 'events', label: 'FanMeet/Event', kind: 'event', title: 'New and changed events' },
+] as const
+
+/** What members added and the changes they asked for, one kind at a time. */
+function Approval({ userId }: { userId: string }) {
+  const [params, setParams] = useSearchParams()
+  const counts = useApprovalCounts(true)
+  const { value, label, kind, title } =
+    APPROVAL_KINDS.find((k) => k.value === params.get('kind')) ?? APPROVAL_KINDS[0]
+
+  return (
+    <div className="max-w-4xl">
+      <div className="mb-6 overflow-x-auto *:w-fit max-sm:**:[button]:px-1.5">
+        <Segmented
+          label="Waiting for approval"
+          options={APPROVAL_KINDS.map((k) => ({
+            value: k.value,
+            label: counts[k.value] ? `${k.label} (${counts[k.value]})` : k.label,
+          }))}
+          value={value}
+          onChange={(v) => setParams({ tab: 'approvals', kind: v }, { replace: true })}
+        />
+      </div>
+      {/* Both lists are empty when nothing is waiting, and the message shows instead. */}
+      <div className="peer space-y-10">
+        <ApprovalQueue key={kind} kind={kind} title={title} />
+        {value !== 'events' && <ReviewRequests kind={value} userId={userId} />}
+      </div>
+      <div className="hidden peer-empty:block">
+        <EmptyState title="Nothing waiting for approval">
+          <p>{label} submissions and changes from members show up here first.</p>
+        </EmptyState>
+      </div>
+    </div>
   )
 }
 

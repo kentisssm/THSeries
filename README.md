@@ -70,8 +70,8 @@ Running it again with another email hands over the super admin role, and the pre
 
 The dashboard has four sections:
 
+- **Approval**: what members added, and the changes they asked for, under Artist, Movies/Series and FanMeet/Event. Approve or reject them one by one, or approve all.
 - **Reports**: members can report posts, comments and other members. Dismiss a report, remove the content, or ban the account.
-- **Requests**: changes members asked for on artists, and on movies and series. Approve or reject them one by one, or approve all.
 - **Accounts**: search by username or email. Lock, ban or delete a member. The super admin also adds and removes admins here.
 - **Posts**: find and delete any post. Admins also get a delete button on every post, comment and artist.
 

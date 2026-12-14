@@ -4,7 +4,7 @@ import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { useChat } from '../context/ChatContext'
 import { usePostModal } from '../context/PostModalContext'
-import { useWaiting } from './Approvals'
+import { useApprovalCounts } from './Approvals'
 import { NotificationBell } from './NotificationBell'
 import { ProfileMenu } from './ProfileMenu'
 import { ThemeToggle } from './ThemeToggle'
@@ -24,7 +24,7 @@ export function Layout() {
   const { user, loading, adminRole, moderation } = useAuth()
   const openPostForm = usePostModal()
   const chat = useChat()
-  const waiting = useWaiting(Boolean(adminRole)).data?.length ?? 0
+  const waiting = useApprovalCounts(Boolean(adminRole)).total
   // A page can put its own controls in the header: see HeaderToolbar.
   const [headerSlot, setHeaderSlot] = useState<HTMLElement | null>(null)
   const { pathname, search } = useLocation()

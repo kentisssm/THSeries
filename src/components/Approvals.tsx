@@ -4,12 +4,12 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { useToast } from '../context/ToastContext'
-import { listSubmissions, reviewSubmission, type Submission, type SubmissionKind } from '../lib/api'
+import { countWaiting, listSubmissions, reviewSubmission, type Submission, type SubmissionKind } from '../lib/api'
 import { errorMessage, timeAgo } from '../lib/format'
 import type { Review } from '../lib/types'
 import { ArtistPhoto, Poster } from './Images'
 import { ConfirmModal } from './Modal'
-import { EmptyState, ErrorState, Spinner } from './ui'
+import { ErrorState, Spinner } from './ui'
 
 const PATH: Record<SubmissionKind, string> = { post: '/post/', artist: '/artists/', event: '/events/' }
 
@@ -38,6 +38,23 @@ export function useWaiting(enabled: boolean) {
     enabled,
     refetchInterval: 60_000, // in case the live connection drops
   })
+}
+
+/** How much is waiting for an admin, new things and change requests together. */
+export function useApprovalCounts(enabled: boolean) {
+  const { user } = useAuth()
+  const { data: added = [] } = useWaiting(enabled)
+  const { data: changes } = useQuery({
+    queryKey: ['edits', 'count', user?.id],
+    queryFn: countWaiting,
+    enabled: enabled && Boolean(user),
+    refetchInterval: 60_000,
+  })
+  const count = (kind: SubmissionKind) => added.filter((s) => s.kind === kind).length
+  const artists = count('artist') + (changes?.artists ?? 0)
+  const posts = count('post') + (changes?.posts ?? 0)
+  const events = count('event')
+  return { artists, posts, events, total: artists + posts + events }
 }
 
 type Target = Pick<Submission, 'kind' | 'id' | 'name'>
@@ -181,8 +198,8 @@ function SubmissionRow({ item, canReview }: { item: Submission; canReview: boole
   )
 }
 
-/** Everything waiting, oldest first, for the admin dashboard. */
-export function ApprovalQueue() {
+/** What members added of one kind, oldest first, for the admin dashboard. Nothing when none is waiting. */
+export function ApprovalQueue({ kind, title }: { kind: SubmissionKind; title: string }) {
   const toast = useToast()
   const queryClient = useQueryClient()
   const query = useWaiting(true)
@@ -191,10 +208,8 @@ export function ApprovalQueue() {
   const all = useMutation({
     mutationFn: async (items: Submission[]) => {
       const errors: unknown[] = []
-      // Artists first: approving a post also approves the artists in it.
-      const order = [...items].sort((a, b) => Number(b.kind === 'artist') - Number(a.kind === 'artist'))
       // One at a time. One that can't be approved doesn't stop the rest.
-      for (const item of order) {
+      for (const item of items) {
         try {
           await reviewSubmission(item.kind, item.id, true)
         } catch (e) {
@@ -215,23 +230,19 @@ export function ApprovalQueue() {
 
   if (query.isPending) return <Spinner />
   if (!query.data) return <ErrorState error={query.error} onRetry={() => query.refetch()} />
-  if (!query.data.length) {
-    return (
-      <EmptyState title="Nothing waiting for approval">
-        <p>Movies, series, artists and events that members add show up here first.</p>
-      </EmptyState>
-    )
-  }
+  const items = query.data.filter((s) => s.kind === kind)
+  if (!items.length) return null
   return (
-    <div className="max-w-4xl">
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <p className="font-medium">{query.data.length} waiting for approval</p>
-        <button type="button" className="btn-primary" onClick={() => setApprovingAll(query.data)}>
+    <section aria-label={title}>
+      <h2 className="text-2xl">{title}</h2>
+      <div className="mt-1 mb-4 flex flex-wrap items-center justify-between gap-3">
+        <p className="font-medium">{items.length} waiting for approval</p>
+        <button type="button" className="btn-primary" onClick={() => setApprovingAll(items)}>
           <CheckCheck className="size-4" aria-hidden /> Approve all
         </button>
       </div>
       <ul className="space-y-3">
-        {query.data.map((item) => (
+        {items.map((item) => (
           <SubmissionRow key={item.id} item={item} canReview />
         ))}
       </ul>
@@ -245,7 +256,7 @@ export function ApprovalQueue() {
           onClose={() => !all.isPending && setApprovingAll(null)}
         />
       )}
-    </div>
+    </section>
   )
 }
 
