@@ -62,8 +62,10 @@ export interface Post {
   visit_count?: number
   /** Series only. Null when unknown, missing until 20261218000000_edits_and_lists.sql has been run. */
   episodes?: number | null
-  /** 1 to 12, series only. Null when unknown, missing until 20261219000000_release_month.sql has been run. */
+  /** 1 to 12. Null when unknown, missing until 20261219000000_release_month.sql has been run. */
   release_month?: number | null
+  /** Only with a month. Null when unknown, missing until 20261226000000_release_day.sql has been run. */
+  release_day?: number | null
   /** Series only. Null when unknown, missing until 20261225000000_release_status.sql has been run. */
   release_status?: ReleaseStatus | null
   author: Author
@@ -173,6 +175,7 @@ export interface PostEdit {
       | 'genres'
       | 'release_year'
       | 'release_month'
+      | 'release_day'
       | 'release_status'
       | 'episodes'
       | 'content'
@@ -195,6 +198,7 @@ export interface PostEdit {
     | 'genres'
     | 'release_year'
     | 'release_month'
+    | 'release_day'
     | 'release_status'
     | 'episodes'
     | 'content'

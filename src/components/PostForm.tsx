@@ -4,7 +4,7 @@ import { useNavigate } from 'react-router-dom'
 import { useToast } from '../context/ToastContext'
 import { savePost, saveWithImage, submitEdit, type ImageValue, type PostInput } from '../lib/api'
 import { GENRES, MAX_EPISODES, MAX_GENRES, MAX_YEAR, MIN_YEAR, MONTHS, POST_TYPES, RELEASE_STATUSES } from '../lib/constants'
-import { errorMessage } from '../lib/format'
+import { daysInMonth, errorMessage } from '../lib/format'
 import type { CastMember, PostDetail, PostType, ReleaseStatus } from '../lib/types'
 import { ArtistPicker } from './ArtistPicker'
 import { ImageField } from './ImageField'
@@ -24,6 +24,7 @@ export function PostForm({ post, userId, onClose }: { post?: PostDetail; userId:
   const [genres, setGenres] = useState<string[]>(post?.genres ?? [])
   const [year, setYear] = useState(String(post?.release_year ?? new Date().getFullYear()))
   const [month, setMonth] = useState(String(post?.release_month ?? ''))
+  const [pickedDay, setPickedDay] = useState(String(post?.release_day ?? ''))
   const [status, setStatus] = useState<ReleaseStatus | ''>(post?.release_status ?? '')
   const [episodes, setEpisodes] = useState(String(post?.episodes ?? ''))
   const [content, setContent] = useState(post?.content ?? '')
@@ -32,8 +33,12 @@ export function PostForm({ post, userId, onClose }: { post?: PostDetail; userId:
   const [discarding, setDiscarding] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
+  // The day goes blank if the month doesn't have it, such as February 30.
+  const days = month ? daysInMonth(Number(year), Number(month)) : 0
+  const day = Number(pickedDay) <= days ? pickedDay : ''
+
   const snapshot = JSON.stringify([
-    title, type, genres, year, month, status, episodes, content, poster.url, poster.file?.name,
+    title, type, genres, year, month, day, status, episodes, content, poster.url, poster.file?.name,
     artists.map((a) => [a.id, a.part]),
   ])
   const [initial] = useState(snapshot)
@@ -50,7 +55,8 @@ export function PostForm({ post, userId, onClose }: { post?: PostDetail; userId:
         type,
         genres,
         release_year: Number(year),
-        release_month: type === 'Series' && month ? Number(month) : null,
+        release_month: month ? Number(month) : null,
+        release_day: day ? Number(day) : null,
         release_status: (type === 'Series' && status) || null,
         episodes: type === 'Series' && episodes ? Number(episodes) : null,
         content: content.trim(),
@@ -122,7 +128,7 @@ export function PostForm({ post, userId, onClose }: { post?: PostDetail; userId:
               </div>
 
               <div className="grid grid-cols-2 items-end gap-x-3 gap-y-5 sm:gap-x-5">
-                <div className="max-sm:col-span-2">
+                <div className="col-span-2 sm:w-1/2">
                   <span className="label">Type</span>
                   <Segmented
                     label="Type"
@@ -131,37 +137,65 @@ export function PostForm({ post, userId, onClose }: { post?: PostDetail; userId:
                     onChange={setType}
                   />
                 </div>
-                <div>
-                  <label htmlFor="post-year" className="label">
-                    Release year
-                  </label>
-                  <input
-                    id="post-year"
-                    className="field"
-                    type="number"
-                    inputMode="numeric"
-                    required
-                    min={MIN_YEAR}
-                    max={MAX_YEAR}
-                    value={year}
-                    onChange={(e) => setYear(e.target.value)}
-                  />
-                </div>
-                {type === 'Series' && (
-                  <div>
-                    <label htmlFor="post-month" className="label">
-                      Release month <span className="font-normal text-muted">(optional)</span>
-                    </label>
-                    <select id="post-month" className="field" value={month} onChange={(e) => setMonth(e.target.value)}>
-                      <option value="">Not set</option>
-                      {MONTHS.map((m, i) => (
-                        <option key={m} value={i + 1}>
-                          {m}
-                        </option>
-                      ))}
-                    </select>
+                <fieldset className="col-span-2 min-w-0">
+                  <legend className="label">
+                    Release date <span className="font-normal text-muted">(month and day are optional)</span>
+                  </legend>
+                  <div className="grid grid-cols-[1.5fr_1fr_1fr] gap-x-3">
+                    <div>
+                      <label htmlFor="post-month" className="mb-1 block text-sm text-muted">
+                        Month
+                      </label>
+                      <select
+                        id="post-month"
+                        className="field"
+                        value={month}
+                        onChange={(e) => setMonth(e.target.value)}
+                      >
+                        <option value="">Not set</option>
+                        {MONTHS.map((m, i) => (
+                          <option key={m} value={i + 1}>
+                            {m}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    <div>
+                      <label htmlFor="post-day" className="mb-1 block text-sm text-muted">
+                        Day
+                      </label>
+                      <select
+                        id="post-day"
+                        className="field disabled:opacity-50"
+                        disabled={!month}
+                        title={month ? undefined : 'Pick a month first'}
+                        value={day}
+                        onChange={(e) => setPickedDay(e.target.value)}
+                      >
+                        <option value="">{month ? 'Not set' : '–'}</option>
+                        {Array.from({ length: days }, (_, i) => (
+                          <option key={i}>{i + 1}</option>
+                        ))}
+                      </select>
+                    </div>
+                    <div>
+                      <label htmlFor="post-year" className="mb-1 block text-sm text-muted">
+                        Year
+                      </label>
+                      <input
+                        id="post-year"
+                        className="field"
+                        type="number"
+                        inputMode="numeric"
+                        required
+                        min={MIN_YEAR}
+                        max={MAX_YEAR}
+                        value={year}
+                        onChange={(e) => setYear(e.target.value)}
+                      />
+                    </div>
                   </div>
-                )}
+                </fieldset>
                 {type === 'Series' && (
                   <div>
                     <label htmlFor="post-status" className="label">

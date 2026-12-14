@@ -27,7 +27,10 @@ function PostCard({ post }: { post: Post | RatedPost | WatchlistPost }) {
             {post.title}
           </Link>
         </h2>
-        <p className="line-clamp-1 text-sm text-muted">{[releaseDate(post, true), ...post.genres].join(', ')}</p>
+        <div className="text-sm text-muted">
+          <p>{releaseDate(post, true)}</p>
+          <p className="line-clamp-1">{post.genres.join(', ')}</p>
+        </div>
         {'watchStatus' in post && <p className="text-sm font-semibold">{WATCH_STATUS[post.watchStatus]}</p>}
         {'userScore' in post && (
           <p className="inline-flex items-center gap-1 text-sm font-semibold">

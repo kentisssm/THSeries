@@ -19,8 +19,8 @@ import {
   withdrawEdit,
   type EditTab,
 } from '../lib/api'
-import { MONTHS, SOCIALS } from '../lib/constants'
-import { birthdayText, errorMessage, plural, timeAgo } from '../lib/format'
+import { SOCIALS } from '../lib/constants'
+import { birthdayText, errorMessage, plural, releaseDate, timeAgo } from '../lib/format'
 import { usePaged, useTitle } from '../lib/hooks'
 import type { ArtistEdit, CastMember, PostEdit } from '../lib/types'
 
@@ -55,8 +55,6 @@ const COPY: Record<Action, { title: string; body: string; confirm: string; done:
     done: 'Request withdrawn',
   },
 }
-
-const monthName = (month?: number | null) => (month ? MONTHS[month - 1] : 'Not set')
 
 /** Change requests this member can answer, and the ones they sent. */
 export function EditsPage() {
@@ -307,8 +305,8 @@ function PostEditCard({ edit, sent, onAction }: CardProps<PostEdit>) {
     <EditCard edit={edit} sent={sent} onAction={onAction} to={`/post/${post.id}`} title={post.title}>
       {c.title !== undefined && text('Title', post.title, c.title)}
       {c.type !== undefined && text('Type', post.type, c.type)}
-      {c.release_year !== undefined && text('Release year', String(post.release_year), String(c.release_year))}
-      {c.release_month !== undefined && text('Release month', monthName(post.release_month), monthName(c.release_month))}
+      {(c.release_year !== undefined || c.release_month !== undefined || c.release_day !== undefined) &&
+        text('Release date', releaseDate(post), releaseDate({ ...post, ...c }))}
       {c.release_status !== undefined &&
         text('Status', post.release_status ?? 'Not set', c.release_status ?? 'Not set')}
       {c.episodes !== undefined &&

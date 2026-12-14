@@ -57,7 +57,7 @@ export interface FeedFilters {
   sort: 'newest' | 'top' | 'rated' | 'visited'
 }
 
-export async function listFeed(filters: FeedFilters, page: number, byMonth = true): Promise<Post[]> {
+export async function listFeed(filters: FeedFilters, page: number, byDay = true): Promise<Post[]> {
   const { search, type, genre, year, sort } = filters
   let query = supabase.from('posts_with_stats').select(`*, ${AUTHOR}`)
   if (search) query = query.ilike('title', contains(search))
@@ -65,8 +65,10 @@ export async function listFeed(filters: FeedFilters, page: number, byMonth = tru
   if (genre) query = query.contains('genres', [genre])
   if (year) query = query.eq('release_year', year)
   if (sort === 'newest') {
-    query = query.order('release_year', { ascending: false })
-    if (byMonth) query = query.order('release_month', { ascending: false, nullsFirst: false })
+    query = query
+      .order('release_year', { ascending: false })
+      .order('release_month', { ascending: false, nullsFirst: false })
+    if (byDay) query = query.order('release_day', { ascending: false, nullsFirst: false })
   }
   if (sort === 'rated') query = query.order('rating_count', { ascending: false })
   if (sort === 'visited') query = query.order('visit_count', { ascending: false })
@@ -79,8 +81,8 @@ export async function listFeed(filters: FeedFilters, page: number, byMonth = tru
     .order('created_at', { ascending: false })
     .order('id') // tie-breaker, so pages never overlap
     .range(...pageRange(page))
-  // 42703: no such column, so 20261219000000_release_month.sql has not been run yet: go by year only.
-  if (error?.code === '42703' && sort === 'newest' && byMonth) return listFeed(filters, page, false)
+  // 42703: no such column, so 20261226000000_release_day.sql has not been run yet: go by month only.
+  if (error?.code === '42703' && sort === 'newest' && byDay) return listFeed(filters, page, false)
   // Likewise for 20261217000000_visits.sql.
   if (error?.code === '42703' && sort === 'visited') {
     throw new Error("Most visited isn't ready yet. Pick another order for now.")
@@ -173,8 +175,10 @@ export interface PostInput {
   type: PostType
   genres: string[]
   release_year: number
-  /** Series only, 1 to 12. */
+  /** 1 to 12. */
   release_month: number | null
+  /** Only with a month. */
+  release_day: number | null
   /** Series only. */
   release_status: ReleaseStatus | null
   /** Series only. */
@@ -200,6 +204,7 @@ export async function savePost(input: PostInput) {
     // Left out when blank, which the database stores as "unknown".
     ...(input.episodes !== null && { p_episodes: input.episodes }),
     ...(input.release_month !== null && { p_release_month: input.release_month }),
+    ...(input.release_day !== null && { p_release_day: input.release_day }),
     ...(input.release_status && { p_release_status: input.release_status }),
   })
   if (error) throw error
@@ -228,6 +233,7 @@ export async function submitEdit(postId: string, input: PostInput, note: string)
     p_note: note,
     p_episodes: input.episodes,
     ...(input.release_month !== null && { p_release_month: input.release_month }),
+    ...(input.release_day !== null && { p_release_day: input.release_day }),
     ...(input.release_status && { p_release_status: input.release_status }),
   })
   if (error) throw error

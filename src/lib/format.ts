@@ -50,10 +50,19 @@ export function monthYear(iso: string) {
   return new Date(iso).toLocaleDateString(undefined, { month: 'long', year: 'numeric' })
 }
 
-/** "October 2026", or only the year when no month is set. */
-export function releaseDate(post: Pick<Post, 'release_year' | 'release_month'>, short = false) {
-  const month = post.release_month ? MONTHS[post.release_month - 1] : null
-  return month ? `${short ? month.slice(0, 3) : month} ${post.release_year}` : String(post.release_year)
+/** "October 12, 2026", or as much of it as is known. */
+export function releaseDate(
+  { release_year: year, release_month, release_day: day }: Pick<Post, 'release_year' | 'release_month' | 'release_day'>,
+  short = false,
+) {
+  if (!release_month) return String(year)
+  const name = MONTHS[release_month - 1]
+  const month = short ? name.slice(0, 3) : name
+  return day ? `${month} ${day}, ${year}` : `${month} ${year}`
+}
+
+export function daysInMonth(year: number, month: number) {
+  return new Date(Date.UTC(year, month, 0)).getUTCDate()
 }
 
 // Birthdays are plain dates (YYYY-MM-DD), so they are read without a time zone that could shift the day.
