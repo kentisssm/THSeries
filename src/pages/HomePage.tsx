@@ -41,7 +41,7 @@ function Section({
   )
 }
 
-/** Today's series, the whole week as the admins set it, and every series still to come. */
+/** Today's series, every series still to come, and the whole week as the admins set it. */
 export function HomePage() {
   useTitle()
   const today = useToday()
@@ -84,6 +84,17 @@ export function HomePage() {
           </div>
         )}
       </Section>
+
+      {upcoming.length > 0 && (
+        <Section title="Upcoming" note="New series on the way" icon={Hourglass} colour="bg-gold text-deep">
+          <PosterSlides
+            key={upcoming.map((p) => p.id).join()}
+            posts={upcoming}
+            label="Upcoming series"
+            upcoming
+          />
+        </Section>
+      )}
 
       {week.some((d) => d.series.length) && (
         <Section
@@ -128,17 +139,6 @@ export function HomePage() {
               </section>
             ))}
           </div>
-        </Section>
-      )}
-
-      {upcoming.length > 0 && (
-        <Section title="Upcoming" note="New series on the way" icon={Hourglass} colour="bg-gold text-deep">
-          <PosterSlides
-            key={upcoming.map((p) => p.id).join()}
-            posts={upcoming}
-            label="Upcoming series"
-            upcoming
-          />
         </Section>
       )}
     </>
