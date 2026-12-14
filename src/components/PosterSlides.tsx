@@ -19,11 +19,14 @@ export function PosterSlides({
   posts,
   label,
   coming,
+  locked = false,
 }: {
   posts: Post[]
   label: string
   /** Not out yet, so the date is when they start. The colour of its section. */
   coming?: 'gold' | 'violet'
+  /** Only to look at: the posts can't be opened. */
+  locked?: boolean
 }) {
   const track = useRef<HTMLUListElement>(null)
   const ghost = useRef<HTMLDivElement>(null)
@@ -107,9 +110,13 @@ export function PosterSlides({
                   <PostBadges post={post} className="px-1.5 py-0.5 text-xs sm:px-2.5 sm:py-1 sm:text-sm" />
                 </div>
                 <h3 className="text-2xl leading-tight break-words sm:text-5xl">
-                  <PopupLink to={`/post/${post.id}`} className="after:absolute after:inset-0">
-                    {post.title}
-                  </PopupLink>
+                  {locked ? (
+                    post.title
+                  ) : (
+                    <PopupLink to={`/post/${post.id}`} className="after:absolute after:inset-0">
+                      {post.title}
+                    </PopupLink>
+                  )}
                 </h3>
                 {coming ? (
                   <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm font-medium sm:text-base">

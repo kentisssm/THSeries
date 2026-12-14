@@ -11,7 +11,7 @@ import { PopupLink, usePopupClose } from '../components/PopupLink'
 import { PostBadges } from '../components/PostBadges'
 import { RatingPanel } from '../components/Rating'
 import { ReportButton } from '../components/ReportButton'
-import { ErrorState, Spinner } from '../components/ui'
+import { EmptyState, ErrorState, Spinner } from '../components/ui'
 import { VisibilityBanner, VisibilityButtons } from '../components/Visibility'
 import { useAuth } from '../context/AuthContext'
 import { usePostModal } from '../context/PostModalContext'
@@ -25,12 +25,25 @@ import { NotFoundPage } from './NotFoundPage'
 
 export function PostPage() {
   const { id = '' } = useParams()
+  const { adminRole, loading, roleLoading } = useAuth()
   const post = useQuery({ queryKey: ['posts', 'detail', id], queryFn: () => getPost(id) })
   useTitle(post.data?.title)
 
   if (post.isPending) return <Spinner label="Loading post" />
   if (post.data === undefined) return <ErrorState error={post.error} onRetry={() => post.refetch()} />
   if (post.data === null) return <NotFoundPage what="post" />
+  // Only admins open these before they are in the feed. Everyone else sees them on Home.
+  if (post.data.visibility === 'soon' && !adminRole) {
+    if (loading || roleLoading) return <Spinner label="Loading post" />
+    return (
+      <EmptyState title="Coming soon">
+        <p>{post.data.title} isn't open yet. Check back later.</p>
+        <Link to="/" className="btn-outline">
+          Back to Home
+        </Link>
+      </EmptyState>
+    )
+  }
   // The comments get their own column by the room there is, which is less in a pop-up than on the page.
   return (
     <div className="@container">

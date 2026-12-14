@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { Eye, EyeOff, Hourglass } from 'lucide-react'
+import { Eye, EyeOff, Rocket } from 'lucide-react'
 import { useToast } from '../context/ToastContext'
 import { setVisibility } from '../lib/api'
 import { errorMessage } from '../lib/format'
@@ -38,7 +38,7 @@ export function VisibilityButtons({ post }: { post: Pick<Post, 'id' | 'title' | 
   if (now === 'public') return button('hidden', 'Hide', EyeOff)
   return (
     <>
-      {now === 'hidden' && button('soon', 'Add to Coming Soon', Hourglass)}
+      {now === 'hidden' && button('soon', 'Add to Coming Soon', Rocket)}
       {now === 'soon' && button('hidden', 'Hide', EyeOff)}
       {button('public', 'Show', Eye, 'btn-primary')}
     </>
@@ -57,7 +57,7 @@ export function VisibilityBanner({ post }: { post: Post }) {
       <div className="min-w-0 flex-1 basis-64">
         <p className="font-semibold">{hidden ? 'Hidden' : 'Coming Soon'}</p>
         <p className="text-sm">
-          {hidden ? 'Only admins can see this.' : 'Everyone sees this on Home, under Coming Soon. It is not in the feed.'}
+          {hidden ? 'Only admins can see this.' : 'Everyone sees this on Home, under Coming Soon, but only admins can open it.'}
         </p>
       </div>
       <div className="flex flex-wrap gap-2">

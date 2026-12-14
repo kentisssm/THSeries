@@ -16,7 +16,7 @@ import { FormError, Segmented } from './ui'
 
 const AUDIENCE: Record<Visibility, string> = {
   public: 'Shows in the feed and everywhere else.',
-  soon: 'Shows only on Home, under Coming Soon. Not in the feed.',
+  soon: 'Shows only on Home, under Coming Soon. Only admins can open it.',
   hidden: 'Only admins can see it.',
 }
 

@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { EyeOff, Hourglass, Plus, type LucideIcon } from 'lucide-react'
+import { EyeOff, Rocket, Plus, type LucideIcon } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { usePostModal } from '../context/PostModalContext'
 import { listNotPublic } from '../lib/api'
@@ -28,8 +28,8 @@ export function ComingSoonEditor() {
       </div>
       <Group
         title="Coming Soon"
-        note="Everyone sees these on Home, not in the feed."
-        icon={Hourglass}
+        note="Everyone sees these on Home. Only admins can open them."
+        icon={Rocket}
         posts={data.filter((p) => p.visibility === 'soon')}
         empty="Nothing here yet, so the section doesn't show on Home."
       />

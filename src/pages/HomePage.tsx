@@ -1,11 +1,12 @@
 import { useQuery } from '@tanstack/react-query'
-import { CalendarDays, Hourglass, Sparkles, Tv, type LucideIcon } from 'lucide-react'
+import { CalendarDays, Hourglass, Rocket, Tv, type LucideIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { Link, Navigate, useSearchParams } from 'react-router-dom'
 import { Poster } from '../components/Images'
 import { PopupLink } from '../components/PopupLink'
 import { PosterSlides } from '../components/PosterSlides'
 import { ErrorState, Spinner } from '../components/ui'
+import { useAuth } from '../context/AuthContext'
 import { listComingSoon, listRunningSeries, listSchedule } from '../lib/api'
 import { WEEKDAYS } from '../lib/constants'
 import { airsNow, dateText, firstDay, statusOf, weekday } from '../lib/format'
@@ -45,6 +46,7 @@ function Section({
 export function HomePage() {
   useTitle()
   const today = useToday()
+  const { adminRole } = useAuth()
   const [params] = useSearchParams()
   const { data, error, isPending, refetch } = useQuery({ queryKey: ['posts', 'schedule'], queryFn: listSchedule })
   const running = useQuery({ queryKey: ['posts', 'running'], queryFn: listRunningSeries })
@@ -98,8 +100,8 @@ export function HomePage() {
       )}
 
       {soon.length > 0 && (
-        <Section title="Coming Soon" note="Something to look forward to" icon={Sparkles} colour="bg-violet text-deep">
-          <PosterSlides key={soon.map((p) => p.id).join()} posts={soon} label="Coming soon" coming="violet" />
+        <Section title="Coming Soon" note="Something to look forward to" icon={Rocket} colour="bg-violet text-deep">
+          <PosterSlides key={soon.map((p) => p.id).join()} posts={soon} label="Coming soon" coming="violet" locked={!adminRole} />
         </Section>
       )}
 
