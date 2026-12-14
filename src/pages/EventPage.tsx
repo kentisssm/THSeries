@@ -10,7 +10,7 @@ import { ErrorState, Spinner } from '../components/ui'
 import { useAuth } from '../context/AuthContext'
 import { useToast } from '../context/ToastContext'
 import { deleteEvent, getEvent } from '../lib/api'
-import { dateText, errorMessage, timeText, weekday } from '../lib/format'
+import { dateText, errorMessage, placeText, timeText, weekday } from '../lib/format'
 import { useTitle } from '../lib/hooks'
 import { NotFoundPage } from './NotFoundPage'
 
@@ -50,7 +50,7 @@ export function EventPage() {
       icon: Clock,
       value: event.event_time ? `${timeText(event.event_time)} at the venue` : 'To be announced',
     },
-    { label: 'Location', icon: MapPin, value: event.location },
+    { label: 'Location', icon: MapPin, value: placeText(event) },
   ]
 
   return (

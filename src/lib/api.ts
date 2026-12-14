@@ -555,12 +555,23 @@ const EVENT = '*, author:profiles!events_user_id_fkey(id, username, avatar_url),
 type EventRow = Omit<Event, 'artists'> & { event_artists: CastLink[] }
 const toEvent = ({ event_artists, ...event }: EventRow): Event => ({ ...event, artists: toCast(event_artists) })
 
+export interface EventFilters {
+  search: string
+  when: 'upcoming' | 'past'
+  country: string | null
+  month: number | null
+  year: number | null
+}
+
 /** An event is upcoming until its day is over. The nearest comes first. */
-export async function listEvents(search: string, when: 'upcoming' | 'past', page: number) {
+export async function listEvents({ search, when, country, month, year }: EventFilters, page: number) {
   const upcoming = when === 'upcoming'
   let query = supabase.from('events').select(EVENT)
   query = upcoming ? query.gte('event_date', today()) : query.lt('event_date', today())
   if (search) query = query.ilike('name', contains(search))
+  if (country) query = query.eq('country', country)
+  if (month) query = query.eq('event_month', month)
+  if (year) query = query.gte('event_date', `${year}-01-01`).lte('event_date', `${year}-12-31`)
   const { data, error } = await query
     .order('event_date', { ascending: upcoming })
     .order('event_time', { ascending: upcoming, nullsFirst: false })
@@ -570,6 +581,16 @@ export async function listEvents(search: string, when: 'upcoming' | 'past', page
   return (data as unknown as EventRow[]).map(toEvent)
 }
 
+/** The countries and years that have events, for the filters. */
+export async function listEventOptions() {
+  const { data, error } = await supabase.from('events').select('country, event_date')
+  if (error) throw error
+  return {
+    countries: [...new Set(data.map((e) => e.country as string | null))].filter((c) => c !== null).sort(),
+    years: [...new Set(data.map((e) => Number(e.event_date.slice(0, 4))))].sort((a, b) => b - a),
+  }
+}
+
 export async function getEvent(id: string): Promise<Event | null> {
   if (!UUID.test(id)) return null
   const { data, error } = await supabase.from('events').select(EVENT).eq('id', id).maybeSingle()
@@ -577,7 +598,7 @@ export async function getEvent(id: string): Promise<Event | null> {
   return data && toEvent(data as unknown as EventRow)
 }
 
-export type EventInput = Pick<Event, 'name' | 'event_date' | 'event_time' | 'location' | 'poster_url'> & {
+export type EventInput = Pick<Event, 'name' | 'event_date' | 'event_time' | 'location' | 'country' | 'poster_url'> & {
   id?: string
   artistIds: string[]
 }
@@ -589,6 +610,7 @@ export async function saveEvent(input: EventInput) {
     p_date: input.event_date,
     p_time: input.event_time,
     p_location: input.location,
+    p_country: input.country,
     p_poster_url: input.poster_url,
     p_artist_ids: input.artistIds,
   })

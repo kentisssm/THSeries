@@ -56,6 +56,8 @@ export interface Event {
   /** HH:MM:SS, on the clock at the venue. Null when not announced. */
   event_time: string | null
   location: string
+  /** Null on events added before countries were. */
+  country: string | null
   poster_url: string | null
   created_at: string
   author: Author

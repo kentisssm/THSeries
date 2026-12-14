@@ -147,6 +147,11 @@ export function plural(n: number, word: string) {
   return `${n.toLocaleString()} ${word}${n === 1 ? '' : 's'}`
 }
 
+/** The location with its country, unless it was already typed in. */
+export function placeText({ location, country }: { location: string; country: string | null }) {
+  return !country || location.toLowerCase().endsWith(country.toLowerCase()) ? location : `${location}, ${country}`
+}
+
 export function wordCount(text: string) {
   return text.trim() ? text.trim().split(/\s+/).length : 0
 }

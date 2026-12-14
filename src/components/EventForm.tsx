@@ -2,6 +2,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState, type FormEvent } from 'react'
 import { useToast } from '../context/ToastContext'
 import { saveEvent, type ImageValue } from '../lib/api'
+import { COUNTRIES } from '../lib/countries'
 import { errorMessage, firstDay } from '../lib/format'
 import type { CastMember, Event } from '../lib/types'
 import { ArtistPicker } from './ArtistPicker'
@@ -30,12 +31,13 @@ export function EventForm({
   )
   const [time, setTime] = useState(event?.event_time?.slice(0, 5) ?? '')
   const [location, setLocation] = useState(event?.location ?? '')
+  const [country, setCountry] = useState(event?.country ?? '')
   const [poster, setPoster] = useState<ImageValue>({ url: event?.poster_url ?? '', file: null })
   const [artists, setArtists] = useState<CastMember[]>(event?.artists ?? [])
   const [discarding, setDiscarding] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
-  const snapshot = JSON.stringify([name, date, time, location, poster.url, artists.map((a) => a.id)])
+  const snapshot = JSON.stringify([name, date, time, location, country, poster.url, artists.map((a) => a.id)])
   const [initial] = useState(snapshot)
 
   const save = useMutation({
@@ -50,6 +52,7 @@ export function EventForm({
         }),
         event_time: time || null,
         location: location.trim(),
+        country,
         poster_url: poster.url.trim() || null,
         artistIds: artists.map((a) => a.id),
       }),
@@ -74,6 +77,7 @@ export function EventForm({
     if (!name.trim()) return setError('Add the name of the fan meet or event.')
     if (!date.month || !dayOf(date)) return setError('Pick the month and day.')
     if (!location.trim()) return setError('Add the location.')
+    if (!country) return setError('Pick the country.')
     save.mutate()
   }
 
@@ -109,19 +113,38 @@ export function EventForm({
                   onChange={(e) => setTime(e.target.value)}
                 />
               </div>
-              <div>
-                <label htmlFor="event-location" className="label">
-                  Location
-                </label>
-                <input
-                  id="event-location"
-                  className="field"
-                  required
-                  placeholder="Venue, city, country"
-                  maxLength={300}
-                  value={location}
-                  onChange={(e) => setLocation(e.target.value)}
-                />
+              <div className="grid gap-x-3 gap-y-5 sm:grid-cols-[minmax(0,1fr)_12rem]">
+                <div>
+                  <label htmlFor="event-location" className="label">
+                    Location
+                  </label>
+                  <input
+                    id="event-location"
+                    className="field"
+                    required
+                    placeholder="Venue, city"
+                    maxLength={300}
+                    value={location}
+                    onChange={(e) => setLocation(e.target.value)}
+                  />
+                </div>
+                <div>
+                  <label htmlFor="event-country" className="label">
+                    Country
+                  </label>
+                  <select
+                    id="event-country"
+                    className="field"
+                    required
+                    value={country}
+                    onChange={(e) => setCountry(e.target.value)}
+                  >
+                    <option value="">Select country</option>
+                    {COUNTRIES.map((c) => (
+                      <option key={c}>{c}</option>
+                    ))}
+                  </select>
+                </div>
               </div>
             </div>
             <div className="min-w-0 space-y-5">
