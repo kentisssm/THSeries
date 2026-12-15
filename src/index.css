@@ -240,6 +240,67 @@
   .chip-on {
     @apply border-accent bg-accent text-white hover:border-accent hover:text-white;
   }
+
+  /* Drop-down lists drawn by the page instead of the system, where the browser allows it (Chrome and Edge
+     135+). Others keep their own list. */
+  @supports (appearance: base-select) {
+    select.field,
+    select.field::picker(select) {
+      appearance: base-select;
+    }
+    select.field {
+      @apply flex items-center justify-between gap-2;
+    }
+    select.field::picker-icon {
+      @apply text-muted transition-transform duration-200;
+    }
+    select.field:open {
+      @apply border-sky;
+    }
+    select.field:open::picker-icon {
+      rotate: 180deg;
+    }
+    select.field::picker(select) {
+      @apply my-1.5 max-h-[min(20rem,60vh)] overflow-y-auto rounded-xl border border-line/50 bg-panel p-1.5 text-ink shadow-2xl shadow-deep/50;
+      scrollbar-width: thin;
+      opacity: 0;
+      translate: 0 -0.375rem;
+      transition:
+        opacity 0.15s,
+        translate 0.15s,
+        overlay 0.15s allow-discrete,
+        display 0.15s allow-discrete;
+    }
+    select.field:open::picker(select) {
+      opacity: 1;
+      translate: 0;
+    }
+    @starting-style {
+      select.field:open::picker(select) {
+        opacity: 0;
+        translate: 0 -0.375rem;
+      }
+    }
+    select.field option {
+      @apply flex min-h-9 items-center gap-2 rounded-lg px-3 py-1.5 text-sm transition-colors;
+    }
+    select.field option::checkmark {
+      @apply order-1 ml-auto;
+    }
+    select.field option:hover,
+    select.field option:focus-visible {
+      @apply bg-accent/20 outline-none;
+    }
+    select.field option:checked {
+      @apply bg-accent font-semibold text-white;
+    }
+    select.field option:disabled {
+      @apply text-muted opacity-60;
+    }
+    select.field optgroup {
+      @apply px-2 pt-2 text-xs font-semibold tracking-wide text-muted uppercase;
+    }
+  }
 }
 
 /* The poster of a sliding row grows as its slide comes in and shrinks as it leaves, also while swiping. */
