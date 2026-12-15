@@ -69,7 +69,7 @@ function ReviewButtons({ item, review }: { item: Target; review: Review }) {
     onError: (e) => toast(errorMessage(e), 'error'),
     onSettled: () => {
       setRejecting(false)
-      for (const key of ['approvals', 'posts', 'artists', 'events', 'notifications']) {
+      for (const key of ['approvals', 'posts', 'artists', 'events']) {
         queryClient.invalidateQueries({ queryKey: [key] })
       }
     },

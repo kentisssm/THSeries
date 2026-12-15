@@ -4,6 +4,7 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { Link, Navigate, useSearchParams } from 'react-router-dom'
 import { ApprovalQueue, useApprovalCounts } from '../components/Approvals'
 import { ComingSoonEditor } from '../components/ComingSoonEditor'
+import { useNewFeedback } from '../components/FeedbackButton'
 import { Avatar } from '../components/Images'
 import { ConfirmModal, Modal } from '../components/Modal'
 import { LoadMore } from '../components/PostGrid'
@@ -15,26 +16,29 @@ import { useAuth } from '../context/AuthContext'
 import { useToast } from '../context/ToastContext'
 import {
   deleteAccount,
+  deleteFeedback,
   deletePost,
   listAccounts,
   listAdmins,
   listAllPosts,
+  listFeedback,
   listUsernameChanges,
   listReports,
   moderateAccount,
   resetUsernameChanges,
   resolveReport,
   setAdmin,
+  setFeedbackDone,
   watchTables,
 } from '../lib/api'
 import { REPORT_REASONS } from '../lib/constants'
 import { errorMessage, firstDay, fullDate, plural, statusOf, timeAgo } from '../lib/format'
 import { usePaged, useTitle } from '../lib/hooks'
-import type { Account, AccountFilter, Post, Report, ReportAction } from '../lib/types'
+import type { Account, AccountFilter, Feedback, Post, Report, ReportAction } from '../lib/types'
 import { ReviewRequests } from './EditsPage'
 import { NotFoundPage } from './NotFoundPage'
 
-const TABS = ['approvals', 'schedule', 'soon', 'reports', 'accounts', 'posts'] as const
+const TABS = ['approvals', 'schedule', 'soon', 'reports', 'feedback', 'accounts', 'posts'] as const
 type Tab = (typeof TABS)[number]
 
 export default function AdminPage() {
@@ -42,8 +46,11 @@ export default function AdminPage() {
   const { user, loading, adminRole, roleLoading } = useAuth()
   const [params, setParams] = useSearchParams()
   const param = params.get('tab')
-  const tab: Tab = TABS.find((t) => t === param) ?? 'approvals'
+  const isSuper = adminRole === 'super_admin'
+  // Feedback is for the super admin only.
+  const tab: Tab = TABS.find((t) => t === param && (t !== 'feedback' || isSuper)) ?? 'approvals'
   const { total } = useApprovalCounts(Boolean(adminRole))
+  const newFeedback = useNewFeedback(isSuper)
 
   if (loading || roleLoading) return <Spinner />
   if (!user) return <Navigate to="/login" state={{ from: '/admin' }} replace />
@@ -61,6 +68,9 @@ export default function AdminPage() {
             { value: 'schedule', label: 'Schedule' },
             { value: 'soon', label: 'Coming Soon' },
             { value: 'reports', label: 'Reports' },
+            ...(isSuper
+              ? [{ value: 'feedback' as const, label: newFeedback ? `Feedback (${newFeedback})` : 'Feedback' }]
+              : []),
             { value: 'accounts', label: 'Accounts' },
             { value: 'posts', label: 'Posts' },
           ]}
@@ -72,7 +82,8 @@ export default function AdminPage() {
       {tab === 'schedule' && <ScheduleEditor />}
       {tab === 'soon' && <ComingSoonEditor />}
       {tab === 'reports' && <Reports />}
-      {tab === 'accounts' && <Accounts isSuper={adminRole === 'super_admin'} />}
+      {tab === 'feedback' && <FeedbackInbox />}
+      {tab === 'accounts' && <Accounts isSuper={isSuper} />}
       {tab === 'posts' && <Posts />}
     </>
   )
@@ -293,6 +304,110 @@ function ResolveModal({ report, action, onClose }: { report: Report; action: Rep
         })
       }
     />
+  )
+}
+
+// ---- Feedback -------------------------------------------------------------
+
+/** Feedback and requests members sent to the super admin. Kept live by useNewFeedback. */
+function FeedbackInbox() {
+  const [view, setView] = useState<Feedback['status']>('new')
+  const query = usePaged(['feedback', 'list', view], (page) => listFeedback(view, page))
+  const toast = useToast()
+  const queryClient = useQueryClient()
+  const [deleting, setDeleting] = useState<Feedback | null>(null)
+  const refresh = () => queryClient.invalidateQueries({ queryKey: ['feedback'] })
+  const mark = useMutation({
+    mutationFn: ({ id, done }: { id: string; done: boolean }) => setFeedbackDone(id, done),
+    onSuccess: (_, { done }) => {
+      toast(done ? 'Marked done' : 'Moved back to New')
+      return refresh()
+    },
+    onError: (e) => toast(errorMessage(e), 'error'),
+  })
+  const remove = useMutation({
+    mutationFn: (id: string) => deleteFeedback(id),
+    onSuccess: () => {
+      setDeleting(null)
+      toast('Deleted')
+      return refresh()
+    },
+    onError: (e) => {
+      setDeleting(null)
+      toast(errorMessage(e), 'error')
+    },
+  })
+
+  return (
+    <>
+      <div className="mb-4 w-fit">
+        <Segmented
+          label="Show"
+          options={[
+            { value: 'new', label: 'New' },
+            { value: 'done', label: 'Done' },
+          ]}
+          value={view}
+          onChange={setView}
+        />
+      </div>
+      <PagedList query={query} empty={view === 'new' ? 'No new feedback or requests' : 'Nothing marked done yet'}>
+        {(f) => (
+          <>
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+              <span
+                className={`rounded px-2 py-0.5 text-xs font-semibold text-deep ${f.kind === 'request' ? 'bg-gold' : 'bg-teal'}`}
+              >
+                {f.kind === 'request' ? 'Request' : 'Feedback'}
+              </span>
+              {f.author ? (
+                <Link to={`/profile/${f.author.id}`} className="flex items-center gap-2 font-semibold hover:underline">
+                  <Avatar src={f.author.avatar_url} name={f.author.username} className="size-6 text-xs" />
+                  {f.author.username}
+                </Link>
+              ) : (
+                <span className="text-muted">A deleted account</span>
+              )}
+              <time dateTime={f.created_at} title={fullDate(f.created_at)} className="text-sm text-muted">
+                {timeAgo(f.created_at)}
+              </time>
+            </div>
+            <p className="mt-3 break-words whitespace-pre-wrap">{f.message}</p>
+            {f.page && (
+              <p className="mt-2 text-sm text-muted">
+                Sent from{' '}
+                <Link to={f.page} className="link break-all">
+                  {f.page}
+                </Link>
+              </p>
+            )}
+            <div className="mt-4 flex flex-wrap gap-2">
+              <button
+                type="button"
+                className="btn-outline"
+                disabled={mark.isPending}
+                onClick={() => mark.mutate({ id: f.id, done: f.status === 'new' })}
+              >
+                {f.status === 'new' ? 'Mark done' : 'Move back to New'}
+              </button>
+              <button type="button" className="btn-outline" onClick={() => setDeleting(f)}>
+                Delete
+              </button>
+            </div>
+          </>
+        )}
+      </PagedList>
+      {deleting && (
+        <ConfirmModal
+          title={`Delete this ${deleting.kind}?`}
+          body="It is gone for good. This can't be undone."
+          confirmLabel="Delete"
+          busy={remove.isPending}
+          onClose={() => !remove.isPending && setDeleting(null)}
+          onConfirm={() => remove.mutate(deleting.id)}
+        />
+      )}
+    </>
   )
 }
 
@@ -529,7 +644,7 @@ function AccountModal({ account, action, onClose }: { account: Account; action: 
     },
     delete: {
       title: `Delete ${username}?`,
-      body: "Their account, ratings, comments and chats are erased. Their published posts and events stay, moved to the super admin. This can't be undone. To only hide them, ban the account instead.",
+      body: "Their account, ratings and comments are erased. Their published posts and events stay, moved to the super admin. This can't be undone. To only hide them, ban the account instead.",
       confirm: 'Delete account',
       done: 'Account deleted',
     },

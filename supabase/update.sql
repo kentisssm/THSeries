@@ -6,6 +6,7 @@
 --   1. multiple_roles
 --   2. death_date
 --   3. event_packages
+--   4. feedback
 
 
 -- ============================================================================================
@@ -339,6 +340,89 @@ end;
 $$;
 revoke execute on function public.save_event(text, date, time, text, text, uuid[], uuid, text, jsonb, text) from public, anon;
 grant execute on function public.save_event(text, date, time, text, text, uuid[], uuid, text, jsonb, text) to authenticated;
+
+notify pgrst, 'reload schema';
+
+commit;
+
+-- ============================================================================================
+-- Part 4: feedback
+-- ============================================================================================
+
+-- SawadeeHub: members send feedback and requests to the super admin, in place of chats.
+-- Only the super admin can read them, mark them done or delete them.
+-- Chats and notifications are no longer shown on the site; their tables are left as they are.
+-- Running it twice is harmless.
+
+begin;
+
+create table if not exists public.feedback (
+  id         uuid primary key default gen_random_uuid(),
+  user_id    uuid default auth.uid() references public.profiles (id) on delete set null,
+  kind       text not null check (kind in ('feedback', 'request')),
+  message    text not null check (char_length(btrim(message)) between 1 and 2000),
+  -- The page it was sent from.
+  page       text check (char_length(page) <= 300),
+  status     text not null default 'new' check (status in ('new', 'done')),
+  created_at timestamptz not null default now(),
+  done_at    timestamptz
+);
+create index if not exists feedback_status_idx on public.feedback (status, created_at desc);
+create index if not exists feedback_user_id_idx on public.feedback (user_id);
+
+alter table public.feedback enable row level security;
+revoke all on public.feedback from anon, authenticated;
+grant all on public.feedback to service_role;
+grant select, delete on public.feedback to authenticated;
+grant insert (kind, message, page) on public.feedback to authenticated;
+grant update (status, done_at) on public.feedback to authenticated;
+
+drop policy if exists "Members send feedback" on public.feedback;
+create policy "Members send feedback" on public.feedback
+  for insert to authenticated
+  with check (user_id = (select auth.uid()) and not (select private.is_restricted()));
+
+drop policy if exists "The super admin reads feedback" on public.feedback;
+create policy "The super admin reads feedback" on public.feedback
+  for select to authenticated using ((select public.my_admin_role()) = 'super_admin');
+
+drop policy if exists "The super admin updates feedback" on public.feedback;
+create policy "The super admin updates feedback" on public.feedback
+  for update to authenticated
+  using ((select public.my_admin_role()) = 'super_admin')
+  with check ((select public.my_admin_role()) = 'super_admin');
+
+drop policy if exists "The super admin deletes feedback" on public.feedback;
+create policy "The super admin deletes feedback" on public.feedback
+  for delete to authenticated using ((select public.my_admin_role()) = 'super_admin');
+
+-- At most 10 an hour from one member.
+create or replace function private.limit_feedback() returns trigger
+language plpgsql security definer set search_path = ''
+as $$
+begin
+  if (select count(*) from public.feedback
+      where user_id = new.user_id and created_at > now() - interval '1 hour') >= 10 then
+    raise exception 'You''ve sent a lot in the last hour. Try again later.';
+  end if;
+  return new;
+end;
+$$;
+revoke execute on function private.limit_feedback() from public, anon, authenticated;
+create or replace trigger limit_feedback before insert on public.feedback
+  for each row execute function private.limit_feedback();
+
+-- So the super admin's inbox updates as they arrive. Row level security keeps them from everyone else.
+do $$
+begin
+  if not exists (
+    select 1 from pg_publication_tables
+    where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = 'feedback'
+  ) then
+    alter publication supabase_realtime add table public.feedback;
+  end if;
+end;
+$$;
 
 notify pgrst, 'reload schema';
 

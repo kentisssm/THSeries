@@ -13,7 +13,6 @@ import { BrowserRouter } from 'react-router-dom'
 import { App, SetupNeeded } from './App'
 import { LiveUpdates } from './components/LiveUpdates'
 import { AuthProvider } from './context/AuthContext'
-import { ChatProvider } from './context/ChatContext'
 import { PostModalProvider } from './context/PostModalContext'
 import { ToastProvider } from './context/ToastContext'
 import { isConfigured } from './lib/supabase'
@@ -30,10 +29,8 @@ createRoot(document.getElementById('root')!).render(
           <ToastProvider>
             <AuthProvider>
               <PostModalProvider>
-                <ChatProvider>
-                  <LiveUpdates />
-                  <App />
-                </ChatProvider>
+                <LiveUpdates />
+                <App />
               </PostModalProvider>
             </AuthProvider>
           </ToastProvider>

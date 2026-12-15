@@ -97,7 +97,7 @@
   padding-left: max(var(--gutter), env(safe-area-inset-left));
   padding-right: max(var(--gutter), env(safe-area-inset-right));
 }
-/* Lines menus and the chat window up with the right edge of the page. */
+/* Lines menus up with the right edge of the page. */
 @utility right-page {
   right: max(var(--gutter) - 0.5rem, env(safe-area-inset-right));
 }

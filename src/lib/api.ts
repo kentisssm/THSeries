@@ -16,15 +16,13 @@ import type {
   StoredPart,
   Comment,
   CommentTarget,
-  Conversation,
   CreditedPost,
   Event,
+  Feedback,
+  FeedbackKind,
   EventPackage,
-  Message,
   Moderation,
   ModerationAction,
-  Notification,
-  NotificationPreferences,
   Post,
   PostDetail,
   PostEdit,
@@ -1239,103 +1237,46 @@ async function listMyFiles(userId: string) {
   return files
 }
 
-// ---- Notifications --------------------------------------------------------
+// ---- Feedback and requests -----------------------------------------------
 
-export async function getNotificationPreferences(userId: string): Promise<NotificationPreferences> {
-  const { data, error } = await supabase
-    .from('notification_preferences')
-    .select('*')
-    .eq('user_id', userId)
-    .maybeSingle()
-  if (error) throw error
-  return data ?? { comments: true, ratings: true, messages: true, edits: true }
-}
-
-export async function saveNotificationPreferences(userId: string, prefs: Partial<NotificationPreferences>) {
-  const { error } = await supabase.from('notification_preferences').upsert({ user_id: userId, ...prefs })
-  if (error) throw error
-}
-
-export async function listNotifications() {
-  const { data, error } = await supabase
-    .from('notifications')
-    .select(
-      '*, actor:profiles!notifications_actor_id_fkey(id, username, avatar_url), post:posts(title)',
-    )
-    .order('created_at', { ascending: false })
-    .limit(50)
-  if (error) throw error
-  return data as unknown as Notification[]
-}
-
-/** One notification, or all of them. */
-export async function markNotificationsRead(userId: string, id?: string) {
-  let query = supabase
-    .from('notifications')
-    .update({ read_at: new Date().toISOString() })
-    .eq('user_id', userId)
-    .is('read_at', null)
-  if (id) query = query.eq('id', id)
-  const { error } = await query
-  if (error) throw error
-}
-
-// ---- Chats ----------------------------------------------------------------
-
+/** Chats are gone, but an account's old chat photos are still cleaned up when it is deleted. */
 const CHAT_BUCKET = 'chat-images'
 
-export const listConversations = () => rpc<Conversation[]>('my_conversations')
-
-export const startConversation = (userId: string) => rpc<string>('start_conversation', { p_user_id: userId })
-
-export const updateConversation = (id: string, action: 'read' | 'archive' | 'unarchive' | 'delete') =>
-  rpc<void>('update_conversation', { p_id: id, p_action: action })
-
-/** The newest messages, returned oldest first. */
-export async function listMessages(conversationId: string, clearedAt: string | null, limit: number) {
-  let query = supabase.from('messages').select('*').eq('conversation_id', conversationId)
-  if (clearedAt) query = query.gt('created_at', clearedAt)
-  const { data, error } = await query.order('created_at', { ascending: false }).order('id').limit(limit)
+/** To the super admin. Needs the feedback step of supabase/setup.sql. */
+export async function sendFeedback(kind: FeedbackKind, message: string, page: string) {
+  const { error } = await supabase.from('feedback').insert({ kind, message: message.trim(), page })
   if (error) throw error
-  return (data as Message[]).reverse()
 }
 
-export async function sendMessage(
-  message: Pick<Message, 'id' | 'conversation_id' | 'sender_id' | 'body'>,
-  photo: File | null,
-) {
-  let image_path: string | null = null
-  if (photo) {
-    image_path = `${message.sender_id}/${message.conversation_id}/${crypto.randomUUID()}.${IMAGE_TYPES[photo.type]}`
-    const { error } = await supabase.storage.from(CHAT_BUCKET).upload(image_path, photo, { contentType: photo.type })
-    if (error) throw error
-  }
-  const { error } = await supabase.from('messages').insert({ ...message, image_path })
-  // 23505: a retry of a message that did arrive the first time.
-  if (error && error.code !== '23505') throw error
-}
-
-/** Chat photos are private, so each one is opened with a link that expires. */
-export async function getChatPhotoUrl(path: string) {
-  const { data, error } = await supabase.storage.from(CHAT_BUCKET).createSignedUrl(path, 3600)
+/** Only the super admin gets any back. */
+export async function listFeedback(status: Feedback['status'], page: number) {
+  const { data, error } = await supabase
+    .from('feedback')
+    .select('*, author:profiles(id, username, avatar_url)')
+    .eq('status', status)
+    .order('created_at', { ascending: false })
+    .range(...pageRange(page))
   if (error) throw error
-  return data.signedUrl
+  return data as unknown as Feedback[]
 }
 
-/** Live messages and notifications. Row level security limits both to the signed-in member. */
-export function watchInbox(userId: string, onMessage: (message: Message) => void, onNotification: () => void) {
-  const channel = supabase
-    .channel(`inbox:${userId}`)
-    .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages' }, (e) =>
-      onMessage(e.new as Message),
-    )
-    .on(
-      'postgres_changes',
-      { event: '*', schema: 'public', table: 'notifications', filter: `user_id=eq.${userId}` },
-      onNotification,
-    )
-    .subscribe()
-  return () => void supabase.removeChannel(channel)
+export async function countNewFeedback() {
+  const { count, error } = await supabase.from('feedback').select('id', { count: 'exact', head: true }).eq('status', 'new')
+  if (error) throw error
+  return count ?? 0
+}
+
+export async function setFeedbackDone(id: string, done: boolean) {
+  const { error } = await supabase
+    .from('feedback')
+    .update({ status: done ? 'done' : 'new', done_at: done ? new Date().toISOString() : null })
+    .eq('id', id)
+  if (error) throw error
+}
+
+export async function deleteFeedback(id: string) {
+  const { error } = await supabase.from('feedback').delete().eq('id', id)
+  if (error) throw error
 }
 
 // ---- Live updates ---------------------------------------------------------

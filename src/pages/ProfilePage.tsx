@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { MessageCircle, Pencil } from 'lucide-react'
+import { Pencil } from 'lucide-react'
 import { useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { Avatar } from '../components/Images'
@@ -8,7 +8,6 @@ import { ProfileForm } from '../components/ProfileForm'
 import { ReportButton } from '../components/ReportButton'
 import { EmptyState, ErrorState, Segmented, Spinner } from '../components/ui'
 import { useAuth } from '../context/AuthContext'
-import { useChat } from '../context/ChatContext'
 import { usePostModal } from '../context/PostModalContext'
 import { getProfile, listPostsByUser, listRatedByUser } from '../lib/api'
 import { monthYear } from '../lib/format'
@@ -18,7 +17,6 @@ import { NotFoundPage } from './NotFoundPage'
 export function ProfilePage() {
   const { id = '' } = useParams()
   const { user, adminRole } = useAuth()
-  const { chatWith } = useChat()
   const openPostForm = usePostModal()
   const [tab, setTab] = useState<'posts' | 'rated'>('posts')
   const [editing, setEditing] = useState(false)
@@ -45,12 +43,11 @@ export function ProfilePage() {
             <Pencil className="size-4" aria-hidden /> Edit profile
           </button>
         ) : (
-          <div className="flex gap-2 max-sm:w-full max-sm:*:flex-1">
-            <button type="button" className="btn-primary" onClick={() => chatWith(profile.id)}>
-              <MessageCircle className="size-4" aria-hidden /> Message
-            </button>
-            {!adminRole && <ReportButton target="user" id={profile.id} />}
-          </div>
+          !adminRole && (
+            <div className="max-sm:w-full max-sm:*:w-full">
+              <ReportButton target="user" id={profile.id} />
+            </div>
+          )
         )}
       </header>
 

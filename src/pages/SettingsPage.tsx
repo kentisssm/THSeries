@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { ArrowLeft, Bell, ChevronRight, CircleUserRound, ShieldCheck, UserRound } from 'lucide-react'
+import { ArrowLeft, ChevronRight, CircleUserRound, ShieldCheck, UserRound } from 'lucide-react'
 import { useRef, useState, type FormEvent, type HTMLInputTypeAttribute, type ReactNode } from 'react'
 import { Link, Navigate, NavLink, useNavigate, useParams } from 'react-router-dom'
 import { ConfirmModal, Modal } from '../components/Modal'
@@ -11,10 +11,8 @@ import {
   deleteExtraEmail,
   deleteMyAccount,
   getAccountDetails,
-  getNotificationPreferences,
   listExtraEmails,
   saveAccountDetails,
-  saveNotificationPreferences,
   setLoginEmail,
   updateProfile,
 } from '../lib/api'
@@ -22,13 +20,12 @@ import { MIN_PASSWORD, USERNAME_HINT, USERNAME_PATTERN } from '../lib/constants'
 import { errorMessage } from '../lib/format'
 import { useTitle } from '../lib/hooks'
 import { supabase } from '../lib/supabase'
-import type { AccountDetails, NotificationPreferences, Profile } from '../lib/types'
+import type { AccountDetails, Profile } from '../lib/types'
 import { NotFoundPage } from './NotFoundPage'
 
 const SECTIONS = {
   personal: { title: 'Personal Details', note: 'Your first, middle and last name', icon: UserRound },
   security: { title: 'Login and Security', note: 'Your username, emails and password', icon: ShieldCheck },
-  notifications: { title: 'Notifications', note: 'What you hear about in the app', icon: Bell },
   account: { title: 'Manage Account', note: 'Delete your account', icon: CircleUserRound },
 }
 type Section = keyof typeof SECTIONS
@@ -115,7 +112,6 @@ export default function SettingsPage() {
           {item === 'password' && (
             <Password email={user.email ?? ''} withCurrent={user.app_metadata?.provider === 'email'} />
           )}
-          {current === 'notifications' && <Notifications userId={user.id} />}
           {current === 'account' && <ManageAccount userId={user.id} />}
         </section>
       </div>
@@ -202,7 +198,7 @@ function PersonalForm({ userId, details }: { userId: string; details: AccountDet
   })
 
   return (
-    <Card note="Only you see your real name. Posts, comments and chats show your username.">
+    <Card note="Only you see your real name. Posts and comments show your username.">
       <form
         className="space-y-5"
         onSubmit={(e) => {
@@ -518,60 +514,6 @@ function Password({ email, withCurrent }: { email: string; withCurrent: boolean 
   )
 }
 
-// ---- Notifications --------------------------------------------------------
-
-const SWITCHES: { key: keyof NotificationPreferences; label: string; note: string }[] = [
-  { key: 'comments', label: 'Comments', note: 'When someone comments on your post or event' },
-  { key: 'ratings', label: 'Ratings', note: 'When someone rates your post' },
-  {
-    key: 'messages',
-    label: 'Chat messages',
-    note: 'When someone sends you a message. Unread chats are still counted on the chat button.',
-  },
-  { key: 'edits', label: 'Approvals and change requests', note: 'When something is waiting for you to review, or yours is answered' },
-]
-
-function Notifications({ userId }: { userId: string }) {
-  const toast = useToast()
-  const queryClient = useQueryClient()
-  const key = ['notification-preferences', userId]
-  const query = useQuery({ queryKey: key, queryFn: () => getNotificationPreferences(userId) })
-  const save = useMutation({
-    mutationFn: (change: Partial<NotificationPreferences>) => saveNotificationPreferences(userId, change),
-    onMutate: (change) =>
-      queryClient.setQueryData<NotificationPreferences>(key, (prefs) => prefs && { ...prefs, ...change }),
-    onError: (e) => {
-      toast(errorMessage(e), 'error')
-      queryClient.invalidateQueries({ queryKey: key })
-    },
-  })
-  if (query.isPending) return <Spinner />
-  if (!query.data) return <ErrorState error={query.error} onRetry={() => query.refetch()} />
-  const prefs = query.data
-
-  return (
-    <Card note="These appear under the bell at the top of the page. We don't send them by email.">
-      <div className="divide-y divide-line/50">
-        {SWITCHES.map(({ key, label, note }) => (
-          <label key={key} className="flex min-h-16 cursor-pointer items-center justify-between gap-4 py-3">
-            <span>
-              <span className="block font-semibold">{label}</span>
-              <span className="block text-sm text-muted">{note}</span>
-            </span>
-            <input
-              type="checkbox"
-              role="switch"
-              checked={prefs[key] ?? true}
-              onChange={(e) => save.mutate({ [key]: e.target.checked })}
-              className="relative h-7 w-12 shrink-0 cursor-pointer appearance-none rounded-full bg-line transition-colors before:absolute before:top-1 before:left-1 before:size-5 before:rounded-full before:bg-white before:transition-transform checked:bg-accent checked:before:translate-x-5"
-            />
-          </label>
-        ))}
-      </div>
-    </Card>
-  )
-}
-
 // ---- Manage Account -------------------------------------------------------
 
 function ManageAccount({ userId }: { userId: string }) {
@@ -582,7 +524,7 @@ function ManageAccount({ userId }: { userId: string }) {
   return (
     <Card
       title="Delete account"
-      note="Permanently deletes your login, profile, ratings and comments. Your chats disappear for the other person too. Your published posts and events stay on SawadeeHub, and so do the artists you added."
+      note="Permanently deletes your login, profile, ratings and comments. Your published posts and events stay on SawadeeHub, and so do the artists you added."
     >
       <button type="button" className="btn-danger" onClick={() => setOpen(true)}>
         Delete account

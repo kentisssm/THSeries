@@ -319,65 +319,19 @@ export interface PostEdit {
   artists: CastMember[]
 }
 
-export interface NotificationPreferences {
-  comments: boolean
-  ratings: boolean
-  messages: boolean
-  /** Missing until the edits_and_lists step of supabase/setup.sql has been run. */
-  edits?: boolean
-}
+export type FeedbackKind = 'feedback' | 'request'
 
-export interface Notification {
+/** Feedback or a request sent to the super admin. */
+export interface Feedback {
   id: string
-  kind:
-    | 'comment'
-    | 'rating'
-    | 'message'
-    | 'edit_request'
-    | 'edit_approved'
-    | 'edit_rejected'
-    | 'artist_request'
-    | 'artist_approved'
-    | 'artist_rejected'
-    | 'review_request'
-    | 'review_approved'
-    | 'review_rejected'
-  post_id: string | null
-  conversation_id: string | null
-  /** Missing until the change_requests step of supabase/setup.sql has been run. */
-  artist_id?: string | null
-  /** Missing until the approvals step of supabase/setup.sql has been run. */
-  event_id?: string | null
-  /** The comment or message text, the score for a rating, or the name of what was added or changed. */
-  excerpt: string
-  read_at: string | null
+  user_id: string | null
+  kind: FeedbackKind
+  message: string
+  /** The page it was sent from. */
+  page: string | null
+  status: 'new' | 'done'
   created_at: string
-  actor: Author
-  post: { title: string } | null
-}
-
-/** A chat as the signed-in member sees it. */
-export interface Conversation {
-  id: string
-  other_id: string
-  other_username: string
-  other_avatar_url: string | null
-  last_message: string
-  last_sender_id: string | null
-  last_message_at: string | null
-  /** Messages up to this time were deleted by this member. */
-  cleared_at: string | null
-  unread: boolean
-  archived: boolean
-  /** Empty, or deleted by this member with nothing new since. */
-  hidden: boolean
-}
-
-export interface Message {
-  id: string
-  conversation_id: string
-  sender_id: string
-  body: string
-  image_path: string | null
-  created_at: string
+  done_at: string | null
+  /** Null once the account is deleted. */
+  author: Author | null
 }

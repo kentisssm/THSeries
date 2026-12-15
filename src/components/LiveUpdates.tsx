@@ -9,7 +9,7 @@ const AFFECTED: Record<string, string[]> = {
   ratings: ['posts', 'my-rating'],
   comments: ['posts'],
   artists: ['artists', 'posts', 'approvals'],
-  profiles: ['profile', 'posts', 'comments', 'chats', 'admin'],
+  profiles: ['profile', 'posts', 'comments', 'admin'],
 }
 
 /** Keeps every open page in step with what other people do. */

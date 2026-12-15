@@ -1,11 +1,10 @@
-import { CalendarDays, Clapperboard, House, Lock, LogIn, MessageCircle, Plus, ShieldCheck, UserRound, UsersRound } from 'lucide-react'
+import { CalendarDays, Clapperboard, House, Lock, LogIn, Plus, ShieldCheck, UserRound, UsersRound } from 'lucide-react'
 import { useState } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
-import { useChat } from '../context/ChatContext'
 import { usePostModal } from '../context/PostModalContext'
 import { useApprovalCounts } from './Approvals'
-import { NotificationBell } from './NotificationBell'
+import { FeedbackButton, useNewFeedback } from './FeedbackButton'
 import { ProfileMenu } from './ProfileMenu'
 import { ThemeToggle } from './ThemeToggle'
 import { CountBadge } from './ui'
@@ -23,8 +22,8 @@ const bottomLink = ({ isActive }: { isActive: boolean }) =>
 export function Layout() {
   const { user, loading, adminRole, moderation } = useAuth()
   const openPostForm = usePostModal()
-  const chat = useChat()
-  const waiting = useApprovalCounts(Boolean(adminRole)).total
+  // The super admin also counts new feedback and requests, which wait in Admin under Feedback.
+  const waiting = useApprovalCounts(Boolean(adminRole)).total + useNewFeedback(adminRole === 'super_admin')
   // A page can put its own controls in the header: see HeaderToolbar.
   const [headerSlot, setHeaderSlot] = useState<HTMLElement | null>(null)
   const { pathname, search } = useLocation()
@@ -73,7 +72,7 @@ export function Layout() {
               <Link
                 to={onAdmin ? '/' : '/admin'}
                 className={`btn-icon relative max-md:hidden ${onAdmin ? 'bg-accent text-white' : ''}`}
-                aria-label={onAdmin ? 'Leave admin' : waiting ? `Admin, ${waiting} waiting for approval` : 'Admin'}
+                aria-label={onAdmin ? 'Leave admin' : waiting ? `Admin, ${waiting} waiting` : 'Admin'}
                 title={onAdmin ? 'Leave admin' : 'Admin'}
               >
                 <ShieldCheck className="size-5" aria-hidden />
@@ -83,18 +82,7 @@ export function Layout() {
             <ThemeToggle />
             {user && (
               <>
-                <button
-                  type="button"
-                  className="btn-icon relative"
-                  aria-label={chat.unread ? `Chats, ${chat.unread} unread` : 'Chats'}
-                  aria-expanded={chat.view !== null}
-                  title="Chats"
-                  onClick={() => (chat.view ? chat.close() : chat.openChat())}
-                >
-                  <MessageCircle className="size-5" aria-hidden />
-                  <CountBadge count={chat.unread} />
-                </button>
-                <NotificationBell userId={user.id} />
+                {adminRole !== 'super_admin' && <FeedbackButton />}
                 <ProfileMenu userId={user.id} />
               </>
             )}
@@ -113,7 +101,7 @@ export function Layout() {
           className="border-b border-line/50 bg-navy px-4 py-3 text-center text-sm font-medium text-white"
         >
           <Lock className="mr-2 inline size-4 align-[-3px]" aria-hidden />
-          Your account is locked. You can look around, but you can't post, rate, comment or chat.
+          Your account is locked. You can look around, but you can't post, rate, comment or send feedback.
           {moderation.reason && ` Reason: ${moderation.reason}`}
         </p>
       )}

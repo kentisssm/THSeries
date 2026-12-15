@@ -166,7 +166,7 @@ function Edits({ tab, kind, userId }: { tab: EditTab; kind: Kind; userId: string
   const [approvingAll, setApprovingAll] = useState<Edit[] | null>(null)
 
   function refresh() {
-    for (const key of ['edits', 'posts', 'artists', 'notifications']) queryClient.invalidateQueries({ queryKey: [key] })
+    for (const key of ['edits', 'posts', 'artists']) queryClient.invalidateQueries({ queryKey: [key] })
   }
   const one = useMutation({
     mutationFn: ({ edit, action }: { edit: Edit; action: Action }) => answer(edit, action, userId),

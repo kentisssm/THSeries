@@ -24,29 +24,6 @@ export function fullDate(iso: string) {
   return new Date(iso).toLocaleString(undefined, { dateStyle: 'long', timeStyle: 'short' })
 }
 
-const clock = (d: Date) => d.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })
-const DAY = 86_400_000
-
-/** Short time for the chat list: "3:20 PM", "Tue", "Dec 4". */
-export function chatTime(iso: string) {
-  const date = new Date(iso)
-  const age = Date.now() - date.getTime()
-  if (date.toDateString() === new Date().toDateString()) return clock(date)
-  if (age < 6 * DAY) return date.toLocaleDateString(undefined, { weekday: 'short' })
-  return date.toLocaleDateString(undefined, {
-    month: 'short',
-    day: 'numeric',
-    year: age > 300 * DAY ? 'numeric' : undefined,
-  })
-}
-
-/** Divider between groups of messages: "3:20 PM", "Tue 3:20 PM". */
-export function chatDivider(iso: string) {
-  const day = chatTime(iso)
-  const time = clock(new Date(iso))
-  return day === time ? time : `${day} ${time}`
-}
-
 export function monthYear(iso: string) {
   return new Date(iso).toLocaleDateString(undefined, { month: 'long', year: 'numeric' })
 }

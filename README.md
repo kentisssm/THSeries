@@ -81,22 +81,21 @@ The dashboard has six sections:
 
 **Locked** members can log in and look around but not change anything. **Banned** members are signed out, can't log in, and everything they posted is hidden until they are unbanned. Admins can't be locked, banned or deleted until the super admin removes their admin access.
 
-Admins can't read private chats. Images uploaded by an account an admin deletes stay in Storage. Remove them from the Supabase dashboard if needed.
+Images uploaded by an account an admin deletes stay in Storage. Remove them from the Supabase dashboard if needed.
 
-## Settings, notifications and chats
+## Settings, feedback and requests
 
-**Settings** (avatar menu) has four sections:
+**Settings** (avatar menu) has three sections:
 
 - **Personal Details**: first, middle and last name. Only the member sees them.
 - **Login and Security**: username, emails and password. A new email becomes the login email once it is confirmed, and the old one is kept until it is deleted. Any kept email can be made the login email again.
-- **Notifications**: switches for comments, ratings, chat messages and change requests. These show under the bell and are never emailed.
 - **Manage Account**: delete the account. The database checks the password and allows five wrong tries per 15 minutes.
 
-**Chats** are private, between two members. Start one from a member's profile or the search box in the chat window. Messages and photos arrive live. Archiving and deleting only affect your own copy. The open chat is in the URL (`?chat=`), so the Back button works on phones.
+**Feedback and requests**: the speech-bubble button in the header sends feedback or a request to the super admin, along with the page it was sent from. Only the super admin can read them, under **Admin > Feedback**, where they are marked done or deleted. Members can send up to 10 an hour. Chats and notifications were removed; their old tables are left in the database.
 
 ## Live updates
 
-New posts, edits, ratings, comments, artists and profile changes appear on open pages within about a second, without a reload. Chats, notifications and admin reports do too. `src/components/LiveUpdates.tsx` listens through Supabase Realtime and refetches what is on screen.
+New posts, edits, ratings, comments, artists and profile changes appear on open pages within about a second, without a reload. Admin reports and feedback do too. `src/components/LiveUpdates.tsx` listens through Supabase Realtime and refetches what is on screen.
 
 ## Project structure
 
@@ -112,9 +111,8 @@ src/
     api.ts                    Every database and storage call
     types.ts, constants.ts    Data shapes; genres, roles and limits
     hooks.ts, format.ts       Paging, dates, error messages
-  context/                    Auth session, toasts, chat state, create/edit post modal
+  context/                    Auth session, toasts, create/edit post modal
   components/                 Post cards, forms, ratings, comments, menus, layout
-  components/chat/            Chat window: list and conversation
   pages/                      Home, feed, post, artists, artist, profile, settings, login, admin
 ```
 
@@ -161,8 +159,8 @@ The browser is never trusted. Postgres enforces these:
 - Only admins answer change requests.
 - Anyone signed in can add a fan meet or event. The person who added it and admins can edit or delete it.
 - Only admins can delete artists, because that strips them from other people's posts.
-- Posters and artist photos are added as image links. Avatars and chat photos can be uploaded.
+- Posters and artist photos are added as image links. Avatars can be uploaded.
 - Uploads must be images up to 5 MB, stored in the uploader's own folder.
-- Only the two people in a chat can read its messages or open its photos.
+- Only the super admin can read feedback and requests.
 
 Averages and vote counts come from the `posts_with_stats` view, so they are always current.

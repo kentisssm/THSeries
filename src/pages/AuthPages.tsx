@@ -178,7 +178,7 @@ export function LoginPage({ mode }: { mode: 'login' | 'signup' }) {
   return (
     <Shell
       title={signup ? 'Create your account' : 'Welcome back'}
-      subtitle={signup ? 'Join SawadeeHub in a few seconds.' : 'Log in to rate, review and chat.'}
+      subtitle={signup ? 'Join SawadeeHub in a few seconds.' : 'Log in to rate and review.'}
     >
       {oauthProviders.length > 0 && (
         <>
