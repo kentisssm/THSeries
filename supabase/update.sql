@@ -5,6 +5,7 @@
 -- Parts (the same steps as at the end of supabase/setup.sql):
 --   1. multiple_roles
 --   2. death_date
+--   3. event_packages
 
 
 -- ============================================================================================
@@ -213,6 +214,125 @@ end;
 $$;
 
 revoke execute on function private.change_artist(uuid, jsonb) from public, anon, authenticated;
+
+notify pgrst, 'reload schema';
+
+commit;
+
+-- ============================================================================================
+-- Part 3: event_packages
+-- ============================================================================================
+
+-- SawadeeHub: ticket packages of an event (Wish Package, VIP, Patron, Gen Ad and Watch Only), each with a price
+-- and its perks, and a picture of the stage setup. Both optional.
+-- Existing events are untouched, and running it twice is harmless.
+
+begin;
+
+-- packages: [{"tier": "VIP", "price": "PHP 12,500", "perks": "one perk a line"}], at most one of each tier.
+create or replace function private.valid_packages(p_packages jsonb) returns boolean
+language sql immutable set search_path = ''
+as $$
+  select case when jsonb_typeof(p_packages) <> 'array' or jsonb_array_length(p_packages) > 5 then false
+    else coalesce((
+      select bool_and(jsonb_typeof(x) = 'object'
+               and x ->> 'tier' in ('Wish Package', 'VIP', 'Patron', 'Gen Ad', 'Watch Only')
+               and jsonb_typeof(coalesce(x -> 'price', '""')) = 'string'
+               and jsonb_typeof(coalesce(x -> 'perks', '""')) = 'string'
+               and char_length(coalesce(x ->> 'price', '')) <= 60
+               and char_length(coalesce(x ->> 'perks', '')) <= 1500
+               and x - 'tier' - 'price' - 'perks' = '{}'::jsonb)
+             and count(distinct x ->> 'tier') = count(*)
+      from jsonb_array_elements(p_packages) x), true)
+  end
+$$;
+-- The table check runs it for whoever saves an event.
+grant execute on function private.valid_packages(jsonb) to authenticated;
+
+alter table public.events
+  add column if not exists packages  jsonb not null default '[]'::jsonb,
+  add column if not exists stage_url text check (stage_url ~* '^https?://' and char_length(stage_url) <= 2000);
+alter table public.events drop constraint if exists events_packages_check;
+alter table public.events add constraint events_packages_check check (private.valid_packages(packages));
+grant insert (packages, stage_url), update (packages, stage_url) on public.events to authenticated;
+
+-- The same function, with p_extra also taking packages and stage_url. Left out, an event keeps what it has.
+create or replace function public.save_event(
+  p_name       text,
+  p_date       date,
+  p_time       time,
+  p_location   text,
+  p_poster_url text,
+  p_artist_ids uuid[],
+  p_id         uuid default null,
+  p_country    text default null,
+  p_extra      jsonb default null,
+  p_map_url    text default null
+) returns uuid
+language plpgsql security invoker set search_path = ''
+as $$
+declare
+  v_id       uuid;
+  v_gates    time := nullif(p_extra ->> 'gates_time', '')::time;
+  v_zone     text := nullif(btrim(p_extra ->> 'timezone'), '');
+  v_ticket   text := nullif(btrim(p_extra ->> 'ticket_url'), '');
+  v_notes    text := nullif(btrim(p_extra ->> 'notes'), '');
+  v_stage    text := nullif(btrim(p_extra ->> 'stage_url'), '');
+  v_packages jsonb;
+begin
+  -- Trimmed, empty ones left out, in the order of the tiers.
+  if jsonb_typeof(p_extra -> 'packages') = 'array' then
+    select coalesce(jsonb_agg(jsonb_build_object('tier', t, 'price', price, 'perks', perks) order by o), '[]'::jsonb)
+    into v_packages
+    from (
+      select x ->> 'tier' t, btrim(coalesce(x ->> 'price', '')) price, btrim(coalesce(x ->> 'perks', '')) perks,
+             array_position(array['Wish Package', 'VIP', 'Patron', 'Gen Ad', 'Watch Only'], x ->> 'tier') o
+      from jsonb_array_elements(p_extra -> 'packages') x
+    ) y
+    where price <> '' or perks <> '';
+  end if;
+
+  if p_id is null then
+    insert into public.events (user_id, name, event_date, event_time, location, country, poster_url,
+                               gates_time, timezone, ticket_url, notes, map_url, packages, stage_url)
+    values ((select auth.uid()), btrim(p_name), p_date, p_time, btrim(p_location), btrim(p_country), p_poster_url,
+            v_gates, v_zone, v_ticket, v_notes, nullif(btrim(p_map_url), ''), coalesce(v_packages, '[]'::jsonb),
+            v_stage)
+    returning id into v_id;
+  else
+    update public.events
+    set name = btrim(p_name), event_date = p_date, event_time = p_time, location = btrim(p_location),
+        country = coalesce(btrim(p_country), country), poster_url = p_poster_url,
+        gates_time = case when p_extra is null then gates_time else v_gates end,
+        timezone   = case when p_extra is null then timezone   else v_zone end,
+        ticket_url = case when p_extra is null then ticket_url else v_ticket end,
+        notes      = case when p_extra is null then notes      else v_notes end,
+        map_url    = case when p_map_url is null then map_url else nullif(btrim(p_map_url), '') end,
+        packages   = coalesce(v_packages, packages),
+        stage_url  = case when p_extra ? 'stage_url' then v_stage else stage_url end
+    where id = p_id
+    returning id into v_id;
+    if v_id is null then
+      raise exception 'Event not found, or you can''t change it.' using errcode = '42501';
+    end if;
+    delete from public.event_artists
+    where event_id = v_id and artist_id <> all (coalesce(p_artist_ids, '{}'));
+  end if;
+
+  insert into public.event_artists (event_id, artist_id)
+  select v_id, x from unnest(coalesce(p_artist_ids, '{}')) x where x is not null
+  on conflict do nothing;
+  return v_id;
+exception
+  when check_violation then
+    if sqlerrm like '%events_packages_check%' or sqlerrm like '%stage_url%' then
+      raise exception 'Check the ticket packages and the stage setup link.';
+    end if;
+    raise;
+end;
+$$;
+revoke execute on function public.save_event(text, date, time, text, text, uuid[], uuid, text, jsonb, text) from public, anon;
+grant execute on function public.save_event(text, date, time, text, text, uuid[], uuid, text, jsonb, text) to authenticated;
 
 notify pgrst, 'reload schema';
 

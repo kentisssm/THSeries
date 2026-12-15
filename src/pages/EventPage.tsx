@@ -10,6 +10,7 @@ import { ArtistPhoto, Poster } from '../components/Images'
 import { ConfirmModal } from '../components/Modal'
 import { PopupLink, usePopupClose } from '../components/PopupLink'
 import { SaveEventButton } from '../components/SaveEventButton'
+import { StageSetup, TicketPackages } from '../components/TicketPackages'
 import { ErrorState, Spinner } from '../components/ui'
 import { useAuth } from '../context/AuthContext'
 import { useToast } from '../context/ToastContext'
@@ -98,7 +99,8 @@ export function EventPage() {
         newArtists={event.artists.filter((a) => a.review === 'pending').map((a) => a.name)}
       />
       <div className="grid gap-6 sm:grid-cols-[14rem_minmax(0,1fr)] sm:gap-8 lg:grid-cols-[20rem_minmax(0,1fr)]">
-        <div className="w-full max-w-72 self-start overflow-hidden rounded-lg border border-line/50 max-sm:mx-auto sm:max-w-none">
+        {/* Stays in sight beside the details on wider screens. */}
+        <div className="w-full max-w-72 self-start overflow-hidden rounded-lg border border-line/50 max-sm:mx-auto sm:sticky sm:top-22 sm:max-w-none">
           <Poster src={event.poster_url} title={event.name} eager />
         </div>
         <div className="min-w-0">
@@ -174,6 +176,9 @@ export function EventPage() {
               </ul>
             </section>
           )}
+
+          {event.packages && event.packages.length > 0 && <TicketPackages packages={event.packages} />}
+          {event.stage_url && <StageSetup src={event.stage_url} name={event.name} />}
 
           {ready && published && (
             <div className="mt-10 max-w-3xl">

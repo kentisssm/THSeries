@@ -1,4 +1,4 @@
-import type { ArtistRole, CastPart, Gender, PostType, Social, StoredPart, WatchStatus } from './types'
+import type { ArtistRole, CastPart, Gender, PackageTier, PostType, Social, StoredPart, WatchStatus } from './types'
 
 export const POST_TYPES: PostType[] = ['Movie', 'Series']
 export const ARTIST_ROLES: ArtistRole[] = ['Actor', 'Actress', 'Director', 'Writer', 'Creator', 'Mascot']
@@ -10,6 +10,9 @@ export const ACTING_PARTS: CastPart[] = ['Main Role', 'Support Role', 'Guest Rol
 export const shownPart = (part: StoredPart): CastPart => (part === 'Actor' || part === 'Actress' ? 'Main Role' : part)
 export const storedPart = (part: CastPart, role: ArtistRole): StoredPart =>
   part !== 'Main Role' ? part : role === 'Actress' ? 'Actress' : 'Actor'
+
+/** The ticket packages an event can list, from the most to the least. */
+export const PACKAGE_TIERS: PackageTier[] = ['Wish Package', 'VIP', 'Patron', 'Gen Ad', 'Watch Only']
 
 export const GENDERS: Gender[] = ['Male', 'Female', 'Non-binary', 'Other']
 

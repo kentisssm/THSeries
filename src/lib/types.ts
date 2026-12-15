@@ -89,6 +89,11 @@ export interface Event {
   notes?: string | null
   /** The exact place on a map. Missing until the event_map step of supabase/setup.sql has been run. */
   map_url?: string | null
+  // Missing until the event_packages step of supabase/setup.sql has been run.
+  /** In the order of PACKAGE_TIERS, only the ones with a price or perks. */
+  packages?: EventPackage[]
+  /** A picture of the stage and the seats. */
+  stage_url?: string | null
   location: string
   /** Null on events added before countries were. */
   country: string | null
@@ -96,6 +101,17 @@ export interface Event {
   created_at: string
   author: Author
   artists: CastMember[]
+}
+
+export type PackageTier = 'Wish Package' | 'VIP' | 'Patron' | 'Gen Ad' | 'Watch Only'
+
+/** A ticket package of an event. */
+export interface EventPackage {
+  tier: PackageTier
+  /** As written, such as PHP 12,500. */
+  price: string
+  /** One perk a line. */
+  perks: string
 }
 
 /** public: everywhere. soon: only on Home, under Coming Soon. hidden: only admins see it. */
@@ -231,7 +247,17 @@ export interface ArtistEdit {
   changes: Partial<
     Pick<
       Artist,
-      'name' | 'role' | 'other_roles' | 'photo_url' | 'bio' | 'native_name' | 'birthday' | 'death_date' | 'gender' | 'nationality' | Social
+      | 'name'
+      | 'role'
+      | 'other_roles'
+      | 'photo_url'
+      | 'bio'
+      | 'native_name'
+      | 'birthday'
+      | 'death_date'
+      | 'gender'
+      | 'nationality'
+      | Social
     >
   >
   note: string

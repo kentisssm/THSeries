@@ -19,6 +19,7 @@ import type {
   Conversation,
   CreditedPost,
   Event,
+  EventPackage,
   Message,
   Moderation,
   ModerationAction,
@@ -828,12 +829,26 @@ export type EventInput = Pick<Event, 'name' | 'event_date' | 'event_time' | 'loc
   id?: string
   artistIds: string[]
   /** null leaves them as they are, which also works before the event_extras step of supabase/setup.sql has been run. */
-  extra: Pick<Event, 'gates_time' | 'timezone' | 'ticket_url' | 'notes'> | null
+  extra:
+    | (Pick<Event, 'gates_time' | 'timezone' | 'ticket_url' | 'notes'> & {
+        /** Left out leaves them as they are, which also works before the event_packages step has been run. */
+        packages?: EventPackage[]
+        stage_url?: string | null
+      })
+    | null
   /** '' for none. null leaves it out, which also works before the event_map step of supabase/setup.sql has been run. */
   map_url: string | null
 }
 
+let packagesReady = false
 export async function saveEvent(input: EventInput) {
+  // An older database would quietly drop them.
+  if (!packagesReady && (input.extra?.packages?.length || input.extra?.stage_url)) {
+    packagesReady = !(await supabase.from('events').select('packages').limit(1)).error
+    if (!packagesReady) {
+      throw new Error("Ticket packages and the stage setup can't be saved yet. Run supabase/update.sql in Supabase first.")
+    }
+  }
   const { data, error } = await supabase.rpc('save_event', {
     p_id: input.id ?? null,
     p_name: input.name,

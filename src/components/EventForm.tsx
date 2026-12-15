@@ -3,15 +3,17 @@ import { useState, type FormEvent } from 'react'
 import { useAuth } from '../context/AuthContext'
 import { useToast } from '../context/ToastContext'
 import { saveEvent, type ImageValue } from '../lib/api'
+import { PACKAGE_TIERS } from '../lib/constants'
 import { COUNTRIES } from '../lib/countries'
 import { errorMessage, firstDay } from '../lib/format'
 import { TIMEZONES, zoneOfCountry } from '../lib/timezones'
-import type { CastMember, Event } from '../lib/types'
+import type { CastMember, Event, PackageTier } from '../lib/types'
 import { ApprovalNote } from './Approvals'
 import { ArtistPicker } from './ArtistPicker'
 import { DateFields, dayOf, partsOf, type DateParts } from './DateFields'
 import { ImageField } from './ImageField'
 import { ConfirmModal, Modal } from './Modal'
+import { TIER_BORDER } from './TicketPackages'
 import { FormError } from './ui'
 
 /** The link in the text, with https:// added when it was left out, or null if there is none. */
@@ -53,17 +55,29 @@ export function EventForm({
   const [notes, setNotes] = useState(event?.notes ?? '')
   const [poster, setPoster] = useState<ImageValue>({ url: event?.poster_url ?? '', file: null })
   const [artists, setArtists] = useState<CastMember[]>(event?.artists ?? [])
+  const [packages, setPackages] = useState(() =>
+    PACKAGE_TIERS.map((tier) => {
+      const saved = event?.packages?.find((p) => p.tier === tier)
+      return { tier, price: saved?.price ?? '', perks: saved?.perks ?? '' }
+    }),
+  )
+  const [stage, setStage] = useState<ImageValue>({ url: event?.stage_url ?? '', file: null })
   const [discarding, setDiscarding] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
   const snapshot = JSON.stringify([
     name, date, time, location, country, map, gates, zone, ticket, notes, poster.url,
     artists.map((a) => a.id),
+    packages,
+    stage.url,
   ])
   const [initial] = useState(snapshot)
 
   const link = webLink(ticket)
   const mapLink = webLink(map)
+  const packageList = packages.filter((p) => p.price.trim() || p.perks.trim())
+  const changePackage = (tier: PackageTier, changes: { price?: string; perks?: string }) =>
+    setPackages((list) => list.map((p) => (p.tier === tier ? { ...p, ...changes } : p)))
 
   const save = useMutation({
     mutationFn: () =>
@@ -82,8 +96,21 @@ export function EventForm({
         artistIds: artists.map((a) => a.id),
         // Left out when there is nothing to keep, so plain events still save before the database is updated.
         extra:
-          event?.notes !== undefined || gates || link || notes.trim() || zone !== zoneOfCountry(country)
-            ? { gates_time: gates || null, timezone: zone || null, ticket_url: link, notes: notes.trim() || null }
+          event?.notes !== undefined ||
+          gates ||
+          link ||
+          notes.trim() ||
+          zone !== zoneOfCountry(country) ||
+          packageList.length ||
+          stage.url.trim()
+            ? {
+                gates_time: gates || null,
+                timezone: zone || null,
+                ticket_url: link,
+                notes: notes.trim() || null,
+                packages: packageList,
+                stage_url: stage.url.trim() || null,
+              }
             : null,
         map_url: mapLink ?? (event?.map_url ? '' : null),
       }),
@@ -111,6 +138,9 @@ export function EventForm({
     if (!country) return setError('Pick the country.')
     if (map.trim() && !mapLink) return setError("That map link doesn't look right. Copy it from Google Maps.")
     if (ticket.trim() && !link) return setError("That ticket link doesn't look right. Copy it from your browser.")
+    if (stage.url.trim() && !/^https?:\/\/\S+$/i.test(stage.url.trim())) {
+      return setError("That stage setup link doesn't look right. Copy the image address from your browser.")
+    }
     save.mutate()
   }
 
@@ -271,6 +301,62 @@ export function EventForm({
               <ImageField linkOnly label="Poster" value={poster} onChange={setPoster} />
               <ArtistPicker namesOnly userId={userId} value={artists} onChange={setArtists} />
             </div>
+          </div>
+
+          <fieldset className="min-w-0">
+            <legend className="label">
+              Ticket packages <span className="font-normal text-muted">(optional)</span>
+            </legend>
+            <p className="-mt-1 mb-3 text-sm text-muted">
+              Fill in only the packages the event sells. Put each perk on its own line.
+            </p>
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+              {packages.map(({ tier, price, perks }) => {
+                const key = tier.toLowerCase().replace(/\W+/g, '-')
+                return (
+                  <div
+                    key={tier}
+                    role="group"
+                    aria-labelledby={`package-${key}`}
+                    className={`min-w-0 rounded-lg border border-t-4 border-line/50 bg-canvas p-3 ${TIER_BORDER[tier]}`}
+                  >
+                    <h3 id={`package-${key}`} className="font-sans text-base font-semibold tracking-normal">
+                      {tier}
+                    </h3>
+                    <label htmlFor={`package-${key}-price`} className="mt-2 block text-sm text-muted">
+                      Price
+                    </label>
+                    <input
+                      id={`package-${key}-price`}
+                      aria-label={`${tier} price`}
+                      className="field mt-1"
+                      autoComplete="off"
+                      placeholder="e.g. PHP 12,500"
+                      maxLength={60}
+                      value={price}
+                      onChange={(e) => changePackage(tier, { price: e.target.value })}
+                    />
+                    <label htmlFor={`package-${key}-perks`} className="mt-2 block text-sm text-muted">
+                      Perks
+                    </label>
+                    <textarea
+                      id={`package-${key}-perks`}
+                      aria-label={`${tier} perks`}
+                      className="field mt-1"
+                      rows={5}
+                      maxLength={1500}
+                      placeholder="One perk on each line"
+                      value={perks}
+                      onChange={(e) => changePackage(tier, { perks: e.target.value })}
+                    />
+                  </div>
+                )
+              })}
+            </div>
+          </fieldset>
+
+          <div className="max-w-xl">
+            <ImageField linkOnly label="Stage setup (optional)" value={stage} onChange={setStage} />
           </div>
 
           <div className="form-actions">
