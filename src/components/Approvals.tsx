@@ -143,8 +143,12 @@ export function ReviewBanner({
       <div className="min-w-0 flex-1 basis-64">
         <p className="font-semibold">{waiting ? 'Waiting for approval' : 'Not approved'}</p>
         <p className="text-sm">{text}</p>
-        {adminRole && newArtists.length > 0 && (
-          <p className="text-sm break-words">Approving also publishes new artists: {newArtists.join(', ')}</p>
+        {newArtists.length > 0 && (
+          <p className="text-sm break-words">
+            {adminRole
+              ? `Approving also publishes new artists: ${newArtists.join(', ')}`
+              : `New artists waiting for approval: ${newArtists.join(', ')}. They join the cast once an admin approves them.`}
+          </p>
         )}
       </div>
       {adminRole && <ReviewButtons item={item} review={review} />}

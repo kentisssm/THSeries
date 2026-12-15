@@ -87,6 +87,9 @@ export function EventPage() {
     },
   ]
 
+  // New artists join the cast once an admin approves them. Until then the banner names them.
+  const cast = adminRole ? event.artists : event.artists.filter((a) => a.review !== 'pending')
+
   return (
     <>
       <ReviewBanner
@@ -150,13 +153,13 @@ export function EventPage() {
             </section>
           )}
 
-          {event.artists.length > 0 && (
+          {cast.length > 0 && (
             <section aria-labelledby="event-cast" className="mt-8">
               <h2 id="event-cast" className="text-3xl">
                 Cast and Artist
               </h2>
               <ul className="mt-4 grid grid-cols-[repeat(auto-fill,minmax(6.5rem,1fr))] gap-3 sm:grid-cols-[repeat(auto-fill,minmax(8rem,10rem))] sm:gap-4">
-                {event.artists.map((a) => (
+                {cast.map((a) => (
                   <li key={a.id}>
                     <PopupLink to={`/artists/${a.id}`} className="group block">
                       <span className="block overflow-hidden rounded-xl border-2 border-violet/50 group-hover:border-violet">

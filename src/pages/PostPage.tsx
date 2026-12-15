@@ -65,6 +65,8 @@ function PostView({ post }: { post: PostDetail }) {
   const published = !post.review || post.review === 'approved'
   // Admins edit any post. Once a post is published, members request changes to their own too.
   const direct = reviews || (mine && post.review !== 'approved')
+  // New artists join the cast once an admin approves them. Until then the banner names them.
+  const cast = reviews ? post.artists : post.artists.filter((a) => a.review !== 'pending')
 
   // Wait for the login check, so authors opening their own post are not counted.
   const countable = !loading && !mine && published && post.visibility !== 'hidden'
@@ -199,7 +201,7 @@ function PostView({ post }: { post: PostDetail }) {
 
           <p className="text-justify leading-relaxed sm:text-lg break-words whitespace-pre-wrap">{post.content}</p>
 
-          {post.artists.length > 0 && (
+          {cast.length > 0 && (
             <section aria-labelledby="cast-heading">
               <h2 id="cast-heading" className="text-3xl">
                 Cast and Artist
@@ -207,7 +209,7 @@ function PostView({ post }: { post: PostDetail }) {
               {/* Set like the billing block at the foot of a film poster. */}
               <div className="mt-3 divide-y divide-line/50">
                 {[...CAST_PARTS, 'Creator' as const, 'Mascot' as const].map((part) => {
-                  const people = post.artists.filter((a) => a.part === part)
+                  const people = cast.filter((a) => a.part === part)
                   if (!people.length) return null
                   return (
                     <div key={part} className="grid gap-x-4 gap-y-1 py-4 sm:grid-cols-[7rem_minmax(0,1fr)]">
