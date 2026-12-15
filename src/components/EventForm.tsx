@@ -5,7 +5,7 @@ import { useAuth } from '../context/AuthContext'
 import { useToast } from '../context/ToastContext'
 import { saveEvent, type ImageValue } from '../lib/api'
 import { PACKAGE_TIERS } from '../lib/constants'
-import { COUNTRIES } from '../lib/countries'
+import { COUNTRIES, currencyOf, priceText } from '../lib/countries'
 import { errorMessage, firstDay } from '../lib/format'
 import { TIMEZONES, zoneOfCountry } from '../lib/timezones'
 import type { CastMember, Event, PackageTier } from '../lib/types'
@@ -352,7 +352,7 @@ export function EventForm({
           <FormSection
             icon={Ticket}
             title="Ticket packages"
-            hint="Optional. Fill in only the packages the event sells, one perk on each line."
+            hint="Optional. Fill in only the packages the event sells, one perk on each line. Type a price as a number, like 12500, and it takes the currency of the country."
             tone="pink"
             aside={packageList.length > 0 && `${packageList.length} filled in`}
           >
@@ -377,11 +377,17 @@ export function EventForm({
                       aria-label={`${tier} price`}
                       className="field mt-1"
                       autoComplete="off"
-                      placeholder="e.g. PHP 12,500"
+                      placeholder={`e.g. ${currencyOf(country) ? '12500' : 'PHP 12,500'}`}
                       maxLength={60}
                       value={price}
                       onChange={(e) => changePackage(tier, { price: e.target.value })}
                     />
+                    {/* A plain number takes the currency of the country under Venue. */}
+                    {priceText(price, country) !== price.trim() && (
+                      <p className="mt-1 text-xs text-muted">
+                        Shows as <span className="font-semibold text-ink">{priceText(price, country)}</span>
+                      </p>
+                    )}
                     <label htmlFor={`package-${key}-perks`} className="mt-2 block text-sm text-muted">
                       Perks
                     </label>

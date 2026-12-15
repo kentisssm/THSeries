@@ -177,7 +177,7 @@ export function EventPage() {
             </section>
           )}
 
-          {event.packages && event.packages.length > 0 && <TicketPackages packages={event.packages} />}
+          {event.packages && event.packages.length > 0 && <TicketPackages packages={event.packages} country={event.country} />}
           {event.stage_url && <StageSetup src={event.stage_url} name={event.name} />}
 
           {ready && published && (

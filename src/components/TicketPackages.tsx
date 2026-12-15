@@ -1,5 +1,6 @@
 import { Check, ExternalLink } from 'lucide-react'
 import { useState } from 'react'
+import { priceText } from '../lib/countries'
 import type { EventPackage, PackageTier } from '../lib/types'
 
 /** A color for each tier, from the top of the card. */
@@ -18,8 +19,8 @@ const perkLines = (perks: string) =>
     .map((line) => line.replace(/^\s*[-•*·]\s*/, '').trim())
     .filter(Boolean)
 
-/** The ticket packages of an event, side by side. */
-export function TicketPackages({ packages }: { packages: EventPackage[] }) {
+/** The ticket packages of an event, side by side. Plain-number prices take the currency of its country. */
+export function TicketPackages({ packages, country }: { packages: EventPackage[]; country: string | null }) {
   return (
     <section aria-labelledby="event-packages" className="mt-8">
       <h2 id="event-packages" className="text-3xl">
@@ -34,7 +35,7 @@ export function TicketPackages({ packages }: { packages: EventPackage[] }) {
             {p.image && <PackagePicture src={p.image} tier={p.tier} />}
             <h3 className="font-display text-xl leading-tight font-semibold">{p.tier}</h3>
             <p className={`mt-1 break-words ${p.price ? 'text-lg font-semibold' : 'text-sm text-muted'}`}>
-              {p.price || 'Price to be announced'}
+              {priceText(p.price, country) || 'Price to be announced'}
             </p>
             {perkLines(p.perks).length > 0 && (
               <ul aria-label={`${p.tier} perks`} className="mt-3 space-y-1.5 border-t border-line/40 pt-3 text-sm">
