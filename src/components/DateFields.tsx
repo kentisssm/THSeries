@@ -28,6 +28,8 @@ export function DateFields({
   value,
   onChange,
   yearRequired = false,
+  minYear = MIN_YEAR,
+  maxYear = MAX_YEAR,
 }: {
   id: string
   legend: string
@@ -37,6 +39,8 @@ export function DateFields({
   value: DateParts
   onChange: (value: DateParts) => void
   yearRequired?: boolean
+  minYear?: number
+  maxYear?: number
 }) {
   const name = (part: string) => (labelPrefix ? labelPrefix + part.toLowerCase() : undefined)
   return (
@@ -94,8 +98,8 @@ export function DateFields({
             type="number"
             inputMode="numeric"
             required={yearRequired}
-            min={MIN_YEAR}
-            max={MAX_YEAR}
+            min={minYear}
+            max={maxYear}
             value={value.year}
             onChange={(e) => onChange({ ...value, year: e.target.value })}
           />

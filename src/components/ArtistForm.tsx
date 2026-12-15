@@ -3,9 +3,10 @@ import { useState, type FormEvent, type ReactNode } from 'react'
 import { useToast } from '../context/ToastContext'
 import { createArtist, saveWithImage, submitArtistEdit, updateArtist, type ImageValue } from '../lib/api'
 import { ARTIST_ROLES, BIO_WORDS, GENDERS, SOCIALS } from '../lib/constants'
-import { ageOf, errorMessage, plural, socialName, wordCount, zodiacOf } from '../lib/format'
+import { ageOf, errorMessage, hasBirthYear, NO_BIRTH_YEAR, plural, socialName, wordCount, zodiacOf } from '../lib/format'
 import type { Artist, ArtistRole, Gender } from '../lib/types'
 import { ApprovalNote } from './Approvals'
+import { DateFields, dayOf, partsOf, type DateParts } from './DateFields'
 import { ImageField } from './ImageField'
 import { Modal } from './Modal'
 import { ArtistPhoto } from './Images'
@@ -30,7 +31,17 @@ export function ArtistForm({
   const [role, setRole] = useState<ArtistRole>(artist?.role ?? 'Actor')
   const [bio, setBio] = useState(artist?.bio ?? '')
   const [nativeName, setNativeName] = useState(artist?.native_name ?? '')
-  const [birthday, setBirthday] = useState(artist?.birthday ?? '')
+  // The year is optional: some artists only share the month and day.
+  const [birth, setBirth] = useState<DateParts>(() => {
+    if (!artist?.birthday) return { year: '', month: '', day: '' }
+    const parts = partsOf(artist.birthday)
+    return hasBirthYear(artist.birthday) ? parts : { ...parts, year: '' }
+  })
+  const birthday =
+    birth.month && dayOf(birth)
+      ? `${birth.year || NO_BIRTH_YEAR}-${birth.month.padStart(2, '0')}-${dayOf(birth).padStart(2, '0')}`
+      : ''
+  const [formError, setFormError] = useState<string | null>(null)
   const [gender, setGender] = useState<Gender | ''>(artist?.gender ?? '')
   const [nationality, setNationality] = useState(artist?.nationality ?? '')
   const [socials, setSocials] = useState({
@@ -93,6 +104,9 @@ export function ArtistForm({
 
   function submit(e: FormEvent) {
     e.preventDefault()
+    if ((birth.year || birth.month) && !birthday) return setFormError('Pick the month and day of the birthday, or clear it.')
+    if (birthday > new Date().toLocaleDateString('en-CA')) return setFormError('That birthday is in the future.')
+    setFormError(null)
     if (name.trim()) save.mutate()
   }
 
@@ -182,22 +196,20 @@ export function ArtistForm({
             </div>
           </fieldset>
           <div className="grid gap-4 sm:grid-cols-2">
-            <div>
-              <label htmlFor="artist-birthday" className="label">
-                Birthday
-              </label>
-              <input
+            <div className="min-w-0 sm:col-span-2">
+              <DateFields
                 id="artist-birthday"
-                className="field"
-                type="date"
-                min="1800-01-01"
-                max={new Date().toLocaleDateString('en-CA')} // YYYY-MM-DD
-                value={birthday}
-                onChange={(e) => setBirthday(e.target.value)}
+                legend="Birthday"
+                hint="(the year is optional)"
+                labelPrefix="Birthday "
+                minYear={1900}
+                maxYear={new Date().getFullYear()}
+                value={birth}
+                onChange={setBirth}
               />
               {birthday && (
                 <p className="mt-1.5 text-sm text-muted">
-                  Age {ageOf(birthday)}, {zodiacOf(birthday)}
+                  {[birth.year && `Age ${ageOf(birthday)}`, zodiacOf(birthday)].filter(Boolean).join(', ')}
                 </p>
               )}
             </div>
@@ -301,7 +313,10 @@ export function ArtistForm({
         <div className="form-actions">
           <FormError
             message={
-              save.isError ? errorMessage(save.error, 'An artist with that name and role is already listed or waiting for approval.') : null
+              formError ??
+              (save.isError
+                ? errorMessage(save.error, 'An artist with that name and role is already listed or waiting for approval.')
+                : null)
             }
           />
           <div className="flex justify-end gap-2 max-sm:*:flex-1 not-first:mt-3">

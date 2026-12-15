@@ -113,12 +113,24 @@ export function daysInMonth(year: number, month: number) {
   return new Date(Date.UTC(year, month, 0)).getUTCDate()
 }
 
+/**
+ * The year saved for a birthday whose year isn't known, such as 1804-04-21 for "April 21".
+ * The database needs a whole date. 1804 has a February 29, and no artist here was born then.
+ */
+export const NO_BIRTH_YEAR = 1804
+export const hasBirthYear = (date: string) => Number(date.slice(0, 4)) !== NO_BIRTH_YEAR
+
 // Birthdays are plain dates (YYYY-MM-DD), so they are read without a time zone that could shift the day.
 export function birthdayText(date: string) {
-  return new Date(date).toLocaleDateString(undefined, { dateStyle: 'long', timeZone: 'UTC' })
+  return new Date(date).toLocaleDateString(
+    undefined,
+    hasBirthYear(date) ? { dateStyle: 'long', timeZone: 'UTC' } : { month: 'long', day: 'numeric', timeZone: 'UTC' },
+  )
 }
 
+/** Null when the year isn't known. */
 export function ageOf(date: string, today = new Date()) {
+  if (!hasBirthYear(date)) return null
   const [year, month, day] = date.split('-').map(Number)
   const hadBirthday = today.getMonth() + 1 > month || (today.getMonth() + 1 === month && today.getDate() >= day)
   return today.getFullYear() - year - (hadBirthday ? 0 : 1)
