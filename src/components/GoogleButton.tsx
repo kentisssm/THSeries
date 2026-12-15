@@ -38,8 +38,6 @@ function loadGoogle() {
   return script
 }
 
-const isLight = () => document.documentElement.dataset.theme === 'light'
-
 async function sha256(text: string) {
   const bytes = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text)))
   return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('')
@@ -60,12 +58,14 @@ export function GoogleButton({
 }) {
   const box = useRef<HTMLDivElement>(null)
   const [ready, setReady] = useState(false)
-  const [light, setLight] = useState(isLight)
+  const [stretch, setStretch] = useState(1)
 
-  // Google draws the button once, so it is drawn again when the theme changes.
+  // Google's button is at most 400px wide: on a wider form it is stretched to cover ours.
   useEffect(() => {
-    const watch = new MutationObserver(() => setLight(isLight()))
-    watch.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] })
+    const el = box.current
+    if (!el) return
+    const watch = new ResizeObserver(() => setStretch(Math.max(1, el.offsetWidth / 400)))
+    watch.observe(el)
     return () => watch.disconnect()
   }, [])
 
@@ -96,13 +96,13 @@ export function GoogleButton({
         box.current.replaceChildren()
         google.renderButton(box.current, {
           type: 'standard',
-          theme: light ? 'outline' : 'filled_black',
+          theme: 'outline',
           size: 'large',
           text: signup ? 'signup_with' : 'continue_with',
           shape: 'rectangular',
           logo_alignment: 'center',
           locale: 'en',
-          width: Math.min(400, box.current.offsetWidth || 320),
+          width: 400, // the widest Google allows; the box clips what's left over
         })
         setReady(true)
       } catch (e) {
@@ -112,12 +112,35 @@ export function GoogleButton({
     return () => {
       stale = true
     }
-  }, [signup, light, onError, onBusy])
+  }, [signup, onError, onBusy])
 
+  // Google's button can't be restyled, so ours is drawn underneath and Google's lies on top,
+  // nearly invisible: the click, and the keyboard focus, still go to Google.
   return (
-    <div className="flex min-h-11 w-full justify-center" aria-busy={!ready}>
-      {/* A dark page would otherwise paint the frame Google draws the button in white. */}
-      <div ref={box} className="w-full max-w-[400px] [color-scheme:light] [&>div]:mx-auto" />
+    <div
+      className="group relative h-12 w-full overflow-hidden rounded-xl border border-line/50 transition-colors hover:border-sky hover:bg-accent/15 has-[iframe:focus-visible]:outline-2 has-[iframe:focus-visible]:outline-offset-2 has-[iframe:focus-visible]:outline-sky"
+      aria-busy={!ready}
+    >
+      <div aria-hidden className="pointer-events-none flex h-full items-center justify-center gap-3 font-semibold">
+        <GoogleLogo />
+        Continue with Google
+      </div>
+      <div
+        ref={box}
+        className="absolute inset-0 flex origin-left items-center opacity-[0.01] [color-scheme:light] [&_iframe]:!m-0"
+        style={{ transform: `scale(${stretch}, 1.25)` }}
+      />
     </div>
+  )
+}
+
+function GoogleLogo() {
+  return (
+    <svg viewBox="0 0 48 48" className="size-5" aria-hidden>
+      <path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z" />
+      <path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z" />
+      <path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2c-2 1.5-4.5 2.4-7.2 2.4-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z" />
+      <path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z" />
+    </svg>
   )
 }
