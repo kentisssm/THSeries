@@ -89,7 +89,7 @@ export function ArtistPicker({
   if (namesOnly) {
     return (
       <div role="group" aria-labelledby={`${id}-title`}>
-        <span id={`${id}-title`} className="label">
+        <span id={`${id}-title`} className={bare ? 'sr-only' : 'label'}>
           Cast and Artist {value.length > 0 && <span className="font-normal text-muted">({value.length} added)</span>}
         </span>
         {value.length > 0 && (

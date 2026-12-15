@@ -1,4 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { Armchair, CalendarHeart, Clock, ImageIcon, MapPin, NotebookPen, Ticket, UsersRound } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { useAuth } from '../context/AuthContext'
 import { useToast } from '../context/ToastContext'
@@ -11,10 +12,10 @@ import type { CastMember, Event, PackageTier } from '../lib/types'
 import { ApprovalNote } from './Approvals'
 import { ArtistPicker } from './ArtistPicker'
 import { DateFields, dayOf, partsOf, type DateParts } from './DateFields'
-import { ImageField } from './ImageField'
+import { ImageField, PosterPreview } from './ImageField'
 import { ConfirmModal, Modal } from './Modal'
 import { TIER_BORDER } from './TicketPackages'
-import { FormError } from './ui'
+import { FormError, FormSection } from './ui'
 
 /** The link in the text, with https:// added when it was left out, or null if there is none. */
 function webLink(text: string) {
@@ -159,163 +160,202 @@ export function EventForm({
               ? 'An admin checks your changes first. The event is hidden from everyone else until they approve it.'
               : undefined}
           </ApprovalNote>
-          <div className="grid gap-x-8 gap-y-5 lg:grid-cols-2">
+          <div className="grid items-start gap-5 lg:grid-cols-2">
             <div className="min-w-0 space-y-5">
-              <div>
-                <label htmlFor="event-name" className="label">
-                  FanMeet/Event name
-                </label>
-                <input
-                  id="event-name"
-                  className="field"
-                  required
-                  maxLength={200}
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                />
-              </div>
-              <DateFields id="event" legend="Date" value={date} onChange={setDate} yearRequired />
-              <div className="grid gap-x-3 gap-y-5 sm:grid-cols-[minmax(0,1fr)_12rem]">
+              <FormSection icon={CalendarHeart} title="Event details" hint="Name and date" tone="pink">
+                <div className="space-y-5">
+                  <div>
+                    <label htmlFor="event-name" className="label">
+                      FanMeet/Event name
+                    </label>
+                    <input
+                      id="event-name"
+                      className="field"
+                      required
+                      maxLength={200}
+                      value={name}
+                      onChange={(e) => setName(e.target.value)}
+                    />
+                  </div>
+                  <DateFields id="event" legend="Date" value={date} onChange={setDate} yearRequired />
+                </div>
+              </FormSection>
+
+              <FormSection icon={MapPin} title="Venue" hint="Where it happens" tone="teal">
+                <div className="space-y-5">
+                  <div className="grid gap-x-3 gap-y-5 sm:grid-cols-[minmax(0,1fr)_12rem]">
+                    <div>
+                      <label htmlFor="event-location" className="label">
+                        Location
+                      </label>
+                      <input
+                        id="event-location"
+                        className="field"
+                        required
+                        placeholder="Venue, city"
+                        maxLength={300}
+                        value={location}
+                        onChange={(e) => setLocation(e.target.value)}
+                      />
+                    </div>
+                    <div>
+                      <label htmlFor="event-country" className="label">
+                        Country
+                      </label>
+                      <select
+                        id="event-country"
+                        className="field"
+                        required
+                        value={country}
+                        onChange={(e) => {
+                          // Follows the country, unless another zone was picked by hand.
+                          if (!zone || zone === zoneOfCountry(country)) setZone(zoneOfCountry(e.target.value))
+                          setCountry(e.target.value)
+                        }}
+                      >
+                        <option value="">Select country</option>
+                        {COUNTRIES.map((c) => (
+                          <option key={c}>{c}</option>
+                        ))}
+                      </select>
+                    </div>
+                  </div>
+                  <div>
+                    <label htmlFor="event-map" className="label">
+                      Google Maps link <span className="font-normal text-muted">(optional)</span>
+                    </label>
+                    <input
+                      id="event-map"
+                      className="field"
+                      inputMode="url"
+                      autoComplete="off"
+                      placeholder="https://maps.app.goo.gl/…"
+                      maxLength={2000}
+                      value={map}
+                      onChange={(e) => setMap(e.target.value)}
+                    />
+                    <p className="mt-2 text-sm text-muted">
+                      Opens when someone taps the location. In Google Maps, find the place, press Share, then Copy link.
+                    </p>
+                  </div>
+                </div>
+              </FormSection>
+
+              <FormSection icon={Clock} title="Times and tickets" hint="Optional" tone="orange">
+                <div className="space-y-5">
+                  <div className="grid grid-cols-2 gap-x-3 gap-y-5 sm:grid-cols-[9rem_9rem_minmax(0,1fr)]">
+                    <div>
+                      <label htmlFor="event-gates" className="label">
+                        Gates open
+                      </label>
+                      <input
+                        id="event-gates"
+                        className="field"
+                        type="time"
+                        value={gates}
+                        onChange={(e) => setGates(e.target.value)}
+                      />
+                    </div>
+                    <div>
+                      <label htmlFor="event-time" className="label">
+                        Showtime
+                      </label>
+                      <input
+                        id="event-time"
+                        className="field"
+                        type="time"
+                        value={time}
+                        onChange={(e) => setTime(e.target.value)}
+                      />
+                    </div>
+                    <div className="max-sm:col-span-2">
+                      <label htmlFor="event-zone" className="label">
+                        Time zone
+                      </label>
+                      <select id="event-zone" className="field" value={zone} onChange={(e) => setZone(e.target.value)}>
+                        <option value="">Not set</option>
+                        {TIMEZONES.map((t) => (
+                          <option key={t.zone} value={t.zone}>
+                            {t.label}
+                            {t.short && ` (${t.short})`}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    <p className="col-span-full -mt-3 text-sm text-muted">
+                      Copy the times from the poster. The time zone follows the country.
+                    </p>
+                  </div>
+                  <div>
+                    <label htmlFor="event-ticket" className="label">
+                      Ticket link <span className="font-normal text-muted">(optional)</span>
+                    </label>
+                    <input
+                      id="event-ticket"
+                      className="field"
+                      inputMode="url"
+                      autoComplete="off"
+                      placeholder="Where to buy tickets"
+                      maxLength={2000}
+                      value={ticket}
+                      onChange={(e) => setTicket(e.target.value)}
+                    />
+                  </div>
+                </div>
+              </FormSection>
+
+              <FormSection
+                icon={NotebookPen}
+                title="Event notes"
+                hint="Optional. Venue rules, dress code, official hashtag"
+                tone="sky"
+              >
                 <div>
-                  <label htmlFor="event-location" className="label">
-                    Location
+                  <label htmlFor="event-notes-field" className="sr-only">
+                    Event notes
                   </label>
-                  <input
-                    id="event-location"
+                  <textarea
+                    id="event-notes-field"
                     className="field"
-                    required
-                    placeholder="Venue, city"
-                    maxLength={300}
-                    value={location}
-                    onChange={(e) => setLocation(e.target.value)}
+                    rows={4}
+                    maxLength={2000}
+                    placeholder="Venue rules, dress code, official hashtag"
+                    value={notes}
+                    onChange={(e) => setNotes(e.target.value)}
                   />
                 </div>
-                <div>
-                  <label htmlFor="event-country" className="label">
-                    Country
-                  </label>
-                  <select
-                    id="event-country"
-                    className="field"
-                    required
-                    value={country}
-                    onChange={(e) => {
-                      // Follows the country, unless another zone was picked by hand.
-                      if (!zone || zone === zoneOfCountry(country)) setZone(zoneOfCountry(e.target.value))
-                      setCountry(e.target.value)
-                    }}
-                  >
-                    <option value="">Select country</option>
-                    {COUNTRIES.map((c) => (
-                      <option key={c}>{c}</option>
-                    ))}
-                  </select>
-                </div>
-              </div>
-              <div>
-                <label htmlFor="event-map" className="label">
-                  Google Maps link <span className="font-normal text-muted">(optional)</span>
-                </label>
-                <input
-                  id="event-map"
-                  className="field"
-                  inputMode="url"
-                  autoComplete="off"
-                  placeholder="https://maps.app.goo.gl/…"
-                  maxLength={2000}
-                  value={map}
-                  onChange={(e) => setMap(e.target.value)}
-                />
-                <p className="mt-2 text-sm text-muted">
-                  Opens when someone taps the location. In Google Maps, find the place, press Share, then Copy link.
-                </p>
-              </div>
-              <div className="grid grid-cols-2 gap-x-3 gap-y-5 sm:grid-cols-[9rem_9rem_minmax(0,1fr)]">
-                <div>
-                  <label htmlFor="event-gates" className="label">
-                    Gates open
-                  </label>
-                  <input
-                    id="event-gates"
-                    className="field"
-                    type="time"
-                    value={gates}
-                    onChange={(e) => setGates(e.target.value)}
-                  />
-                </div>
-                <div>
-                  <label htmlFor="event-time" className="label">
-                    Showtime
-                  </label>
-                  <input
-                    id="event-time"
-                    className="field"
-                    type="time"
-                    value={time}
-                    onChange={(e) => setTime(e.target.value)}
-                  />
-                </div>
-                <div className="max-sm:col-span-2">
-                  <label htmlFor="event-zone" className="label">
-                    Time zone
-                  </label>
-                  <select id="event-zone" className="field" value={zone} onChange={(e) => setZone(e.target.value)}>
-                    <option value="">Not set</option>
-                    {TIMEZONES.map((t) => (
-                      <option key={t.zone} value={t.zone}>
-                        {t.label}
-                        {t.short && ` (${t.short})`}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                <p className="col-span-full -mt-3 text-sm text-muted">
-                  Optional. Copy the times from the poster. The time zone follows the country.
-                </p>
-              </div>
-              <div>
-                <label htmlFor="event-ticket" className="label">
-                  Ticket link <span className="font-normal text-muted">(optional)</span>
-                </label>
-                <input
-                  id="event-ticket"
-                  className="field"
-                  inputMode="url"
-                  autoComplete="off"
-                  placeholder="Where to buy tickets"
-                  maxLength={2000}
-                  value={ticket}
-                  onChange={(e) => setTicket(e.target.value)}
-                />
-              </div>
-              <div>
-                <label htmlFor="event-notes-field" className="label">
-                  Event notes <span className="font-normal text-muted">(optional)</span>
-                </label>
-                <textarea
-                  id="event-notes-field"
-                  className="field"
-                  rows={4}
-                  maxLength={2000}
-                  placeholder="Venue rules, dress code, official hashtag"
-                  value={notes}
-                  onChange={(e) => setNotes(e.target.value)}
-                />
-              </div>
+              </FormSection>
             </div>
+
             <div className="min-w-0 space-y-5">
-              <ImageField linkOnly label="Poster" value={poster} onChange={setPoster} />
-              <ArtistPicker namesOnly userId={userId} value={artists} onChange={setArtists} />
+              <FormSection icon={ImageIcon} title="Poster" hint="Paste the link of the image itself" tone="gold">
+                <div className="flex gap-4">
+                  <PosterPreview url={poster.url} />
+                  <div className="min-w-0 flex-1">
+                    <ImageField linkOnly showPreview={false} label="Image link" value={poster} onChange={setPoster} />
+                  </div>
+                </div>
+              </FormSection>
+
+              <FormSection
+                icon={UsersRound}
+                title="Cast and Artist"
+                hint="Who is coming"
+                tone="violet"
+                aside={artists.length > 0 && `${artists.length} added`}
+              >
+                <ArtistPicker bare namesOnly userId={userId} value={artists} onChange={setArtists} />
+              </FormSection>
             </div>
           </div>
 
-          <fieldset className="min-w-0">
-            <legend className="label">
-              Ticket packages <span className="font-normal text-muted">(optional)</span>
-            </legend>
-            <p className="-mt-1 mb-3 text-sm text-muted">
-              Fill in only the packages the event sells. Put each perk on its own line, and paste a picture's image address if there is one.
-            </p>
+          <FormSection
+            icon={Ticket}
+            title="Ticket packages"
+            hint="Optional. Fill in only the packages the event sells, one perk on each line."
+            tone="pink"
+            aside={packageList.length > 0 && `${packageList.length} filled in`}
+          >
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
               {packages.map(({ tier, price, perks, image }) => {
                 const key = tier.toLowerCase().replace(/\W+/g, '-')
@@ -324,7 +364,7 @@ export function EventForm({
                     key={tier}
                     role="group"
                     aria-labelledby={`package-${key}`}
-                    className={`min-w-0 rounded-lg border border-t-4 border-line/50 bg-canvas p-3 ${TIER_BORDER[tier]}`}
+                    className={`min-w-0 rounded-lg border border-t-4 border-line/50 bg-panel p-3 shadow-sm ${TIER_BORDER[tier]}`}
                   >
                     <h3 id={`package-${key}`} className="font-sans text-base font-semibold tracking-normal">
                       {tier}
@@ -373,11 +413,18 @@ export function EventForm({
                 )
               })}
             </div>
-          </fieldset>
+          </FormSection>
 
-          <div className="max-w-xl">
-            <ImageField linkOnly label="Stage setup (optional)" value={stage} onChange={setStage} />
-          </div>
+          <FormSection
+            icon={Armchair}
+            title="Stage setup"
+            hint="Optional. A picture of the stage and the seats"
+            tone="teal"
+          >
+            <div className="max-w-xl">
+              <ImageField linkOnly label="Image link" value={stage} onChange={setStage} />
+            </div>
+          </FormSection>
 
           <div className="form-actions">
             <FormError message={error} />

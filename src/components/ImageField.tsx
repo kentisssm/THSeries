@@ -1,4 +1,4 @@
-import { Upload, X } from 'lucide-react'
+import { ImagePlus, Upload, X } from 'lucide-react'
 import { useEffect, useId, useRef, useState } from 'react'
 import { IMAGE_TYPES, MAX_IMAGE_BYTES, type ImageValue } from '../lib/api'
 
@@ -105,6 +105,30 @@ export function ImageField({
         <p role="alert" className="mt-2 text-sm font-medium">
           {error}
         </p>
+      )}
+    </div>
+  )
+}
+
+/** A poster as it will look, or a blank frame until there is one that opens. */
+export function PosterPreview({ url }: { url: string }) {
+  const [broken, setBroken] = useState<string | null>(null)
+  const src = /^https?:\/\/\S+$/i.test(url.trim()) ? url.trim() : null
+  return (
+    <div className="aspect-[2/3] w-24 shrink-0 overflow-hidden rounded-lg border border-line/50 bg-surface shadow-md sm:w-28">
+      {src && src !== broken ? (
+        <img
+          src={src}
+          alt="Poster preview"
+          referrerPolicy="no-referrer"
+          onError={() => setBroken(src)}
+          className="size-full object-cover"
+        />
+      ) : (
+        <div className="flex size-full flex-col items-center justify-center gap-1 p-2 text-center text-xs text-muted">
+          <ImagePlus className="size-6" aria-hidden />
+          Poster preview
+        </div>
       )}
     </div>
   )

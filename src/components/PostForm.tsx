@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { Clapperboard, ImageIcon, ImagePlus, NotebookPen, Tags, UsersRound } from 'lucide-react'
+import { Clapperboard, ImageIcon, NotebookPen, Tags, UsersRound } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { useAuth } from '../context/AuthContext'
 import { useToast } from '../context/ToastContext'
@@ -11,7 +11,7 @@ import { ApprovalNote } from './Approvals'
 import { ArtistPicker } from './ArtistPicker'
 import { DateFields, dayOf, partsOf, type DateParts } from './DateFields'
 import { GenrePicker } from './GenrePicker'
-import { ImageField } from './ImageField'
+import { ImageField, PosterPreview } from './ImageField'
 import { ConfirmModal, Modal } from './Modal'
 import { FormError, FormSection, Segmented } from './ui'
 
@@ -411,29 +411,5 @@ export function PostForm({
         />
       )}
     </>
-  )
-}
-
-/** The poster as it will look on the post, or a blank frame until there is one that opens. */
-function PosterPreview({ url }: { url: string }) {
-  const [broken, setBroken] = useState<string | null>(null)
-  const src = /^https?:\/\/\S+$/i.test(url.trim()) ? url.trim() : null
-  return (
-    <div className="aspect-[2/3] w-24 shrink-0 overflow-hidden rounded-lg border border-line/50 bg-surface shadow-md sm:w-28">
-      {src && src !== broken ? (
-        <img
-          src={src}
-          alt="Poster preview"
-          referrerPolicy="no-referrer"
-          onError={() => setBroken(src)}
-          className="size-full object-cover"
-        />
-      ) : (
-        <div className="flex size-full flex-col items-center justify-center gap-1 p-2 text-center text-xs text-muted">
-          <ImagePlus className="size-6" aria-hidden />
-          Poster preview
-        </div>
-      )}
-    </div>
   )
 }
