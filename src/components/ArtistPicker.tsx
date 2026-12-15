@@ -8,7 +8,7 @@ import { useDebounced } from '../lib/hooks'
 import type { Artist, ArtistRole, CastMember, CastPart } from '../lib/types'
 import { ArtistPhoto } from './Images'
 
-/** What a missing artist can be added as. What they did in the title is picked after that. */
+/** What a missing artist can be added as. What they did in the title comes from the part they are added under. */
 const NEW_ARTIST_ROLES: ArtistRole[] = ['Actor', 'Actress', 'Director', 'Writer']
 
 /** The name is always written next to it, so screen readers skip the photo. */
@@ -20,7 +20,7 @@ function Thumb({ artist }: { artist: Artist }) {
   )
 }
 
-/** Search the directory, tag artists, or add a missing one without leaving the post form. */
+/** Search the directory, tag artists, or add a missing one without leaving the form. */
 export function ArtistPicker({
   userId,
   value,
@@ -34,10 +34,160 @@ export function ArtistPicker({
   namesOnly?: boolean
 }) {
   const id = useId()
+  // The parts this title has. Starts with the ones its cast already fills, or Main Role for a new one.
+  const [chosen, setChosen] = useState<CastPart[]>(() => {
+    const filled = new Set(value.map((a) => a.part))
+    return filled.size ? [...filled] : ['Main Role']
+  })
+  // Every part on offer, with any odd one a saved cast has (such as Creator).
+  const allParts = [...new Set([...CAST_PARTS, ...value.map((a) => a.part)])]
+  const shown = allParts.filter((p) => chosen.includes(p) || value.some((a) => a.part === p))
+
+  const change = (artistId: string, changes: Partial<CastMember>) =>
+    onChange(value.map((v) => (v.id === artistId ? { ...v, ...changes } : v)))
+  const remove = (artistId: string) => onChange(value.filter((v) => v.id !== artistId))
+  const add = (artist: Artist, part: CastPart) => onChange([...value, { ...artist, part, character: '' }])
+
+  /** One artist, with who they play when the part has a character. */
+  const item = (a: CastMember) => (
+    <li key={a.id} className="flex gap-3 p-3">
+      <Thumb artist={a} />
+      <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-2">
+        <span className="min-w-0 flex-1 basis-40 font-semibold break-words">{a.name}</span>
+        {!namesOnly && ACTING_PARTS.includes(a.part) && (
+          <label className="flex min-w-0 flex-1 basis-48 items-center gap-2 text-sm text-muted">
+            as
+            <input
+              aria-label={`Character of ${a.name}`}
+              className="field"
+              placeholder="Character (optional)"
+              autoComplete="off"
+              maxLength={120}
+              value={a.character}
+              onChange={(e) => change(a.id, { character: e.target.value })}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') e.preventDefault() // don't submit the post
+              }}
+            />
+          </label>
+        )}
+        <button
+          type="button"
+          className="-my-2 -mr-2 inline-flex min-h-10 shrink-0 items-center gap-1 rounded-md px-2 text-sm text-muted hover:bg-accent/25 hover:text-ink"
+          aria-label={`Remove ${a.name}`}
+          onClick={() => remove(a.id)}
+        >
+          <X className="size-4" aria-hidden /> Remove
+        </button>
+      </div>
+    </li>
+  )
+
+  if (namesOnly) {
+    return (
+      <div role="group" aria-labelledby={`${id}-title`}>
+        <span id={`${id}-title`} className="label">
+          Cast and Artist {value.length > 0 && <span className="font-normal text-muted">({value.length} added)</span>}
+        </span>
+        {value.length > 0 && (
+          <ul className="mb-4 divide-y divide-line/50 overflow-hidden rounded-md border border-line/50">
+            {value.map(item)}
+          </ul>
+        )}
+        <AddArtist
+          userId={userId}
+          taken={value}
+          label={value.length ? 'Add another artist' : 'Add an artist'}
+          onAdd={(a) => add(a, shownPart(a.role))}
+        />
+      </div>
+    )
+  }
+
+  return (
+    <div role="group" aria-labelledby={`${id}-title`}>
+      <span id={`${id}-title`} className="label">
+        Cast and Artist {value.length > 0 && <span className="font-normal text-muted">({value.length} added)</span>}
+      </span>
+      <fieldset className="mb-4">
+        <legend className="mb-1.5 text-sm text-muted">Choose the applicable parts</legend>
+        <div className="flex flex-wrap gap-2">
+          {allParts.map((p) => {
+            const count = value.filter((a) => a.part === p).length
+            const on = shown.includes(p)
+            return (
+              <label
+                key={p}
+                title={count ? 'Remove its artists first' : undefined}
+                className={`inline-flex min-h-10 items-center gap-2 rounded-full border px-3.5 text-sm font-medium transition-colors ${
+                  on ? 'border-sky bg-accent/15 text-ink' : 'border-line/50 text-muted hover:border-sky hover:text-ink'
+                } ${count ? 'cursor-not-allowed' : 'cursor-pointer'}`}
+              >
+                <input
+                  type="checkbox"
+                  className="size-4 accent-accent"
+                  checked={on}
+                  // A part with artists stays until they are removed, so nobody is dropped by accident.
+                  disabled={count > 0}
+                  onChange={(e) =>
+                    setChosen((list) => (e.target.checked ? [...list, p] : list.filter((x) => x !== p)))
+                  }
+                />
+                {p}
+                {count > 0 && <span className="text-muted">({count})</span>}
+              </label>
+            )
+          })}
+        </div>
+      </fieldset>
+      {shown.length === 0 && <p className="text-sm text-muted">Choose a part above to add its artists.</p>}
+      <div className="space-y-4">
+        {shown.map((part) => {
+          const list = value.filter((a) => a.part === part)
+          return (
+            <section key={part} aria-label={part} className="overflow-hidden rounded-md border border-line/50">
+              <h4 className="flex items-baseline gap-2 border-b border-line/50 bg-accent/10 px-3 py-2 font-sans text-sm font-semibold tracking-normal">
+                {part} {list.length > 0 && <span className="font-normal text-muted">({list.length})</span>}
+              </h4>
+              {list.length > 0 && <ul className="divide-y divide-line/50 border-b border-line/50">{list.map(item)}</ul>}
+              <div className="p-3">
+                <AddArtist
+                  userId={userId}
+                  taken={value}
+                  label={list.length ? 'Add another artist' : 'Add an artist'}
+                  newRole={part === 'Director' || part === 'Writer' ? part : 'Actor'}
+                  onAdd={(a) => add(a, part)}
+                />
+              </div>
+            </section>
+          )
+        })}
+      </div>
+    </div>
+  )
+}
+
+/** A search box that finds an approved artist, or adds a missing one, and hands them over. */
+function AddArtist({
+  userId,
+  taken,
+  label,
+  newRole = 'Actor',
+  onAdd,
+}: {
+  userId: string
+  /** Already in the cast, so left out of the results. */
+  taken: CastMember[]
+  label: string
+  /** What a missing artist is added as, until changed. */
+  newRole?: ArtistRole
+  onAdd: (artist: Artist) => void
+}) {
+  const id = useId()
   const searchBox = useRef<HTMLInputElement>(null)
   const queryClient = useQueryClient()
   const [term, setTerm] = useState('')
-  const [role, setRole] = useState<ArtistRole>('Actor')
+  const [role, setRole] = useState<ArtistRole>(newRole)
   const name = term.trim()
   const search = useDebounced(name, 200)
 
@@ -46,7 +196,7 @@ export function ArtistPicker({
     queryFn: () => listArtists(search, null, 0),
     enabled: Boolean(search),
   })
-  const options = matches.filter((a) => !value.some((v) => v.id === a.id)).slice(0, 6)
+  const options = matches.filter((a) => !taken.some((v) => v.id === a.id)).slice(0, 6)
 
   // Keeps the results in sight: below a long cast they would open past the bottom of the form.
   const searching = Boolean(name)
@@ -56,13 +206,10 @@ export function ArtistPicker({
   }, [searching, found])
 
   function add(artist: Artist) {
-    onChange([...value, { ...artist, part: shownPart(artist.role), character: '' }])
+    onAdd(artist)
     setTerm('')
     searchBox.current?.focus() // ready for the next name
   }
-
-  const change = (artistId: string, changes: Partial<CastMember>) =>
-    onChange(value.map((v) => (v.id === artistId ? { ...v, ...changes } : v)))
 
   const create = useMutation({
     mutationFn: () => createArtist({ name, role, photo_url: null, bio: null }, userId),
@@ -72,98 +219,10 @@ export function ArtistPicker({
     },
   })
 
-  /** One artist in the cast, with what they did and who they play. */
-  const item = (a: CastMember) => (
-    <li key={a.id} className="flex gap-3 p-3">
-      <Thumb artist={a} />
-      <div className="min-w-0 flex-1">
-        <div className={`flex justify-between gap-3 ${namesOnly ? 'h-full items-center' : 'items-start'}`}>
-          <span className="min-w-0 font-semibold break-words">{a.name}</span>
-          <button
-            type="button"
-            className="-my-2 -mr-2 inline-flex min-h-10 shrink-0 items-center gap-1 rounded-md px-2 text-sm text-muted hover:bg-accent/25 hover:text-ink"
-            aria-label={`Remove ${a.name}`}
-            onClick={() => onChange(value.filter((v) => v.id !== a.id))}
-          >
-            <X className="size-4" aria-hidden /> Remove
-          </button>
-        </div>
-        {!namesOnly && (
-          <div className="mt-2 grid gap-x-3 gap-y-2 sm:grid-cols-[9rem_minmax(0,1fr)]">
-            <label className="block text-sm text-muted">
-              Role
-              <select
-                id={`${id}-part-${a.id}`}
-                aria-label={`Role of ${a.name}`}
-                className="field mt-1"
-                value={a.part}
-                onChange={(e) => {
-                  change(a.id, { part: e.target.value as CastPart })
-                  // The artist moves to the section of their new part: keep the focus on their role.
-                  requestAnimationFrame(() => document.getElementById(`${id}-part-${a.id}`)?.focus())
-                }}
-              >
-                {/* Include the artist's own role, even if it is not in the list. */}
-                {[...new Set([...CAST_PARTS, shownPart(a.role), a.part])].map((p) => (
-                  <option key={p}>{p}</option>
-                ))}
-              </select>
-            </label>
-            {ACTING_PARTS.includes(a.part) && (
-              <label className="block text-sm text-muted">
-                Character (optional)
-                <input
-                  aria-label={`Character of ${a.name}`}
-                  className="field mt-1"
-                  placeholder="Who do they play?"
-                  autoComplete="off"
-                  maxLength={120}
-                  value={a.character}
-                  onChange={(e) => change(a.id, { character: e.target.value })}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter') e.preventDefault() // don't submit the post
-                  }}
-                />
-              </label>
-            )}
-          </div>
-        )}
-      </div>
-    </li>
-  )
-
-  // Titles list their cast by part, so the form does too. Events only name the artists.
-  const groups = namesOnly
-    ? [{ part: null, list: value }]
-    : [...new Set([...CAST_PARTS, ...value.map((a) => a.part)])]
-        .map((part) => ({ part, list: value.filter((a) => a.part === part) }))
-        .filter((g) => g.list.length > 0)
-
   return (
-    <div role="group" aria-labelledby={`${id}-title`}>
-      <span id={`${id}-title`} className="label">
-        Cast and Artist {value.length > 0 && <span className="font-normal text-muted">({value.length} added)</span>}
-      </span>
-      {value.length > 0 && (
-        <div className="mb-4 overflow-hidden rounded-md border border-line/50">
-          {groups.map(({ part, list }) => (
-            <section
-              key={part ?? 'all'}
-              aria-label={part ?? undefined}
-              className="border-b border-line/50 last:border-b-0"
-            >
-              {part && (
-                <h4 className="flex items-baseline gap-2 border-b border-line/50 bg-accent/10 px-3 py-2 font-sans text-sm font-semibold tracking-normal">
-                  {part} <span className="font-normal text-muted">({list.length})</span>
-                </h4>
-              )}
-              <ul className="divide-y divide-line/50">{list.map(item)}</ul>
-            </section>
-          ))}
-        </div>
-      )}
-      <label htmlFor={id} className="mb-1.5 block text-sm text-muted">
-        {value.length > 0 ? 'Add another artist' : 'Add an artist'}
+    <div>
+      <label htmlFor={id} className="mb-1.5 flex items-center gap-1 text-sm text-muted">
+        <Plus className="size-4" aria-hidden /> {label}
       </label>
       <div className="relative">
         <Search
