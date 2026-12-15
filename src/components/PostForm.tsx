@@ -1,4 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { Clapperboard, ImageIcon, ImagePlus, NotebookPen, Tags, UsersRound } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { useAuth } from '../context/AuthContext'
 import { useToast } from '../context/ToastContext'
@@ -12,7 +13,7 @@ import { DateFields, dayOf, partsOf, type DateParts } from './DateFields'
 import { GenrePicker } from './GenrePicker'
 import { ImageField } from './ImageField'
 import { ConfirmModal, Modal } from './Modal'
-import { FormError, Segmented } from './ui'
+import { FormError, FormSection, Segmented } from './ui'
 
 const AUDIENCE: Record<Visibility, string> = {
   public: 'Shows in the feed and everywhere else.',
@@ -158,7 +159,7 @@ export function PostForm({
     if (!genres.length) return setError('Pick at least one genre.')
     if (!content.trim()) return setError('Write a synopsis or review.')
     if (type === 'Series' && !dates.end_date && (end.month || end.year)) {
-      return setError('Pick the month, day and year of the end date, or set its month to “Not set”.')
+      return setError('Pick the month, day and year of the end date, or set its month to â€œNot setâ€.')
     }
     if (dates.end_date && dates.end_date < firstDay(dates)) {
       return setError("The end date can't be before the release date.")
@@ -176,140 +177,187 @@ export function PostForm({
             </p>
           )}
           {!suggesting && <ApprovalNote />}
-          <div className="grid gap-x-8 gap-y-5 lg:grid-cols-2">
+          <div className="grid items-start gap-5 lg:grid-cols-2">
             <div className="min-w-0 space-y-5">
-              <div>
-                <label htmlFor="post-title" className="label">
-                  Title
-                </label>
-                <input
-                  id="post-title"
-                  className="field"
-                  required
-                  maxLength={200}
-                  value={title}
-                  onChange={(e) => setTitle(e.target.value)}
-                />
-              </div>
-
-              <div className="grid grid-cols-2 items-end gap-x-3 gap-y-5 sm:gap-x-5">
-                <div className="col-span-2 sm:w-1/2">
-                  <span className="label">Type</span>
-                  <Segmented
-                    label="Type"
-                    options={POST_TYPES.map((t) => ({ value: t, label: t }))}
-                    value={type}
-                    onChange={setType}
-                  />
-                </div>
-                <DateFields
-                  id="post"
-                  legend="Release date"
-                  hint="(month and day are optional)"
-                  value={release}
-                  onChange={setRelease}
-                  yearRequired
-                />
-                {type === 'Series' && (
-                  <div className="col-span-2">
-                    <DateFields
-                      id="post-end"
-                      legend="End date"
-                      hint="(optional)"
-                      labelPrefix="End "
-                      value={end}
-                      onChange={(next) => {
-                        // Picking a month starts with the release year; taking it away clears the date.
-                        if (next.month !== end.month) next = { ...next, year: next.month && (end.year || release.year) }
-                        setEnd(next)
-                      }}
-                    />
-                    <p className="mt-2 text-sm text-muted">
-                      Shows as {status} today. The status follows the release and
-                      end dates.
-                    </p>
-                  </div>
-                )}
-                {type === 'Series' && (
+              <FormSection
+                icon={Clapperboard}
+                title="Basics"
+                hint="Title, type and dates"
+                tone={type === 'Series' ? 'teal' : 'orange'}
+              >
+                <div className="space-y-5">
                   <div>
-                    <label htmlFor="post-episodes" className="label">
-                      Number of episodes <span className="font-normal text-muted">(optional)</span>
+                    <label htmlFor="post-title" className="label">
+                      Title
                     </label>
                     <input
-                      id="post-episodes"
+                      id="post-title"
                       className="field"
-                      type="number"
-                      inputMode="numeric"
-                      min={1}
-                      max={MAX_EPISODES}
-                      value={episodes}
-                      onChange={(e) => setEpisodes(e.target.value)}
+                      required
+                      maxLength={200}
+                      value={title}
+                      onChange={(e) => setTitle(e.target.value)}
                     />
                   </div>
-                )}
-              </div>
 
-              {choosesAudience && (
-                <div>
-                  <span className="label">Who can see this</span>
-                  <div className="w-fit">
-                    <Segmented
-                      label="Who can see this"
-                      options={[
-                        { value: 'public', label: 'Everyone' },
-                        { value: 'soon', label: 'Coming Soon' },
-                        { value: 'hidden', label: 'Hidden' },
-                      ]}
-                      value={visibility}
-                      onChange={setVisibility}
+                  <div className="grid grid-cols-2 items-end gap-x-3 gap-y-5 sm:gap-x-5">
+                    <div className="col-span-2 sm:w-1/2">
+                      <span className="label">Type</span>
+                      <Segmented
+                        label="Type"
+                        options={POST_TYPES.map((t) => ({ value: t, label: t }))}
+                        value={type}
+                        onChange={setType}
+                      />
+                    </div>
+                    <DateFields
+                      id="post"
+                      legend="Release date"
+                      hint="(month and day are optional)"
+                      value={release}
+                      onChange={setRelease}
+                      yearRequired
                     />
+                    {type === 'Series' && (
+                      <div className="col-span-2">
+                        <DateFields
+                          id="post-end"
+                          legend="End date"
+                          hint="(optional)"
+                          labelPrefix="End "
+                          value={end}
+                          onChange={(next) => {
+                            // Picking a month starts with the release year; taking it away clears the date.
+                            if (next.month !== end.month) next = { ...next, year: next.month && (end.year || release.year) }
+                            setEnd(next)
+                          }}
+                        />
+                        <p className="mt-2 text-sm text-muted">
+                          Shows as {status} today. The status follows the release and
+                          end dates.
+                        </p>
+                      </div>
+                    )}
+                    {type === 'Series' && (
+                      <div>
+                        <label htmlFor="post-episodes" className="label">
+                          Number of episodes <span className="font-normal text-muted">(optional)</span>
+                        </label>
+                        <input
+                          id="post-episodes"
+                          className="field"
+                          type="number"
+                          inputMode="numeric"
+                          min={1}
+                          max={MAX_EPISODES}
+                          value={episodes}
+                          onChange={(e) => setEpisodes(e.target.value)}
+                        />
+                      </div>
+                    )}
                   </div>
-                  <p className="mt-2 text-sm text-muted">{AUDIENCE[visibility]}</p>
+
+                  {choosesAudience && (
+                    <div>
+                      <span className="label">Who can see this</span>
+                      <div className="w-fit">
+                        <Segmented
+                          label="Who can see this"
+                          options={[
+                            { value: 'public', label: 'Everyone' },
+                            { value: 'soon', label: 'Coming Soon' },
+                            { value: 'hidden', label: 'Hidden' },
+                          ]}
+                          value={visibility}
+                          onChange={setVisibility}
+                        />
+                      </div>
+                      <p className="mt-2 text-sm text-muted">{AUDIENCE[visibility]}</p>
+                    </div>
+                  )}
                 </div>
-              )}
+              </FormSection>
 
-              <div>
-                <label htmlFor="post-content" className="label">
+              <FormSection
+                icon={NotebookPen}
+                title="Synopsis or review"
+                hint="What it is about, or what you thought"
+                tone="sky"
+                aside={content.length > 0 && `${content.length.toLocaleString()} / 10,000`}
+              >
+                <label htmlFor="post-content" className="sr-only">
                   Synopsis or review
                 </label>
                 <textarea
                   id="post-content"
                   className="field"
                   required
-                  rows={9}
+                  rows={10}
                   maxLength={10000}
+                  placeholder="Write a few lines about the story, without spoilers."
                   value={content}
                   onChange={(e) => setContent(e.target.value)}
                 />
-              </div>
+              </FormSection>
             </div>
 
             <div className="min-w-0 space-y-5">
-              <GenrePicker value={genres} saved={post?.genres ?? []} onChange={setGenres} />
+              <FormSection
+                icon={Tags}
+                title="Genres"
+                hint="Pick all that fit"
+                tone="gold"
+                aside={genres.length > 0 && `${genres.length} picked`}
+              >
+                <GenrePicker bare value={genres} saved={post?.genres ?? []} onChange={setGenres} />
+              </FormSection>
 
-              <ImageField linkOnly label="Poster" value={poster} onChange={setPoster} />
-              {!suggesting && (
-                <div>
-                  <label htmlFor="post-link" className="label">
-                    Link <span className="font-normal text-muted">(optional)</span>
-                  </label>
-                  <input
-                    id="post-link"
-                    type="url"
-                    className="field"
-                    placeholder="https://"
-                    maxLength={500}
-                    pattern="https?://\S+"
-                    title="Starts with http:// or https://"
-                    value={link}
-                    onChange={(e) => setLink(e.target.value)}
-                  />
-                  <p className="mt-1 text-sm text-muted">Where to watch it. Shown as an Open Link button on the post.</p>
+              <FormSection
+                icon={ImageIcon}
+                title={suggesting ? 'Poster' : 'Poster and link'}
+                hint="Paste the link of the image itself"
+                tone="pink"
+              >
+                <div className="flex gap-4">
+                  <PosterPreview url={poster.url} />
+                  <div className="min-w-0 flex-1 space-y-4">
+                    <ImageField linkOnly showPreview={false} label="Image link" value={poster} onChange={setPoster} />
+                    {!suggesting && (
+                      <div>
+                        <label htmlFor="post-link" className="label">
+                          Watch link <span className="font-normal text-muted">(optional)</span>
+                        </label>
+                        <input
+                          id="post-link"
+                          type="url"
+                          className="field"
+                          placeholder="https://"
+                          maxLength={500}
+                          pattern="https?://\S+"
+                          title="Starts with http:// or https://"
+                          value={link}
+                          onChange={(e) => setLink(e.target.value)}
+                        />
+                        <p className="mt-1 text-sm text-muted">
+                          Where to watch it. Shown as an Open Link button on the post.
+                        </p>
+                      </div>
+                    )}
+                  </div>
                 </div>
-              )}
-              <ArtistPicker userId={userId} value={artists} onChange={setArtists} />
+              </FormSection>
             </div>
           </div>
+
+          <FormSection
+            icon={UsersRound}
+            title="Cast and Artist"
+            hint="Choose the parts, then add who is in each"
+            tone="violet"
+            aside={artists.length > 0 && `${artists.length} added`}
+          >
+            <ArtistPicker bare userId={userId} value={artists} onChange={setArtists} />
+          </FormSection>
 
           {suggesting && (
             <div>
@@ -335,7 +383,7 @@ export function PostForm({
               </button>
               <button className="btn-primary" disabled={save.isPending}>
                 {save.isPending
-                  ? 'Saving…'
+                  ? 'Savingâ€¦'
                   : suggesting
                     ? 'Send request'
                     : !adminRole
@@ -363,5 +411,29 @@ export function PostForm({
         />
       )}
     </>
+  )
+}
+
+/** The poster as it will look on the post, or a blank frame until there is one that opens. */
+function PosterPreview({ url }: { url: string }) {
+  const [broken, setBroken] = useState<string | null>(null)
+  const src = /^https?:\/\/\S+$/i.test(url.trim()) ? url.trim() : null
+  return (
+    <div className="aspect-[2/3] w-24 shrink-0 overflow-hidden rounded-lg border border-line/50 bg-surface shadow-md sm:w-28">
+      {src && src !== broken ? (
+        <img
+          src={src}
+          alt="Poster preview"
+          referrerPolicy="no-referrer"
+          onError={() => setBroken(src)}
+          className="size-full object-cover"
+        />
+      ) : (
+        <div className="flex size-full flex-col items-center justify-center gap-1 p-2 text-center text-xs text-muted">
+          <ImagePlus className="size-6" aria-hidden />
+          Poster preview
+        </div>
+      )}
+    </div>
   )
 }

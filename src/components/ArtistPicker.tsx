@@ -26,12 +26,15 @@ export function ArtistPicker({
   value,
   onChange,
   namesOnly = false,
+  bare = false,
 }: {
   userId: string
   value: CastMember[]
   onChange: (artists: CastMember[]) => void
   /** Leaves out what each artist does and who they play. */
   namesOnly?: boolean
+  /** Its heading is shown around it, so the title is only for screen readers. */
+  bare?: boolean
 }) {
   const id = useId()
   // The parts this title has. Starts with the ones its cast already fills, or Main Role for a new one.
@@ -106,7 +109,7 @@ export function ArtistPicker({
 
   return (
     <div role="group" aria-labelledby={`${id}-title`}>
-      <span id={`${id}-title`} className="label">
+      <span id={`${id}-title`} className={bare ? 'sr-only' : 'label'}>
         Cast and Artist {value.length > 0 && <span className="font-normal text-muted">({value.length} added)</span>}
       </span>
       <fieldset className="mb-4">

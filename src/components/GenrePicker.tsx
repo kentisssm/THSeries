@@ -11,8 +11,11 @@ export function GenrePicker({
   value,
   saved,
   onChange,
+  bare = false,
 }: {
   value: string[]
+  /** Its heading is shown around it, so the label is only for screen readers. */
+  bare?: boolean
   /** Genres already on the post. They stay on offer even if they are no longer in the list. */
   saved: string[]
   onChange: (genres: string[]) => void
@@ -22,7 +25,7 @@ export function GenrePicker({
 
   return (
     <div role="group" aria-labelledby="post-genres">
-      <span id="post-genres" className="label">
+      <span id="post-genres" className={bare ? 'sr-only' : 'label'}>
         Genres <span className="font-normal text-muted">(pick all that fit)</span>
       </span>
       <input

@@ -1,5 +1,5 @@
-import { Eye, EyeOff, LoaderCircle } from 'lucide-react'
-import { useState, type InputHTMLAttributes, type ReactNode } from 'react'
+import { Eye, EyeOff, LoaderCircle, type LucideIcon } from 'lucide-react'
+import { useId, useState, type CSSProperties, type InputHTMLAttributes, type ReactNode } from 'react'
 import { errorMessage } from '../lib/format'
 
 export function Spinner({ label = 'Loading' }: { label?: string }) {
@@ -38,6 +38,47 @@ export function FormError({ message }: { message: string | null }) {
     <p role="alert" className="rounded-md border border-ink bg-accent/25 px-3 py-2.5 text-sm font-medium text-ink">
       {message}
     </p>
+  )
+}
+
+/** A titled, color-tinted part of a long form. */
+export function FormSection({
+  icon: Icon,
+  title,
+  hint,
+  tone,
+  aside,
+  children,
+}: {
+  icon: LucideIcon
+  title: string
+  hint?: string
+  tone: 'sky' | 'teal' | 'orange' | 'violet' | 'pink' | 'gold'
+  /** Shown at the right of the heading, such as a count. */
+  aside?: ReactNode
+  children: ReactNode
+}) {
+  const id = useId()
+  return (
+    <section
+      aria-labelledby={id}
+      className="form-section min-w-0"
+      style={{ '--kind': `var(--color-${tone})` } as CSSProperties}
+    >
+      <header className="mb-4 flex items-center gap-3">
+        <span aria-hidden className="grid size-9 shrink-0 place-items-center rounded-lg bg-(--kind) text-deep shadow-sm">
+          <Icon className="size-5" />
+        </span>
+        <div className="min-w-0 flex-1">
+          <h3 id={id} className="text-xl leading-tight">
+            {title}
+          </h3>
+          {hint && <p className="text-sm text-muted">{hint}</p>}
+        </div>
+        {aside && <span className="shrink-0 text-sm font-medium text-muted">{aside}</span>}
+      </header>
+      {children}
+    </section>
   )
 }
 
