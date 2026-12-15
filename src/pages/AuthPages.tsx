@@ -1,4 +1,5 @@
 import { useState, type FormEvent, type ReactNode } from 'react'
+import { CalendarHeart, Star, Users } from 'lucide-react'
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { GoogleButton, googleClientId } from '../components/GoogleButton'
 import { FormError, Spinner } from '../components/ui'
@@ -12,12 +13,45 @@ import { oauthProviders, supabase, type OAuthProvider } from '../lib/supabase'
 
 const PROVIDER_NAMES: Record<OAuthProvider, string> = { google: 'Google', github: 'GitHub' }
 
-function Shell({ title, children }: { title: string; children: ReactNode }) {
+const PERKS = [
+  { icon: Star, text: 'Rate and review every series and movie' },
+  { icon: Users, text: 'Follow your favourite artists' },
+  { icon: CalendarHeart, text: 'Never miss a fan meet or event' },
+]
+
+/** The card every sign-in page sits in: a brand panel beside the form, the form alone on phones. */
+function Shell({ title, subtitle, children }: { title: string; subtitle?: string; children: ReactNode }) {
   useTitle(title)
   return (
-    <div className="mx-auto w-full max-w-sm py-6 sm:py-12">
-      <h1 className="mb-6 text-4xl sm:text-5xl">{title}</h1>
-      {children}
+    <div className="mx-auto grid w-full max-w-4xl overflow-hidden rounded-3xl border border-line/30 bg-panel shadow-2xl shadow-deep/30 sm:my-6 md:grid-cols-[1fr_1.1fr]">
+      <aside className="brand-panel relative isolate hidden flex-col justify-between gap-10 overflow-hidden bg-linear-to-br from-navy via-[#172554] to-deep p-10 text-white md:flex">
+        <span aria-hidden className="absolute -top-24 -right-20 -z-10 size-72 rounded-full bg-accent/40 blur-3xl" />
+        <span aria-hidden className="absolute -bottom-28 -left-16 -z-10 size-72 rounded-full bg-pink/25 blur-3xl" />
+        <span aria-hidden className="absolute top-1/2 right-6 -z-10 size-40 rounded-full bg-violet/20 blur-3xl" />
+        <p className="font-display text-3xl font-bold tracking-tight">
+          <span className="thai-flag">Sawadee</span>
+          <span className="text-sky">Hub</span>
+        </p>
+        <div>
+          <h2 className="text-4xl leading-tight">Where fans talk series and movies.</h2>
+          <ul className="mt-6 space-y-3">
+            {PERKS.map(({ icon: Icon, text }) => (
+              <li key={text} className="flex items-center gap-3 text-white/90">
+                <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-white/10 ring-1 ring-white/15">
+                  <Icon className="size-4.5" aria-hidden />
+                </span>
+                {text}
+              </li>
+            ))}
+          </ul>
+        </div>
+        <p className="text-sm text-white/60">Free to join. Your community, your watchlist.</p>
+      </aside>
+      <section className="p-6 sm:p-10">
+        <h1 className="text-4xl sm:text-5xl">{title}</h1>
+        {subtitle && <p className="mt-2 text-muted">{subtitle}</p>}
+        <div className="mt-7">{children}</div>
+      </section>
     </div>
   )
 }
@@ -143,7 +177,10 @@ export function LoginPage({ mode }: { mode: 'login' | 'signup' }) {
   }
 
   return (
-    <Shell title={signup ? 'Create your account' : 'Log in'}>
+    <Shell
+      title={signup ? 'Create your account' : 'Welcome back'}
+      subtitle={signup ? 'Join SawadeeHub in a few seconds.' : 'Log in to rate, review and chat.'}
+    >
       {oauthProviders.length > 0 && (
         <>
           <div className="space-y-2">

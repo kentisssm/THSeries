@@ -38,6 +38,8 @@ function loadGoogle() {
   return script
 }
 
+const isLight = () => document.documentElement.dataset.theme === 'light'
+
 async function sha256(text: string) {
   const bytes = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text)))
   return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('')
@@ -58,6 +60,14 @@ export function GoogleButton({
 }) {
   const box = useRef<HTMLDivElement>(null)
   const [ready, setReady] = useState(false)
+  const [light, setLight] = useState(isLight)
+
+  // Google draws the button once, so it is drawn again when the theme changes.
+  useEffect(() => {
+    const watch = new MutationObserver(() => setLight(isLight()))
+    watch.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] })
+    return () => watch.disconnect()
+  }, [])
 
   useEffect(() => {
     let stale = false
@@ -83,7 +93,7 @@ export function GoogleButton({
             if (error) onError(error.message)
           },
         })
-        const light = document.documentElement.dataset.theme === 'light'
+        box.current.replaceChildren()
         google.renderButton(box.current, {
           type: 'standard',
           theme: light ? 'outline' : 'filled_black',
@@ -102,7 +112,7 @@ export function GoogleButton({
     return () => {
       stale = true
     }
-  }, [signup, onError, onBusy])
+  }, [signup, light, onError, onBusy])
 
   return (
     <div className="flex min-h-11 w-full justify-center" aria-busy={!ready}>
