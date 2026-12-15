@@ -58,7 +58,7 @@ export function EventForm({
   const [packages, setPackages] = useState(() =>
     PACKAGE_TIERS.map((tier) => {
       const saved = event?.packages?.find((p) => p.tier === tier)
-      return { tier, price: saved?.price ?? '', perks: saved?.perks ?? '' }
+      return { tier, price: saved?.price ?? '', perks: saved?.perks ?? '', image: saved?.image ?? '' }
     }),
   )
   const [stage, setStage] = useState<ImageValue>({ url: event?.stage_url ?? '', file: null })
@@ -75,8 +75,10 @@ export function EventForm({
 
   const link = webLink(ticket)
   const mapLink = webLink(map)
-  const packageList = packages.filter((p) => p.price.trim() || p.perks.trim())
-  const changePackage = (tier: PackageTier, changes: { price?: string; perks?: string }) =>
+  const packageList = packages
+    .filter((p) => p.price.trim() || p.perks.trim() || p.image.trim())
+    .map((p) => ({ ...p, image: p.image.trim() }))
+  const changePackage = (tier: PackageTier, changes: { price?: string; perks?: string; image?: string }) =>
     setPackages((list) => list.map((p) => (p.tier === tier ? { ...p, ...changes } : p)))
 
   const save = useMutation({
@@ -140,6 +142,10 @@ export function EventForm({
     if (ticket.trim() && !link) return setError("That ticket link doesn't look right. Copy it from your browser.")
     if (stage.url.trim() && !/^https?:\/\/\S+$/i.test(stage.url.trim())) {
       return setError("That stage setup link doesn't look right. Copy the image address from your browser.")
+    }
+    const badImage = packageList.find((p) => p.image && !/^https?:\/\/\S+$/i.test(p.image))
+    if (badImage) {
+      return setError(`That ${badImage.tier} picture link doesn't look right. Copy the image address from your browser.`)
     }
     save.mutate()
   }
@@ -308,10 +314,10 @@ export function EventForm({
               Ticket packages <span className="font-normal text-muted">(optional)</span>
             </legend>
             <p className="-mt-1 mb-3 text-sm text-muted">
-              Fill in only the packages the event sells. Put each perk on its own line.
+              Fill in only the packages the event sells. Put each perk on its own line, and paste a picture's image address if there is one.
             </p>
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
-              {packages.map(({ tier, price, perks }) => {
+              {packages.map(({ tier, price, perks, image }) => {
                 const key = tier.toLowerCase().replace(/\W+/g, '-')
                 return (
                   <div
@@ -348,6 +354,20 @@ export function EventForm({
                       placeholder="One perk on each line"
                       value={perks}
                       onChange={(e) => changePackage(tier, { perks: e.target.value })}
+                    />
+                    <label htmlFor={`package-${key}-image`} className="mt-2 block text-sm text-muted">
+                      Picture link
+                    </label>
+                    <input
+                      id={`package-${key}-image`}
+                      aria-label={`${tier} picture link`}
+                      inputMode="url"
+                      className="field mt-1"
+                      autoComplete="off"
+                      placeholder="https://…"
+                      maxLength={2000}
+                      value={image}
+                      onChange={(e) => changePackage(tier, { image: e.target.value })}
                     />
                   </div>
                 )

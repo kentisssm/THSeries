@@ -112,6 +112,8 @@ export interface EventPackage {
   price: string
   /** One perk a line. */
   perks: string
+  /** A link to a picture of the package, or ''. Missing on packages saved before it could be added. */
+  image?: string
 }
 
 /** public: everywhere. soon: only on Home, under Coming Soon. hidden: only admins see it. */

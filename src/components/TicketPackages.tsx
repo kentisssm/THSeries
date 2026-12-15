@@ -29,8 +29,9 @@ export function TicketPackages({ packages }: { packages: EventPackage[] }) {
         {packages.map((p) => (
           <li
             key={p.tier}
-            className={`min-w-0 rounded-xl border border-t-4 border-line/50 bg-surface p-4 ${TIER_BORDER[p.tier]}`}
+            className={`min-w-0 overflow-hidden rounded-xl border border-t-4 border-line/50 bg-surface p-4 ${TIER_BORDER[p.tier]}`}
           >
+            {p.image && <PackagePicture src={p.image} tier={p.tier} />}
             <h3 className="font-display text-xl leading-tight font-semibold">{p.tier}</h3>
             <p className={`mt-1 break-words ${p.price ? 'text-lg font-semibold' : 'text-sm text-muted'}`}>
               {p.price || 'Price to be announced'}
@@ -49,6 +50,24 @@ export function TicketPackages({ packages }: { packages: EventPackage[] }) {
         ))}
       </ul>
     </section>
+  )
+}
+
+/** The picture of a package, at the top of its card. Opens full size in a new tab, and is left out if it won't load. */
+function PackagePicture({ src, tier }: { src: string; tier: PackageTier }) {
+  const [broken, setBroken] = useState(false)
+  if (broken) return null
+  return (
+    <a href={src} target="_blank" rel="noopener noreferrer nofollow" className="-mx-4 -mt-4 mb-3 block">
+      <img
+        src={src}
+        alt={`${tier} package`}
+        loading="lazy"
+        referrerPolicy="no-referrer"
+        onError={() => setBroken(true)}
+        className="aspect-[4/3] w-full bg-canvas object-cover hover:opacity-90"
+      />
+    </a>
   )
 }
 

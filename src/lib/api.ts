@@ -841,6 +841,7 @@ export type EventInput = Pick<Event, 'name' | 'event_date' | 'event_time' | 'loc
 }
 
 let packagesReady = false
+let packageImagesReady = false
 export async function saveEvent(input: EventInput) {
   // An older database would quietly drop them.
   if (!packagesReady && (input.extra?.packages?.length || input.extra?.stage_url)) {
@@ -862,6 +863,14 @@ export async function saveEvent(input: EventInput) {
     ...(input.map_url !== null && { p_map_url: input.map_url }),
   })
   if (error) throw error
+  // A database from before package pictures keeps the rest of the package and quietly drops the picture.
+  if (!packageImagesReady && input.extra?.packages?.some((p) => p.image)) {
+    const saved = await supabase.from('events').select('packages').eq('id', data).single()
+    packageImagesReady = !!(saved.data?.packages as EventPackage[] | undefined)?.some((p) => p.image)
+    if (!packageImagesReady) {
+      throw new Error("The event was saved, but not the package pictures. Run supabase/update.sql in Supabase, then save again.")
+    }
+  }
   return data as string
 }
 

@@ -224,12 +224,13 @@ commit;
 -- ============================================================================================
 
 -- SawadeeHub: ticket packages of an event (Wish Package, VIP, Patron, Gen Ad and Watch Only), each with a price
--- and its perks, and a picture of the stage setup. Both optional.
+-- its perks and a picture, and a picture of the stage setup. All optional.
 -- Existing events are untouched, and running it twice is harmless.
 
 begin;
 
--- packages: [{"tier": "VIP", "price": "PHP 12,500", "perks": "one perk a line"}], at most one of each tier.
+-- packages: [{"tier": "VIP", "price": "PHP 12,500", "perks": "one perk a line", "image": "https://..."}],
+-- at most one of each tier.
 create or replace function private.valid_packages(p_packages jsonb) returns boolean
 language sql immutable set search_path = ''
 as $$
@@ -240,8 +241,11 @@ as $$
                and jsonb_typeof(coalesce(x -> 'price', '""')) = 'string'
                and jsonb_typeof(coalesce(x -> 'perks', '""')) = 'string'
                and char_length(coalesce(x ->> 'price', '')) <= 60
+               and jsonb_typeof(coalesce(x -> 'image', '""')) = 'string'
                and char_length(coalesce(x ->> 'perks', '')) <= 1500
-               and x - 'tier' - 'price' - 'perks' = '{}'::jsonb)
+               and char_length(coalesce(x ->> 'image', '')) <= 2000
+               and coalesce(x ->> 'image', '') ~* '^(https?://\S+)?$'
+               and x - 'tier' - 'price' - 'perks' - 'image' = '{}'::jsonb)
              and count(distinct x ->> 'tier') = count(*)
       from jsonb_array_elements(p_packages) x), true)
   end
@@ -282,14 +286,16 @@ declare
 begin
   -- Trimmed, empty ones left out, in the order of the tiers.
   if jsonb_typeof(p_extra -> 'packages') = 'array' then
-    select coalesce(jsonb_agg(jsonb_build_object('tier', t, 'price', price, 'perks', perks) order by o), '[]'::jsonb)
+    select coalesce(jsonb_agg(jsonb_build_object('tier', t, 'price', price, 'perks', perks, 'image', image) order by o),
+                    '[]'::jsonb)
     into v_packages
     from (
       select x ->> 'tier' t, btrim(coalesce(x ->> 'price', '')) price, btrim(coalesce(x ->> 'perks', '')) perks,
+             btrim(coalesce(x ->> 'image', '')) image,
              array_position(array['Wish Package', 'VIP', 'Patron', 'Gen Ad', 'Watch Only'], x ->> 'tier') o
       from jsonb_array_elements(p_extra -> 'packages') x
     ) y
-    where price <> '' or perks <> '';
+    where price <> '' or perks <> '' or image <> '';
   end if;
 
   if p_id is null then
