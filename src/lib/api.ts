@@ -63,7 +63,7 @@ const toCast = (links: CastLink[]): CastMember[] =>
 let reviewReady = false
 /**
  * Whether a list has to leave out what isn't published. The database already does that for everyone else, but the
- * person who added it and the admins are sent it too. False until 20270102000000_approvals.sql has been run.
+ * person who added it and the admins are sent it too. False until the approvals step of supabase/setup.sql has been run.
  */
 async function hideWaiting() {
   const { data } = await supabase.auth.getSession()
@@ -73,7 +73,7 @@ async function hideWaiting() {
 }
 
 let noVisibility = false
-/** Runs a search for posts everyone can see, or for all of them until 20270110000000_hidden_posts.sql has been run. */
+/** Runs a search for posts everyone can see, or for all of them until the hidden_posts step of supabase/setup.sql has been run. */
 async function onlyPublic<T extends { error: { code: string; message: string } | null }>(
   run: (filter: boolean) => PromiseLike<T>,
 ) {
@@ -183,9 +183,9 @@ export async function listFeed(filters: FeedFilters, page: number, all = false, 
       .order('id') // tie-breaker, so pages never overlap
       .range(...pageRange(page))
   })
-  // 42703: no such column, so 20261226000000_release_day.sql has not been run yet: go by month only.
+  // 42703: no such column, so the release_day step of supabase/setup.sql has not been run yet: go by month only.
   if (error?.code === '42703' && sort === 'newest' && byDay) return listFeed(filters, page, all, false)
-  // Likewise for 20261217000000_visits.sql.
+  // Likewise for the visits step of supabase/setup.sql.
   if (error?.code === '42703' && sort === 'visited') {
     throw new Error("Most visited isn't ready yet. Pick another order for now.")
   }
@@ -210,7 +210,7 @@ export async function listSchedule(): Promise<ScheduledPost[]> {
   const { data, error } = await supabase
     .from('weekly_schedule')
     .select(`weekday, post:posts_with_stats!weekly_schedule_post_id_fkey!inner(*, ${AUTHOR})`)
-  // No such table, so 20270108000000_weekly_schedule.sql has not been run yet.
+  // No such table, so the weekly_schedule step of supabase/setup.sql has not been run yet.
   if (error?.code === 'PGRST205' || error?.code === '42P01') return []
   if (error) throw error
   return (data as unknown as ScheduledPost[])
@@ -231,7 +231,7 @@ export async function listRunningSeries(): Promise<Post[]> {
   return (data as unknown as Post[]).filter(isPublic)
 }
 
-const NOT_READY = "This isn't ready yet. Run 20270110000000_hidden_posts.sql in Supabase first."
+const NOT_READY = "This isn't ready yet. Run supabase/update.sql in Supabase first."
 
 /** What is on Home under Coming Soon, first to come first. Not in the feed. */
 export async function listComingSoon(): Promise<Post[]> {
@@ -265,7 +265,7 @@ export async function setVisibility(postId: string, visibility: Visibility) {
 export async function addToSchedule(postId: string, weekday: number) {
   const { error } = await supabase.from('weekly_schedule').insert({ post_id: postId, weekday })
   if (error?.code === 'PGRST205' || error?.code === '42P01') {
-    throw new Error("The schedule isn't ready yet. Run 20270108000000_weekly_schedule.sql in Supabase first.")
+    throw new Error("The schedule isn't ready yet. Run supabase/update.sql in Supabase first.")
   }
   if (error && error.code !== '23505') throw error // 23505: another admin just added it
 }
@@ -391,10 +391,10 @@ export interface PostInput {
   artistCharacters: string[] | null
 }
 
-/** Until 20270109000000_all_genres.sql has been run, the database still takes 6 genres at most. */
+/** Until the all_genres step of supabase/setup.sql has been run, the database still takes 6 genres at most. */
 const genresError = (error: { message: string }, input: PostInput) =>
   input.genres.length > 6 && error.message.includes('genres')
-    ? new Error("More than 6 genres can't be saved yet. An admin has to run 20270109000000_all_genres.sql in Supabase first.")
+    ? new Error("More than 6 genres can't be saved yet. An admin has to run supabase/update.sql in Supabase first.")
     : error
 
 /** With a visibility, also sets who can see it. Admins only. */
@@ -429,7 +429,7 @@ export async function savePost(input: PostInput, visibility?: Visibility) {
 export async function setPostLink(id: string, url: string) {
   const { error } = await supabase.rpc('set_post_link', { p_id: id, p_url: url.trim() })
   if (error?.code === 'PGRST202')
-    throw new Error("The post was saved, but links can't be saved yet. Run 20270111000000_watch_link.sql in Supabase first.")
+    throw new Error("The post was saved, but links can't be saved yet. Run supabase/update.sql in Supabase first.")
   if (error) throw error
 }
 
@@ -827,9 +827,9 @@ export async function getEvent(id: string): Promise<Event | null> {
 export type EventInput = Pick<Event, 'name' | 'event_date' | 'event_time' | 'location' | 'country' | 'poster_url'> & {
   id?: string
   artistIds: string[]
-  /** null leaves them as they are, which also works before 20270105000000_event_extras.sql has been run. */
+  /** null leaves them as they are, which also works before the event_extras step of supabase/setup.sql has been run. */
   extra: Pick<Event, 'gates_time' | 'timezone' | 'ticket_url' | 'notes'> | null
-  /** '' for none. null leaves it out, which also works before 20270106000000_event_map.sql has been run. */
+  /** '' for none. null leaves it out, which also works before the event_map step of supabase/setup.sql has been run. */
   map_url: string | null
 }
 
@@ -1104,7 +1104,7 @@ export const setAdmin = (userId: string, on: boolean) => rpc<void>('admin_set_ad
 
 export const resetUsernameChanges = (userId: string) => rpc<void>('admin_reset_username_changes', { p_user_id: userId })
 
-/** How many times each account has changed its username, by id. Empty until 20270112000000_username_changes.sql has been run. */
+/** How many times each account has changed its username, by id. Empty until the username_changes step of supabase/setup.sql has been run. */
 export async function listUsernameChanges(ids: string[]): Promise<Record<string, number>> {
   if (!ids.length) return {}
   const { data, error } = await supabase.from('profiles').select('id, username_changes').in('id', ids)

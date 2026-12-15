@@ -1,0 +1,2 @@
+# Supabase SQL keeps plain line breaks, so it pastes into the SQL Editor exactly as written.
+supabase/*.sql text eol=lf

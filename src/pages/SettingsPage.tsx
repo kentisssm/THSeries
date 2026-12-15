@@ -282,7 +282,7 @@ function Username({ profile }: { profile: Profile }) {
   const queryClient = useQueryClient()
   const navigate = useNavigate()
   const [username, setUsername] = useState(profile.username)
-  // Missing until 20270112000000_username_changes.sql has been run: no limit then.
+  // Missing until the username_changes step of supabase/setup.sql has been run: no limit then.
   const left = profile.username_changes === undefined ? null : Math.max(0, MAX_USERNAME_CHANGES - profile.username_changes)
   const save = useMutation({
     mutationFn: () => updateProfile(profile.id, { username }),

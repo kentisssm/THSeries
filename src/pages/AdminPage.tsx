@@ -412,7 +412,7 @@ function AccountRow({
 }: {
   account: Account
   isSuper: boolean
-  /** Undefined until it loads, or before 20270112000000_username_changes.sql has been run. */
+  /** Undefined until it loads, or before the username_changes step of supabase/setup.sql has been run. */
   usernameChanges?: number
   onAction: (action: AccountAction) => void
 }) {

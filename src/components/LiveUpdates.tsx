@@ -31,7 +31,7 @@ export function LiveUpdates() {
     }
   }, [queryClient, userId])
 
-  // On its own, because a missing table would stop the others: it needs 20261229000000_events.sql.
+  // On its own, because a missing table would stop the others: it needs the events step of supabase/setup.sql.
   useEffect(
     () =>
       watchTables('events', ['events'], () => {
@@ -41,7 +41,7 @@ export function LiveUpdates() {
     [queryClient],
   )
 
-  // Likewise: it needs 20270108000000_weekly_schedule.sql.
+  // Likewise: it needs the weekly_schedule step of supabase/setup.sql.
   useEffect(
     () =>
       watchTables('schedule', ['weekly_schedule'], () =>

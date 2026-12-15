@@ -14,7 +14,7 @@ export interface Profile {
   avatar_url: string | null
   bio: string | null
   created_at: string
-  /** 0 to 2. Missing until 20270112000000_username_changes.sql has been run. */
+  /** 0 to 2. Missing until the username_changes step of supabase/setup.sql has been run. */
   username_changes?: number
 }
 
@@ -23,20 +23,20 @@ export type Author = Pick<Profile, 'id' | 'username' | 'avatar_url'>
 export type Social = 'instagram' | 'tiktok' | 'x'
 
 export interface Artist {
-  /** Missing until 20270102000000_approvals.sql has been run. */
+  /** Missing until the approvals step of supabase/setup.sql has been run. */
   review?: Review
   id: string
   name: string
   role: ArtistRole
   photo_url: string | null
   bio: string | null
-  // Null when unknown, missing until 20261220000000_artist_details.sql has been run.
+  // Null when unknown, missing until the artist_details step of supabase/setup.sql has been run.
   native_name?: string | null
   /** YYYY-MM-DD */
   birthday?: string | null
   gender?: Gender | null
   nationality?: string | null
-  // Usernames without the @. Missing until 20261223000000_artist_socials.sql has been run.
+  // Usernames without the @. Missing until the artist_socials step of supabase/setup.sql has been run.
   instagram?: string | null
   tiktok?: string | null
   x?: string | null
@@ -65,7 +65,7 @@ export interface CastMember extends Artist {
 
 /** A fan meet or event. */
 export interface Event {
-  /** Missing until 20270102000000_approvals.sql has been run. */
+  /** Missing until the approvals step of supabase/setup.sql has been run. */
   review?: Review
   id: string
   user_id: string
@@ -74,7 +74,7 @@ export interface Event {
   event_date: string
   /** When the show starts. HH:MM:SS, on the clock at the venue. Null when not announced. */
   event_time: string | null
-  // Missing until 20270105000000_event_extras.sql has been run, and so are comments on events and saved events.
+  // Missing until the event_extras step of supabase/setup.sql has been run, and so are comments on events and saved events.
   /** When the doors open. HH:MM:SS, like event_time. */
   gates_time?: string | null
   /** Such as Asia/Manila. Null: go by the country. */
@@ -82,7 +82,7 @@ export interface Event {
   ticket_url?: string | null
   /** Venue rules, dress code, hashtags. */
   notes?: string | null
-  /** The exact place on a map. Missing until 20270106000000_event_map.sql has been run. */
+  /** The exact place on a map. Missing until the event_map step of supabase/setup.sql has been run. */
   map_url?: string | null
   location: string
   /** Null on events added before countries were. */
@@ -98,11 +98,11 @@ export type Visibility = 'public' | 'soon' | 'hidden'
 
 /** A row of the posts_with_stats view, joined with its author. */
 export interface Post {
-  /** Missing until 20270110000000_hidden_posts.sql has been run. */
+  /** Missing until the hidden_posts step of supabase/setup.sql has been run. */
   visibility?: Visibility
-  /** Opened by the Open Link button. Missing until 20270111000000_watch_link.sql has been run. */
+  /** Opened by the Open Link button. Missing until the watch_link step of supabase/setup.sql has been run. */
   watch_url?: string | null
-  /** Missing until 20270102000000_approvals.sql has been run. */
+  /** Missing until the approvals step of supabase/setup.sql has been run. */
   review?: Review
   id: string
   user_id: string
@@ -116,17 +116,17 @@ export interface Post {
   avg_rating: number | null
   rating_count: number
   comment_count: number
-  /** Missing until 20261217000000_visits.sql has been run. */
+  /** Missing until the visits step of supabase/setup.sql has been run. */
   visit_count?: number
-  /** Series only. Null when unknown, missing until 20261218000000_edits_and_lists.sql has been run. */
+  /** Series only. Null when unknown, missing until the edits_and_lists step of supabase/setup.sql has been run. */
   episodes?: number | null
-  /** 1 to 12. Null when unknown, missing until 20261219000000_release_month.sql has been run. */
+  /** 1 to 12. Null when unknown, missing until the release_month step of supabase/setup.sql has been run. */
   release_month?: number | null
-  /** Only with a month. Null when unknown, missing until 20261226000000_release_day.sql has been run. */
+  /** Only with a month. Null when unknown, missing until the release_day step of supabase/setup.sql has been run. */
   release_day?: number | null
   /** No longer shown: see statusOf. Picked by hand before the status followed the dates. */
   release_status?: ReleaseStatus | null
-  /** Series only. YYYY-MM-DD. On or after the release date. Missing until 20261228000000_end_date.sql has been run. */
+  /** Series only. YYYY-MM-DD. On or after the release date. Missing until the end_date step of supabase/setup.sql has been run. */
   end_date?: string | null
   author: Author
 }
@@ -287,7 +287,7 @@ export interface NotificationPreferences {
   comments: boolean
   ratings: boolean
   messages: boolean
-  /** Missing until 20261218000000_edits_and_lists.sql has been run. */
+  /** Missing until the edits_and_lists step of supabase/setup.sql has been run. */
   edits?: boolean
 }
 
@@ -308,9 +308,9 @@ export interface Notification {
     | 'review_rejected'
   post_id: string | null
   conversation_id: string | null
-  /** Missing until 20261224000000_change_requests.sql has been run. */
+  /** Missing until the change_requests step of supabase/setup.sql has been run. */
   artist_id?: string | null
-  /** Missing until 20270102000000_approvals.sql has been run. */
+  /** Missing until the approvals step of supabase/setup.sql has been run. */
   event_id?: string | null
   /** The comment or message text, the score for a rating, or the name of what was added or changed. */
   excerpt: string
