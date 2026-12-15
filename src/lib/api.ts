@@ -920,14 +920,16 @@ export async function getArtist(id: string) {
 
 export type ArtistInput = Pick<
   Artist,
-  'name' | 'role' | 'other_roles' | 'photo_url' | 'bio' | 'native_name' | 'birthday' | 'gender' | 'nationality' | Social
+  'name' | 'role' | 'other_roles' | 'photo_url' | 'bio' | 'native_name' | 'birthday' | 'death_date' | 'gender' | 'nationality' | Social
 >
 
-/** More than one role can't be saved until the multiple_roles step has been run. */
+/** More than one role, or the date an artist died, can't be saved until their steps have been run. */
 const rolesError = (error: { message: string }) =>
   error.message.includes('other_roles')
     ? new Error("More than one role can't be saved yet. Run supabase/update.sql in Supabase first.")
-    : error
+    : error.message.includes('death_date')
+      ? new Error("The date an artist died can't be saved yet. Run supabase/update.sql in Supabase first.")
+      : error
 
 export async function createArtist(input: ArtistInput, userId: string) {
   const { data, error } = await supabase

@@ -37,6 +37,8 @@ export interface Artist {
   native_name?: string | null
   /** YYYY-MM-DD */
   birthday?: string | null
+  /** YYYY-MM-DD, for artists who have died. Missing until the death_date step of supabase/setup.sql has been run. */
+  death_date?: string | null
   gender?: Gender | null
   nationality?: string | null
   // Usernames without the @. Missing until the artist_socials step of supabase/setup.sql has been run.
@@ -229,7 +231,7 @@ export interface ArtistEdit {
   changes: Partial<
     Pick<
       Artist,
-      'name' | 'role' | 'other_roles' | 'photo_url' | 'bio' | 'native_name' | 'birthday' | 'gender' | 'nationality' | Social
+      'name' | 'role' | 'other_roles' | 'photo_url' | 'bio' | 'native_name' | 'birthday' | 'death_date' | 'gender' | 'nationality' | Social
     >
   >
   note: string

@@ -4,7 +4,7 @@ import { useState, type FormEvent, type ReactNode } from 'react'
 import { useToast } from '../context/ToastContext'
 import { createArtist, saveWithImage, submitArtistEdit, updateArtist, type ImageValue } from '../lib/api'
 import { ARTIST_ROLES, BIO_WORDS, GENDERS, rolesOf, SOCIALS } from '../lib/constants'
-import { ageOf, errorMessage, hasBirthYear, NO_BIRTH_YEAR, plural, socialName, wordCount, zodiacOf } from '../lib/format'
+import { ageOf, errorMessage, hasBirthYear, localDate, NO_BIRTH_YEAR, plural, socialName, wordCount, zodiacOf } from '../lib/format'
 import type { Artist, ArtistRole, Gender } from '../lib/types'
 import { DateFields, dayOf, partsOf, type DateParts } from './DateFields'
 import { ImageField } from './ImageField'
@@ -34,16 +34,11 @@ export function ArtistForm({
   const otherRoles = ARTIST_ROLES.filter((r) => r !== role && roles.includes(r))
   const [bio, setBio] = useState(artist?.bio ?? '')
   const [nativeName, setNativeName] = useState(artist?.native_name ?? '')
-  // The year is optional: some artists only share the month and day.
-  const [birth, setBirth] = useState<DateParts>(() => {
-    if (!artist?.birthday) return { year: '', month: '', day: '' }
-    const parts = partsOf(artist.birthday)
-    return hasBirthYear(artist.birthday) ? parts : { ...parts, year: '' }
-  })
-  const birthday =
-    birth.month && dayOf(birth)
-      ? `${birth.year || NO_BIRTH_YEAR}-${birth.month.padStart(2, '0')}-${dayOf(birth).padStart(2, '0')}`
-      : ''
+  // For both dates the year is optional: some artists only share the month and day.
+  const [birth, setBirth] = useState(() => boxesOf(artist?.birthday))
+  const birthday = dateOf(birth)
+  const [death, setDeath] = useState(() => boxesOf(artist?.death_date))
+  const deathDate = dateOf(death)
   const [formError, setFormError] = useState<string | null>(null)
   const [gender, setGender] = useState<Gender | ''>(artist?.gender ?? '')
   const [nationality, setNationality] = useState(artist?.nationality ?? '')
@@ -65,6 +60,7 @@ export function ArtistForm({
         const details = {
           native_name: nativeName.trim() || null,
           birthday: birthday || null,
+          death_date: deathDate || null,
           gender: gender || null,
           nationality: nationality.trim() || null,
           instagram: socialName('instagram', socials.instagram) || null,
@@ -112,6 +108,9 @@ export function ArtistForm({
     e.preventDefault()
     if ((birth.year || birth.month) && !birthday) return setFormError('Pick the month and day of the birthday, or clear it.')
     if (birthday > new Date().toLocaleDateString('en-CA')) return setFormError('That birthday is in the future.')
+    if ((death.year || death.month) && !deathDate) return setFormError('Pick the month and day they died, or clear it.')
+    if (deathDate > new Date().toLocaleDateString('en-CA')) return setFormError('The date they died is in the future.')
+    if (birth.year && death.year && deathDate < birthday) return setFormError('The date they died is before their birthday.')
     setFormError(null)
     if (name.trim()) save.mutate()
   }
@@ -242,9 +241,24 @@ export function ArtistForm({
               />
               {birthday && (
                 <p className="mt-1.5 text-sm text-muted">
-                  {[birth.year && `Age ${ageOf(birthday)}`, zodiacOf(birthday)].filter(Boolean).join(', ')}
+                  {[birth.year && !deathDate && `Age ${ageOf(birthday)}`, zodiacOf(birthday)].filter(Boolean).join(', ')}
                 </p>
               )}
+              <div className="mt-4">
+                <DateFields
+                  id="artist-died"
+                  legend="Died"
+                  hint="(only if they have passed away; the year is optional)"
+                  labelPrefix="Died "
+                  minYear={1900}
+                  maxYear={new Date().getFullYear()}
+                  value={death}
+                  onChange={setDeath}
+                />
+                {deathDate && birth.year && death.year && birthday && (
+                  <p className="mt-1.5 text-sm text-muted">Died at age {ageOf(birthday, localDate(deathDate))}</p>
+                )}
+              </div>
             </div>
             <div className="min-w-0 lg:pt-[1.625rem]">
               <label htmlFor="artist-nationality" className="label lg:mb-1 lg:text-sm lg:font-normal lg:text-muted">
@@ -389,4 +403,19 @@ function Card({
       <div className="p-4 sm:p-5">{children}</div>
     </section>
   )
+}
+
+/** A saved date as Month, Day and Year boxes. A date saved without its year leaves the Year box empty. */
+function boxesOf(date?: string | null): DateParts {
+  if (!date) return { year: '', month: '', day: '' }
+  const parts = partsOf(date)
+  return hasBirthYear(date) ? parts : { ...parts, year: '' }
+}
+
+/** The boxes as a date to save, or '' without a month and day. */
+function dateOf(boxes: DateParts) {
+  const day = dayOf(boxes)
+  return boxes.month && day
+    ? `${boxes.year || NO_BIRTH_YEAR}-${boxes.month.padStart(2, '0')}-${day.padStart(2, '0')}`
+    : ''
 }

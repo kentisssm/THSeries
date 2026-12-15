@@ -128,6 +128,12 @@ export function birthdayText(date: string) {
   )
 }
 
+/** A YYYY-MM-DD date as a local Date, for working out an age at that day. */
+export const localDate = (date: string) => {
+  const [year, month, day] = date.split('-').map(Number)
+  return new Date(year, month - 1, day)
+}
+
 /** Null when the year isn't known. */
 export function ageOf(date: string, today = new Date()) {
   if (!hasBirthYear(date)) return null

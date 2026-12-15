@@ -271,6 +271,7 @@ const ARTIST_FIELDS = [
   { key: 'native_name', label: 'Native Name' },
   { key: 'gender', label: 'Gender' },
   { key: 'birthday', label: 'Birthday' },
+  { key: 'death_date', label: 'Died' },
   { key: 'nationality', label: 'Nationality' },
   ...SOCIALS,
   { key: 'bio', label: 'Bio' },
@@ -280,7 +281,7 @@ function ArtistEditCard({ edit, sent, onAction }: CardProps<ArtistEdit>) {
   const { artist, changes: c } = edit
   const compare = edit.status === 'pending'
   const show = (key: string, value?: string | null) =>
-    !value ? 'Not set' : key === 'birthday' ? birthdayText(value) : value
+    !value ? 'Not set' : key === 'birthday' || key === 'death_date' ? birthdayText(value) : value
   return (
     <EditCard edit={edit} sent={sent} onAction={onAction} to={`/artists/${artist.id}`} title={artist.name}>
       {(c.role !== undefined || c.other_roles !== undefined) && (

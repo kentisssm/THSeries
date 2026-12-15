@@ -16,7 +16,7 @@ import { useAuth } from '../context/AuthContext'
 import { useToast } from '../context/ToastContext'
 import { deleteArtist, getArtist, listEventsByArtist, listPostsByArtist, listWaitingArtistEdits } from '../lib/api'
 import { CAST_PARTS, rolesText, shownPart } from '../lib/constants'
-import { ageOf, birthdayText, errorMessage, plural, zodiacOf } from '../lib/format'
+import { ageOf, birthdayText, errorMessage, hasBirthYear, localDate, plural, zodiacOf } from '../lib/format'
 import { usePaged, useTitle } from '../lib/hooks'
 import type { Artist, CastPart } from '../lib/types'
 import { NotFoundPage } from './NotFoundPage'
@@ -62,11 +62,21 @@ export function ArtistPage() {
   const details = [
     ['Native Name', artist.native_name],
     ['Birthday', artist.birthday && birthdayText(artist.birthday)],
-    ['Age', artist.birthday && ageOf(artist.birthday)],
+    ['Died', artist.death_date && birthdayText(artist.death_date)],
+    // For someone who has died: their age on that day, when both years are known.
+    [
+      artist.death_date ? 'Age at Death' : 'Age',
+      artist.birthday &&
+        (artist.death_date
+          ? hasBirthYear(artist.death_date)
+            ? ageOf(artist.birthday, localDate(artist.death_date))
+            : null
+          : ageOf(artist.birthday)),
+    ],
     ['Gender', artist.gender],
     ['Nationality', artist.nationality],
     ['Zodiac Sign', artist.birthday && zodiacOf(artist.birthday)],
-  ].filter(([, value]) => value || value === 0)
+  ].filter((row): row is [string, string | number] => Boolean(row[1]) || row[1] === 0)
 
   return (
     <>
