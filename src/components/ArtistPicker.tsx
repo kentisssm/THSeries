@@ -72,73 +72,104 @@ export function ArtistPicker({
     },
   })
 
+  /** One artist in the cast, with what they did and who they play. */
+  const item = (a: CastMember) => (
+    <li key={a.id} className="flex gap-3 p-3">
+      <Thumb artist={a} />
+      <div className="min-w-0 flex-1">
+        <div className={`flex justify-between gap-3 ${namesOnly ? 'h-full items-center' : 'items-start'}`}>
+          <span className="min-w-0 font-semibold break-words">{a.name}</span>
+          <button
+            type="button"
+            className="-my-2 -mr-2 inline-flex min-h-10 shrink-0 items-center gap-1 rounded-md px-2 text-sm text-muted hover:bg-accent/25 hover:text-ink"
+            aria-label={`Remove ${a.name}`}
+            onClick={() => onChange(value.filter((v) => v.id !== a.id))}
+          >
+            <X className="size-4" aria-hidden /> Remove
+          </button>
+        </div>
+        {!namesOnly && (
+          <div className="mt-2 grid gap-x-3 gap-y-2 sm:grid-cols-[9rem_minmax(0,1fr)]">
+            <label className="block text-sm text-muted">
+              Role
+              <select
+                id={`${id}-part-${a.id}`}
+                aria-label={`Role of ${a.name}`}
+                className="field mt-1"
+                value={a.part}
+                onChange={(e) => {
+                  change(a.id, { part: e.target.value as CastPart })
+                  // The artist moves to the section of their new part: keep the focus on their role.
+                  requestAnimationFrame(() => document.getElementById(`${id}-part-${a.id}`)?.focus())
+                }}
+              >
+                {/* Include the artist's own role, even if it is not in the list. */}
+                {[...new Set([...CAST_PARTS, shownPart(a.role), a.part])].map((p) => (
+                  <option key={p}>{p}</option>
+                ))}
+              </select>
+            </label>
+            {ACTING_PARTS.includes(a.part) && (
+              <label className="block text-sm text-muted">
+                Character (optional)
+                <input
+                  aria-label={`Character of ${a.name}`}
+                  className="field mt-1"
+                  placeholder="Who do they play?"
+                  autoComplete="off"
+                  maxLength={120}
+                  value={a.character}
+                  onChange={(e) => change(a.id, { character: e.target.value })}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') e.preventDefault() // don't submit the post
+                  }}
+                />
+              </label>
+            )}
+          </div>
+        )}
+      </div>
+    </li>
+  )
+
+  // Titles list their cast by part, so the form does too. Events only name the artists.
+  const groups = namesOnly
+    ? [{ part: null, list: value }]
+    : [...new Set([...CAST_PARTS, ...value.map((a) => a.part)])]
+        .map((part) => ({ part, list: value.filter((a) => a.part === part) }))
+        .filter((g) => g.list.length > 0)
+
   return (
     <div role="group" aria-labelledby={`${id}-title`}>
       <span id={`${id}-title`} className="label">
         Cast and Artist {value.length > 0 && <span className="font-normal text-muted">({value.length} added)</span>}
       </span>
       {value.length > 0 && (
-        <ul className="mb-4 divide-y divide-line/50 rounded-md border border-line/50">
-          {value.map((a) => (
-            <li key={a.id} className="flex gap-3 p-3">
-              <Thumb artist={a} />
-              <div className="min-w-0 flex-1">
-                <div className={`flex justify-between gap-3 ${namesOnly ? 'h-full items-center' : 'items-start'}`}>
-                  <span className="min-w-0 font-semibold break-words">{a.name}</span>
-                  <button
-                    type="button"
-                    className="-my-2 -mr-2 inline-flex min-h-10 shrink-0 items-center gap-1 rounded-md px-2 text-sm text-muted hover:bg-accent/25 hover:text-ink"
-                    aria-label={`Remove ${a.name}`}
-                    onClick={() => onChange(value.filter((v) => v.id !== a.id))}
-                  >
-                    <X className="size-4" aria-hidden /> Remove
-                  </button>
-                </div>
-                {!namesOnly && (
-                  <div className="mt-2 grid gap-x-3 gap-y-2 sm:grid-cols-[9rem_minmax(0,1fr)]">
-                    <label className="block text-sm text-muted">
-                      Role
-                      <select
-                        aria-label={`Role of ${a.name}`}
-                        className="field mt-1"
-                        value={a.part}
-                        onChange={(e) => change(a.id, { part: e.target.value as CastPart })}
-                      >
-                        {/* Include the artist's own role, even if it is not in the list. */}
-                        {[...new Set([...CAST_PARTS, shownPart(a.role), a.part])].map((p) => (
-                          <option key={p}>{p}</option>
-                        ))}
-                      </select>
-                    </label>
-                    {ACTING_PARTS.includes(a.part) && (
-                      <label className="block text-sm text-muted">
-                        Character (optional)
-                        <input
-                          aria-label={`Character of ${a.name}`}
-                          className="field mt-1"
-                          placeholder="Who do they play?"
-                          autoComplete="off"
-                          maxLength={120}
-                          value={a.character}
-                          onChange={(e) => change(a.id, { character: e.target.value })}
-                          onKeyDown={(e) => {
-                            if (e.key === 'Enter') e.preventDefault() // don't submit the post
-                          }}
-                        />
-                      </label>
-                    )}
-                  </div>
-                )}
-              </div>
-            </li>
+        <div className="mb-4 overflow-hidden rounded-md border border-line/50">
+          {groups.map(({ part, list }) => (
+            <section
+              key={part ?? 'all'}
+              aria-label={part ?? undefined}
+              className="border-b border-line/50 last:border-b-0"
+            >
+              {part && (
+                <h4 className="flex items-baseline gap-2 border-b border-line/50 bg-accent/10 px-3 py-2 font-sans text-sm font-semibold tracking-normal">
+                  {part} <span className="font-normal text-muted">({list.length})</span>
+                </h4>
+              )}
+              <ul className="divide-y divide-line/50">{list.map(item)}</ul>
+            </section>
           ))}
-        </ul>
+        </div>
       )}
       <label htmlFor={id} className="mb-1.5 block text-sm text-muted">
         {value.length > 0 ? 'Add another artist' : 'Add an artist'}
       </label>
       <div className="relative">
-        <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted" aria-hidden />
+        <Search
+          className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted"
+          aria-hidden
+        />
         <input
           ref={searchBox}
           id={id}
