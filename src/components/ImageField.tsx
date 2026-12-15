@@ -8,11 +8,14 @@ export function ImageField({
   value,
   onChange,
   linkOnly = false,
+  showPreview = true,
 }: {
   label: string
   value: ImageValue
   onChange: (value: ImageValue) => void
   linkOnly?: boolean
+  /** Off when the form shows the image larger itself. The link is still checked. */
+  showPreview?: boolean
 }) {
   const id = useId()
   const input = useRef<HTMLInputElement>(null)
@@ -46,7 +49,7 @@ export function ImageField({
             src={preview}
             alt=""
             onError={() => setBroken(preview)}
-            className="size-22 shrink-0 rounded-md bg-surface object-cover"
+            className={showPreview ? 'size-22 shrink-0 rounded-md bg-surface object-cover' : 'hidden'}
           />
         )}
         <div className="min-w-0 flex-1 space-y-2">

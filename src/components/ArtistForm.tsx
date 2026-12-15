@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { useState, type FormEvent } from 'react'
+import { useState, type FormEvent, type ReactNode } from 'react'
 import { useToast } from '../context/ToastContext'
 import { createArtist, saveWithImage, submitArtistEdit, updateArtist, type ImageValue } from '../lib/api'
 import { ARTIST_ROLES, BIO_WORDS, GENDERS, SOCIALS } from '../lib/constants'
@@ -8,7 +8,9 @@ import type { Artist, ArtistRole, Gender } from '../lib/types'
 import { ApprovalNote } from './Approvals'
 import { ImageField } from './ImageField'
 import { Modal } from './Modal'
-import { FormError } from './ui'
+import { ArtistPhoto } from './Images'
+import { SocialIcon } from './SocialLinks'
+import { Chip, FormError } from './ui'
 
 /** Adds an artist. For one already listed, admins change it and members request a change. */
 export function ArtistForm({
@@ -100,15 +102,22 @@ export function ArtistForm({
       onClose={() => !save.isPending && onClose()}
       wide
     >
-      <form onSubmit={submit} className="space-y-5">
-        {requesting && (
+      <form onSubmit={submit} className="space-y-6">
+        {requesting ? (
           <p className="text-muted">
             Change what needs fixing. The artist stays as it is until an admin approves your request.
           </p>
+        ) : (
+          !artist && <ApprovalNote />
         )}
-        {!artist && <ApprovalNote />}
-        <div className="grid gap-x-8 gap-y-5 lg:grid-cols-2">
-          <div className="grid min-w-0 content-start gap-x-5 gap-y-5 sm:grid-cols-2">
+        <p className="text-sm text-muted">Only the name is needed. Everything else is optional.</p>
+
+        {/* The photo as it will look on the artist's card, next to who they are. */}
+        <div className="grid grid-cols-[6.5rem_minmax(0,1fr)] gap-4 sm:grid-cols-[10rem_minmax(0,1fr)] sm:gap-6">
+          <div className="self-start overflow-hidden rounded-xl border border-line/50 [&_div_div]:max-sm:text-3xl">
+            <ArtistPhoto src={/^https?:\/\/\S+$/i.test(photo.url) ? photo.url : null} name={name.trim() || '?'} />
+          </div>
+          <div className="min-w-0 space-y-4">
             <div>
               <label htmlFor="artist-name" className="label">
                 Name
@@ -118,13 +127,14 @@ export function ArtistForm({
                 className="field"
                 required
                 maxLength={120}
+                placeholder="Name in English"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
               />
             </div>
             <div>
               <label htmlFor="artist-native" className="label">
-                Native Name <span className="font-normal text-muted">(optional)</span>
+                Native Name
               </label>
               <input
                 id="artist-native"
@@ -135,40 +145,46 @@ export function ArtistForm({
                 onChange={(e) => setNativeName(e.target.value)}
               />
             </div>
-            <div>
-              <label htmlFor="artist-role" className="label">
-                Role
-              </label>
-              <select
-                id="artist-role"
-                className="field"
-                value={role}
-                onChange={(e) => setRole(e.target.value as ArtistRole)}
+            <ImageField linkOnly showPreview={false} label="Photo" value={photo} onChange={setPhoto} />
+          </div>
+        </div>
+
+        <fieldset>
+          <legend className="label">Role</legend>
+          <div className="flex flex-wrap gap-2">
+            {ARTIST_ROLES.map((r) => (
+              <Chip
+                key={r}
+                on={role === r}
+                onClick={() => {
+                  setRole(r)
+                  // Saves a tap: an actress is female and an actor usually male. It can still be changed.
+                  if (!gender && r === 'Actress') setGender('Female')
+                  if (!gender && r === 'Actor') setGender('Male')
+                }}
               >
-                {ARTIST_ROLES.map((r) => (
-                  <option key={r}>{r}</option>
-                ))}
-              </select>
+                {r}
+              </Chip>
+            ))}
+          </div>
+        </fieldset>
+
+        <FormSection title="Details">
+          <fieldset>
+            <legend className="label">Gender</legend>
+            <div className="flex flex-wrap gap-2">
+              {GENDERS.map((g) => (
+                // Tapping the chosen one again clears it.
+                <Chip key={g} on={gender === g} onClick={() => setGender(gender === g ? '' : g)}>
+                  {g}
+                </Chip>
+              ))}
             </div>
-            <div>
-              <label htmlFor="artist-gender" className="label">
-                Gender <span className="font-normal text-muted">(optional)</span>
-              </label>
-              <select
-                id="artist-gender"
-                className="field"
-                value={gender}
-                onChange={(e) => setGender(e.target.value as Gender | '')}
-              >
-                <option value="">Not set</option>
-                {GENDERS.map((g) => (
-                  <option key={g}>{g}</option>
-                ))}
-              </select>
-            </div>
+          </fieldset>
+          <div className="grid gap-4 sm:grid-cols-2">
             <div>
               <label htmlFor="artist-birthday" className="label">
-                Birthday <span className="font-normal text-muted">(optional)</span>
+                Birthday
               </label>
               <input
                 id="artist-birthday"
@@ -187,7 +203,7 @@ export function ArtistForm({
             </div>
             <div>
               <label htmlFor="artist-nationality" className="label">
-                Nationality <span className="font-normal text-muted">(optional)</span>
+                Nationality
               </label>
               <input
                 id="artist-nationality"
@@ -198,69 +214,73 @@ export function ArtistForm({
                 onChange={(e) => setNationality(e.target.value)}
               />
             </div>
-            <fieldset className="min-w-0 sm:col-span-2">
-              <legend className="label">
-                Social media <span className="font-normal text-muted">(username or profile link, optional)</span>
-              </legend>
-              <div className="grid gap-3 sm:grid-cols-3">
-                {SOCIALS.map(({ key, label }) => (
-                  <div key={key} className="min-w-0">
-                    <label htmlFor={`artist-${key}`} className="mb-1 block text-sm text-muted">
-                      {label}
-                    </label>
-                    <input
-                      id={`artist-${key}`}
-                      className="field"
-                      placeholder="@username"
-                      autoCapitalize="none"
-                      autoCorrect="off"
-                      spellCheck={false}
-                      maxLength={300}
-                      value={socials[key]}
-                      onChange={(e) => {
-                        const { value } = e.target
-                        e.target.setCustomValidity(
-                          socialName(key, value) === null
-                            ? `Enter the ${label} username, or the link to their ${label} profile.`
-                            : '',
-                        )
-                        setSocials((s) => ({ ...s, [key]: value }))
-                      }}
-                    />
-                  </div>
-                ))}
-              </div>
-            </fieldset>
           </div>
+        </FormSection>
 
-          <div className="min-w-0 space-y-5">
-            <div>
-              <label htmlFor="artist-bio" className="label">
-                Bio <span className="font-normal text-muted">(up to {BIO_WORDS.toLocaleString()} words, optional)</span>
-              </label>
-              <textarea
-                id="artist-bio"
-                className="field"
-                rows={10}
-                maxLength={10000}
-                aria-describedby="artist-bio-count"
-                value={bio}
-                onChange={(e) => {
-                  const { value } = e.target
-                  const over = wordCount(value) - BIO_WORDS
-                  e.target.setCustomValidity(over > 0 ? `The bio is ${plural(over, 'word')} too long.` : '')
-                  setBio(value)
-                }}
-              />
-              <p id="artist-bio-count" className={`mt-1.5 text-sm ${words > BIO_WORDS ? 'font-semibold' : 'text-muted'}`}>
-                {words > BIO_WORDS
-                  ? `${plural(words - BIO_WORDS, 'word')} too long`
-                  : `${plural(words, 'word')}. Leave an empty line to start a new paragraph.`}
-              </p>
-            </div>
-            <ImageField linkOnly label="Photo" value={photo} onChange={setPhoto} />
+        <FormSection title="Social media" hint="A username or a profile link">
+          <div className="grid gap-3 sm:grid-cols-3">
+            {SOCIALS.map(({ key, label }) => (
+              <div key={key} className="min-w-0">
+                <label htmlFor={`artist-${key}`} className="label">
+                  {label}
+                </label>
+                <div className="relative">
+                  <SocialIcon
+                    social={key}
+                    className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted"
+                  />
+                  <input
+                    id={`artist-${key}`}
+                    className="field pl-9"
+                    placeholder="@username"
+                    autoCapitalize="none"
+                    autoCorrect="off"
+                    spellCheck={false}
+                    maxLength={300}
+                    value={socials[key]}
+                    onChange={(e) => {
+                      const { value } = e.target
+                      e.target.setCustomValidity(
+                        socialName(key, value) === null
+                          ? `Enter the ${label} username, or the link to their ${label} profile.`
+                          : '',
+                      )
+                      setSocials((s) => ({ ...s, [key]: value }))
+                    }}
+                  />
+                </div>
+              </div>
+            ))}
           </div>
-        </div>
+        </FormSection>
+
+        <FormSection title="Bio" hint={`Up to ${BIO_WORDS.toLocaleString()} words`}>
+          <div>
+            <label htmlFor="artist-bio" className="sr-only">
+              Bio
+            </label>
+            <textarea
+              id="artist-bio"
+              className="field"
+              rows={6}
+              maxLength={10000}
+              placeholder="Who they are, what they're known for, and their best-known titles."
+              aria-describedby="artist-bio-count"
+              value={bio}
+              onChange={(e) => {
+                const { value } = e.target
+                const over = wordCount(value) - BIO_WORDS
+                e.target.setCustomValidity(over > 0 ? `The bio is ${plural(over, 'word')} too long.` : '')
+                setBio(value)
+              }}
+            />
+            <p id="artist-bio-count" className={`mt-1.5 text-sm ${words > BIO_WORDS ? 'font-semibold' : 'text-muted'}`}>
+              {words > BIO_WORDS
+                ? `${plural(words - BIO_WORDS, 'word')} too long`
+                : `${plural(words, 'word')}. Leave an empty line to start a new paragraph.`}
+            </p>
+          </div>
+        </FormSection>
 
         {requesting && (
           <div>
@@ -295,5 +315,18 @@ export function ArtistForm({
         </div>
       </form>
     </Modal>
+  )
+}
+
+/** A group of fields under a small heading, set apart by a line. */
+function FormSection({ title, hint, children }: { title: string; hint?: string; children: ReactNode }) {
+  return (
+    <section className="space-y-4 border-t border-line/50 pt-5">
+      <h3 className="font-sans text-base font-semibold tracking-normal">
+        {title}
+        {hint && <span className="ml-2 text-sm font-normal text-muted">{hint}</span>}
+      </h3>
+      {children}
+    </section>
   )
 }
