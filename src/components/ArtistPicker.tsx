@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Plus, Search, X } from 'lucide-react'
 import { useEffect, useId, useRef, useState } from 'react'
 import { createArtist, listArtists } from '../lib/api'
-import { ACTING_PARTS, CAST_PARTS, shownPart } from '../lib/constants'
+import { ACTING_PARTS, CAST_PARTS, rolesText, shownPart } from '../lib/constants'
 import { errorMessage } from '../lib/format'
 import { useDebounced } from '../lib/hooks'
 import type { Artist, ArtistRole, CastMember, CastPart } from '../lib/types'
@@ -172,7 +172,7 @@ export function ArtistPicker({
                     <Thumb artist={a} />
                     <span className="min-w-0 flex-1">
                       <span className="block font-medium break-words">{a.name}</span>
-                      <span className="text-muted">{a.role}</span>
+                      <span className="text-muted">{rolesText(a)}</span>
                     </span>
                     <span className="inline-flex shrink-0 items-center gap-1 font-medium">
                       <Plus className="size-4" aria-hidden /> Add

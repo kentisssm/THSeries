@@ -15,7 +15,7 @@ import { EmptyState, ErrorState, Spinner } from '../components/ui'
 import { useAuth } from '../context/AuthContext'
 import { useToast } from '../context/ToastContext'
 import { deleteArtist, getArtist, listEventsByArtist, listPostsByArtist, listWaitingArtistEdits } from '../lib/api'
-import { CAST_PARTS, shownPart } from '../lib/constants'
+import { CAST_PARTS, rolesText, shownPart } from '../lib/constants'
 import { ageOf, birthdayText, errorMessage, plural, zodiacOf } from '../lib/format'
 import { usePaged, useTitle } from '../lib/hooks'
 import type { Artist, CastPart } from '../lib/types'
@@ -79,7 +79,7 @@ export function ArtistPage() {
         </div>
         <div className="min-w-0 max-sm:col-span-2 max-sm:row-start-2 max-sm:mt-5 lg:col-start-2 lg:row-start-1">
           <h1 className="text-4xl leading-none font-bold break-words sm:text-6xl">{artist.name}</h1>
-          <p className="mt-2 font-medium text-muted">{artist.role}</p>
+          <p className="mt-2 font-medium text-muted">{rolesText(artist)}</p>
         </div>
         {details.length > 0 && (
           <dl className="flex flex-col gap-3 max-sm:col-start-2 max-sm:row-start-1 max-sm:leading-tight sm:col-start-2 sm:mt-5 sm:grid sm:grid-cols-3 sm:gap-x-6 sm:gap-y-4 lg:col-span-2 lg:row-start-2 lg:grid-cols-[repeat(auto-fit,minmax(6.5rem,1fr))] lg:border-y lg:border-line/50 lg:py-4">

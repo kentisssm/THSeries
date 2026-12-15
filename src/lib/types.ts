@@ -27,7 +27,10 @@ export interface Artist {
   review?: Review
   id: string
   name: string
+  /** The main role: the cast of a title follows it. */
   role: ArtistRole
+  /** Their other roles. Missing until the multiple_roles step of supabase/setup.sql has been run. */
+  other_roles?: ArtistRole[]
   photo_url: string | null
   bio: string | null
   // Null when unknown, missing until the artist_details step of supabase/setup.sql has been run.
@@ -224,7 +227,10 @@ export interface ArtistEdit {
   id: string
   /** Only the fields that differ from the artist. */
   changes: Partial<
-    Pick<Artist, 'name' | 'role' | 'photo_url' | 'bio' | 'native_name' | 'birthday' | 'gender' | 'nationality' | Social>
+    Pick<
+      Artist,
+      'name' | 'role' | 'other_roles' | 'photo_url' | 'bio' | 'native_name' | 'birthday' | 'gender' | 'nationality' | Social
+    >
   >
   note: string
   status: 'pending' | 'approved' | 'rejected'

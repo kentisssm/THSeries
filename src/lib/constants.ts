@@ -128,3 +128,10 @@ export const REPORT_REASONS: Record<string, string> = {
   false_info: 'False information',
   other: 'Something else',
 }
+
+/** An artist's roles, the main one first and the rest in the usual order. */
+export const rolesOf = (artist: { role: ArtistRole; other_roles?: ArtistRole[] }): ArtistRole[] => [
+  artist.role,
+  ...ARTIST_ROLES.filter((r) => r !== artist.role && artist.other_roles?.includes(r)),
+]
+export const rolesText = (artist: { role: ArtistRole; other_roles?: ArtistRole[] }) => rolesOf(artist).join(' · ')

@@ -613,7 +613,7 @@ export async function listWaitingArtistEdits(artistId: string) {
 
 export async function submitArtistEdit(artistId: string, input: ArtistInput, note: string) {
   const { error } = await supabase.rpc('submit_artist_edit', { p_artist_id: artistId, p_changes: input, p_note: note })
-  if (error) throw error
+  if (error) throw rolesError(error)
 }
 
 export async function reviewArtistEdit(edit: ArtistEdit, approve: boolean, userId: string) {
@@ -890,16 +890,23 @@ export async function listSavedEvents(userId: string, page: number): Promise<Eve
 
 // ---- Artists --------------------------------------------------------------
 
+let rolesReady = true
+
 /** `all` includes artists that are still waiting, so the member who added one can pick it. */
 export async function listArtists(search: string, role: ArtistRole | null, page: number, all = false) {
   let query = supabase.from('artists').select('*')
   if (!all && (await hideWaiting())) query = query.eq('review', 'approved')
   if (search) query = query.ilike('name', contains(search))
-  if (role) query = query.eq('role', role)
+  if (role) query = rolesReady ? query.or(`role.eq.${role},other_roles.cs.{${role}}`) : query.eq('role', role)
   const { data, error } = await query
     .order('name')
     .order('id')
     .range(...pageRange(page))
+  // Before the multiple_roles step has been run, only the main role can be searched.
+  if (rolesReady && role && error?.message.includes('other_roles')) {
+    rolesReady = false
+    return listArtists(search, role, page, all)
+  }
   if (error) throw error
   return data as Artist[]
 }
@@ -913,8 +920,14 @@ export async function getArtist(id: string) {
 
 export type ArtistInput = Pick<
   Artist,
-  'name' | 'role' | 'photo_url' | 'bio' | 'native_name' | 'birthday' | 'gender' | 'nationality' | Social
+  'name' | 'role' | 'other_roles' | 'photo_url' | 'bio' | 'native_name' | 'birthday' | 'gender' | 'nationality' | Social
 >
+
+/** More than one role can't be saved until the multiple_roles step has been run. */
+const rolesError = (error: { message: string }) =>
+  error.message.includes('other_roles')
+    ? new Error("More than one role can't be saved yet. Run supabase/update.sql in Supabase first.")
+    : error
 
 export async function createArtist(input: ArtistInput, userId: string) {
   const { data, error } = await supabase
@@ -922,13 +935,13 @@ export async function createArtist(input: ArtistInput, userId: string) {
     .insert({ ...input, created_by: userId })
     .select()
     .single()
-  if (error) throw error
+  if (error) throw rolesError(error)
   return data as Artist
 }
 
 export async function updateArtist(id: string, input: ArtistInput) {
   const { data, error } = await supabase.from('artists').update(input).eq('id', id).select().maybeSingle()
-  if (error) throw error
+  if (error) throw rolesError(error)
   if (!data) throw new Error("This artist can't be edited. It may have been removed.")
   return data as Artist
 }

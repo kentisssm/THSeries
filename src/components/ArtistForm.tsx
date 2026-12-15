@@ -3,7 +3,7 @@ import { AtSign, CalendarHeart, FileText, ImageIcon, Info, UserRound, type Lucid
 import { useState, type FormEvent, type ReactNode } from 'react'
 import { useToast } from '../context/ToastContext'
 import { createArtist, saveWithImage, submitArtistEdit, updateArtist, type ImageValue } from '../lib/api'
-import { ARTIST_ROLES, BIO_WORDS, GENDERS, SOCIALS } from '../lib/constants'
+import { ARTIST_ROLES, BIO_WORDS, GENDERS, rolesOf, SOCIALS } from '../lib/constants'
 import { ageOf, errorMessage, hasBirthYear, NO_BIRTH_YEAR, plural, socialName, wordCount, zodiacOf } from '../lib/format'
 import type { Artist, ArtistRole, Gender } from '../lib/types'
 import { DateFields, dayOf, partsOf, type DateParts } from './DateFields'
@@ -28,7 +28,10 @@ export function ArtistForm({
   const toast = useToast()
   const queryClient = useQueryClient()
   const [name, setName] = useState(artist?.name ?? '')
-  const [role, setRole] = useState<ArtistRole>(artist?.role ?? 'Actor')
+  // One or more. The main role, which the cast of a title follows, stays the same while it is still chosen.
+  const [roles, setRoles] = useState<ArtistRole[]>(artist ? rolesOf(artist) : ['Actor'])
+  const role = artist && roles.includes(artist.role) ? artist.role : ARTIST_ROLES.find((r) => roles.includes(r))!
+  const otherRoles = ARTIST_ROLES.filter((r) => r !== role && roles.includes(r))
   const [bio, setBio] = useState(artist?.bio ?? '')
   const [nativeName, setNativeName] = useState(artist?.native_name ?? '')
   // The year is optional: some artists only share the month and day.
@@ -71,6 +74,8 @@ export function ArtistForm({
         const input = {
           name: name.trim(),
           role,
+          // Left out when there are none before and after, so saving works before the multiple_roles step.
+          ...(otherRoles.length || artist?.other_roles?.length ? { other_roles: otherRoles } : {}),
           bio: bio.trim() || null,
           photo_url,
           // Left out when blank before and after, so saving works before the database has these columns.
@@ -178,14 +183,21 @@ export function ArtistForm({
               </div>
             </div>
             <fieldset className="mt-4">
-              <legend className="label">Role</legend>
+              <legend className="label">
+                Role <span className="font-normal text-muted">(choose all that apply)</span>
+              </legend>
               <div className="flex flex-wrap gap-2">
                 {ARTIST_ROLES.map((r) => (
                   <Chip
                     key={r}
-                    on={role === r}
+                    on={roles.includes(r)}
                     onClick={() => {
-                      setRole(r)
+                      if (roles.includes(r)) {
+                        // At least one role stays chosen.
+                        if (roles.length > 1) setRoles(roles.filter((x) => x !== r))
+                        return
+                      }
+                      setRoles([...roles, r])
                       // Saves a tap: an actress is female and an actor usually male. It can still be changed.
                       if (!gender && r === 'Actress') setGender('Female')
                       if (!gender && r === 'Actor') setGender('Male')
@@ -195,6 +207,11 @@ export function ArtistForm({
                   </Chip>
                 ))}
               </div>
+              {roles.length > 1 && (
+                <p className="mt-2 text-sm text-muted">
+                  Main role: <span className="font-medium text-ink">{role}</span>. Their cast parts follow it.
+                </p>
+              )}
             </fieldset>
             <fieldset className="mt-4">
               <legend className="label">Gender</legend>
@@ -362,13 +379,14 @@ function Card({
   children: ReactNode
 }) {
   return (
-    <section className={`min-w-0 rounded-xl border border-line/50 p-4 sm:p-5 ${className}`}>
-      <h3 className="mb-4 flex flex-wrap items-baseline gap-x-2 font-sans text-base font-semibold tracking-normal">
+    // A shade apart from the window in both themes, so each group stands out and the white boxes inside it too.
+    <section className={`min-w-0 overflow-hidden rounded-xl border border-line/40 bg-canvas ${className}`}>
+      <h3 className="flex flex-wrap items-baseline gap-x-2 border-b border-line/30 bg-accent/10 px-4 py-2.5 font-sans text-base font-semibold tracking-normal sm:px-5">
         <Icon className="size-4 shrink-0 translate-y-0.5 text-sky" aria-hidden />
         {title}
         {hint && <span className="text-sm font-normal text-muted">{hint}</span>}
       </h3>
-      {children}
+      <div className="p-4 sm:p-5">{children}</div>
     </section>
   )
 }

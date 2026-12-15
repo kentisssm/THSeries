@@ -11,7 +11,7 @@ import { SocialLinks } from '../components/SocialLinks'
 import { EmptyState, ErrorState, Segmented, Spinner } from '../components/ui'
 import { useAuth } from '../context/AuthContext'
 import { listArtists } from '../lib/api'
-import { ARTIST_ROLES } from '../lib/constants'
+import { ARTIST_ROLES, rolesOf } from '../lib/constants'
 import { usePaged, useTitle } from '../lib/hooks'
 import type { Artist, ArtistRole } from '../lib/types'
 
@@ -103,10 +103,15 @@ function ArtistCard({ artist }: { artist: Artist }) {
       </h2>
       {/* The line is on every card, so cards without a native name still match the others. */}
       <p className="mx-2 mt-1.5 border-t border-violet/50 pt-1.5 text-xs sm:mx-3 sm:mt-2 sm:text-sm break-words">{artist.native_name}</p>
-      <p className="px-2 pt-1 sm:px-3">
-        <span className="inline-block rounded-full bg-violet px-2 py-0.5 text-[0.6875rem] font-semibold text-deep sm:px-2.5 sm:text-xs">
-          {artist.role}
-        </span>
+      <p className="flex flex-wrap gap-1 px-2 pt-1 sm:px-3">
+        {rolesOf(artist).map((r) => (
+          <span
+            key={r}
+            className="inline-block rounded-full bg-violet px-2 py-0.5 text-[0.6875rem] font-semibold text-deep sm:px-2.5 sm:text-xs"
+          >
+            {r}
+          </span>
+        ))}
       </p>
       {/* The inner text is cut to three lines; the row itself can be taller. */}
       <div className="px-2 pt-1.5 sm:px-3">

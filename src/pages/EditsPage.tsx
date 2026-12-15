@@ -20,7 +20,7 @@ import {
   withdrawEdit,
   type EditTab,
 } from '../lib/api'
-import { SOCIALS } from '../lib/constants'
+import { rolesText, SOCIALS } from '../lib/constants'
 import { birthdayText, dateText, errorMessage, plural, releaseDate, timeAgo } from '../lib/format'
 import { usePaged, useTitle } from '../lib/hooks'
 import type { ArtistEdit, CastMember, PostEdit } from '../lib/types'
@@ -269,7 +269,6 @@ interface CardProps<T extends Edit> {
 const ARTIST_FIELDS = [
   { key: 'name', label: 'Name' },
   { key: 'native_name', label: 'Native Name' },
-  { key: 'role', label: 'Role' },
   { key: 'gender', label: 'Gender' },
   { key: 'birthday', label: 'Birthday' },
   { key: 'nationality', label: 'Nationality' },
@@ -284,6 +283,14 @@ function ArtistEditCard({ edit, sent, onAction }: CardProps<ArtistEdit>) {
     !value ? 'Not set' : key === 'birthday' ? birthdayText(value) : value
   return (
     <EditCard edit={edit} sent={sent} onAction={onAction} to={`/artists/${artist.id}`} title={artist.name}>
+      {(c.role !== undefined || c.other_roles !== undefined) && (
+        <TextChange
+          label="Roles"
+          compare={compare}
+          now={rolesText(artist)}
+          next={rolesText({ role: c.role ?? artist.role, other_roles: c.other_roles ?? artist.other_roles })}
+        />
+      )}
       {ARTIST_FIELDS.map(
         ({ key, label }) =>
           c[key] !== undefined && (
