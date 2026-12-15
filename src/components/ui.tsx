@@ -48,6 +48,7 @@ export function FormSection({
   hint,
   tone,
   aside,
+  className = '',
   children,
 }: {
   icon: LucideIcon
@@ -56,13 +57,14 @@ export function FormSection({
   tone: 'sky' | 'teal' | 'orange' | 'violet' | 'pink' | 'gold'
   /** Shown at the right of the heading, such as a count. */
   aside?: ReactNode
+  className?: string
   children: ReactNode
 }) {
   const id = useId()
   return (
     <section
       aria-labelledby={id}
-      className="form-section min-w-0"
+      className={`form-section min-w-0 ${className}`}
       style={{ '--kind': `var(--color-${tone})` } as CSSProperties}
     >
       <header className="mb-4 flex items-center gap-3">

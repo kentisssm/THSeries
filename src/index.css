@@ -211,14 +211,15 @@
     --kind: var(--color-violet);
     @apply rounded-2xl sm:rounded-3xl;
   }
-  /* A titled part of a long form, tinted with --kind (set by FormSection). */
+  /* A titled part of a long form, tinted with --kind (set by FormSection). On the page colour, a shade apart
+     from the window in both themes, so the white boxes inside still stand out in light mode. */
   .form-section {
     @apply rounded-xl border border-t-[3px] p-4 shadow-lg shadow-deep/10 sm:p-5;
     border-color: color-mix(in oklab, var(--kind) 35%, transparent);
     border-top-color: var(--kind);
     background:
       linear-gradient(180deg, color-mix(in oklab, var(--kind) 12%, transparent), transparent 6rem),
-      color-mix(in oklab, var(--kind) 3%, var(--color-panel));
+      color-mix(in oklab, var(--kind) 4%, var(--color-canvas));
   }
   .field {
     @apply min-h-10 w-full rounded-md border border-line/50 bg-surface px-3 py-2 text-base text-ink placeholder:text-muted focus:border-sky focus:outline-2 focus:outline-offset-0 focus:outline-sky sm:text-sm;

@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { AtSign, CalendarHeart, FileText, ImageIcon, Info, UserRound, type LucideIcon } from 'lucide-react'
-import { useState, type FormEvent, type ReactNode } from 'react'
+import { AtSign, CalendarHeart, FileText, ImageIcon, Info, UserRound } from 'lucide-react'
+import { useState, type FormEvent } from 'react'
 import { useToast } from '../context/ToastContext'
 import { createArtist, saveWithImage, submitArtistEdit, updateArtist, type ImageValue } from '../lib/api'
 import { ARTIST_ROLES, BIO_WORDS, GENDERS, rolesOf, SOCIALS } from '../lib/constants'
@@ -11,7 +11,7 @@ import { ImageField } from './ImageField'
 import { Modal } from './Modal'
 import { ArtistPhoto } from './Images'
 import { SocialIcon } from './SocialLinks'
-import { Chip, FormError } from './ui'
+import { Chip, FormError, FormSection } from './ui'
 
 /** Adds an artist. For one already listed, admins change it and members request a change. */
 export function ArtistForm({
@@ -134,7 +134,7 @@ export function ArtistForm({
         </p>
 
         <div className="grid gap-4 md:grid-cols-[15rem_minmax(0,1fr)]">
-          <Card icon={ImageIcon} title="Photo" className="max-md:order-2">
+          <FormSection icon={ImageIcon} title="Photo" tone="pink" className="max-md:order-2">
             {/* As it will look on the artist's card. Beside the link on phones, above it on wider screens. */}
             <div className="grid grid-cols-[6rem_minmax(0,1fr)] items-start gap-4 md:grid-cols-1">
               {photoUrl ? (
@@ -149,9 +149,9 @@ export function ArtistForm({
               )}
               <ImageField linkOnly showPreview={false} label="Photo link" value={photo} onChange={setPhoto} />
             </div>
-          </Card>
+          </FormSection>
 
-          <Card icon={UserRound} title="Basic info">
+          <FormSection icon={UserRound} title="Basic info" hint="Name, roles and gender" tone="violet">
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
                 <label htmlFor="artist-name" className="label">
@@ -223,10 +223,10 @@ export function ArtistForm({
                 ))}
               </div>
             </fieldset>
-          </Card>
+          </FormSection>
         </div>
 
-        <Card icon={CalendarHeart} title="Personal details">
+        <FormSection icon={CalendarHeart} title="Personal details" hint="Birthday and nationality" tone="gold">
           <div className="grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
             <div className="min-w-0">
               <DateFields
@@ -274,9 +274,9 @@ export function ArtistForm({
               />
             </div>
           </div>
-        </Card>
+        </FormSection>
 
-        <Card icon={AtSign} title="Social media" hint="A username or a profile link">
+        <FormSection icon={AtSign} title="Social media" hint="A username or a profile link" tone="teal">
           <div className="grid gap-3 sm:grid-cols-3">
             {SOCIALS.map(({ key, label }) => (
               <div key={key} className="min-w-0">
@@ -311,9 +311,15 @@ export function ArtistForm({
               </div>
             ))}
           </div>
-        </Card>
+        </FormSection>
 
-        <Card icon={FileText} title="Bio" hint={`Up to ${BIO_WORDS.toLocaleString()} words`}>
+        <FormSection
+          icon={FileText}
+          title="Bio"
+          hint={`Up to ${BIO_WORDS.toLocaleString()} words`}
+          tone="sky"
+          aside={words > 0 && `${words.toLocaleString()} / ${BIO_WORDS.toLocaleString()}`}
+        >
           <label htmlFor="artist-bio" className="sr-only">
             Bio
           </label>
@@ -337,7 +343,7 @@ export function ArtistForm({
               ? `${plural(words - BIO_WORDS, 'word')} too long`
               : `${plural(words, 'word')}. Leave an empty line to start a new paragraph.`}
           </p>
-        </Card>
+        </FormSection>
 
         {requesting && (
           <div>
@@ -375,33 +381,6 @@ export function ArtistForm({
         </div>
       </form>
     </Modal>
-  )
-}
-
-/** A group of fields in its own panel, under a title with an icon. */
-function Card({
-  icon: Icon,
-  title,
-  hint,
-  className = '',
-  children,
-}: {
-  icon: LucideIcon
-  title: string
-  hint?: string
-  className?: string
-  children: ReactNode
-}) {
-  return (
-    // A shade apart from the window in both themes, so each group stands out and the white boxes inside it too.
-    <section className={`min-w-0 overflow-hidden rounded-xl border border-line/40 bg-canvas ${className}`}>
-      <h3 className="flex flex-wrap items-baseline gap-x-2 border-b border-line/30 bg-accent/10 px-4 py-2.5 font-sans text-base font-semibold tracking-normal sm:px-5">
-        <Icon className="size-4 shrink-0 translate-y-0.5 text-sky" aria-hidden />
-        {title}
-        {hint && <span className="text-sm font-normal text-muted">{hint}</span>}
-      </h3>
-      <div className="p-4 sm:p-5">{children}</div>
-    </section>
   )
 }
 
