@@ -212,20 +212,20 @@ function PostView({ post }: { post: PostDetail }) {
                   const people = cast.filter((a) => a.part === part)
                   if (!people.length) return null
                   return (
-                    // Phones: the part above, then two artists a row, each photo over its name.
+                    // Phones: the part above, then two artists a row, each photo beside its name.
                     <div key={part} className="py-4 sm:grid sm:grid-cols-[7rem_minmax(0,1fr)] sm:gap-x-4">
                       <h3 className="mb-3 font-sans text-sm font-medium text-muted sm:mb-0 sm:pt-1">{part}</h3>
-                      <ul className="grid grid-cols-2 gap-x-3 gap-y-5 font-display text-base leading-tight sm:grid-cols-[repeat(auto-fill,minmax(min(17rem,100%),1fr))] sm:gap-x-6 sm:gap-y-4 sm:text-xl">
+                      <ul className="grid grid-cols-2 gap-x-3 gap-y-4 font-display text-[0.9375rem] leading-tight sm:grid-cols-[repeat(auto-fill,minmax(min(17rem,100%),1fr))] sm:gap-x-6 sm:text-xl">
                         {people.map((a) => (
                           <li key={a.id} className="min-w-0 break-words">
                             <PopupLink
                               to={`/artists/${a.id}`}
-                              className="group flex flex-col items-center gap-2 text-center sm:flex-row sm:gap-3 sm:text-left"
+                              className="group flex items-center gap-2 sm:gap-3"
                             >
                               {/* The name is right next to it, so screen readers skip the photo. */}
                               <span
                                 aria-hidden
-                                className="block w-24 shrink-0 overflow-hidden rounded-lg border border-line/50 group-hover:border-sky sm:w-14 [&_div_div]:text-xl"
+                                className="block w-11 shrink-0 overflow-hidden rounded-lg border border-line/50 group-hover:border-sky sm:w-14 [&_div_div]:text-xl"
                               >
                                 <ArtistPhoto src={a.photo_url} name={a.name} />
                               </span>
