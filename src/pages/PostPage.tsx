@@ -220,7 +220,7 @@ function PostView({ post }: { post: PostDetail }) {
                           <li key={a.id} className="min-w-0 break-words">
                             <PopupLink
                               to={`/artists/${a.id}`}
-                              className="group flex items-center gap-2 sm:gap-3"
+                              className="group flex items-start gap-2 sm:gap-3"
                             >
                               {/* The name is right next to it, so screen readers skip the photo. */}
                               <span
@@ -229,7 +229,7 @@ function PostView({ post }: { post: PostDetail }) {
                               >
                                 <ArtistPhoto src={a.photo_url} name={a.name} />
                               </span>
-                              <span className="min-w-0">
+                              <span className="min-w-0 pt-0.5">
                                 <span className="block font-semibold uppercase decoration-sky decoration-2 underline-offset-4 group-hover:underline">
                                   {a.name}
                                 </span>
