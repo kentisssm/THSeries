@@ -15,8 +15,16 @@ const AFFECTED: Record<string, string[]> = {
 /** Keeps every open page in step with what other people do. */
 export function LiveUpdates() {
   const queryClient = useQueryClient()
-  const { user } = useAuth()
+  const { user, adminRole } = useAuth()
   const userId = user?.id
+  const isSuper = adminRole === 'super_admin'
+
+  // Feedback and requests reach only the super admin. Watched here once: a second channel of the same name
+  // would be handed this one, and adding to it after it has joined throws, which took down the admin page.
+  useEffect(() => {
+    if (!isSuper) return
+    return watchTables('feedback', ['feedback'], () => queryClient.invalidateQueries({ queryKey: ['feedback'] }))
+  }, [queryClient, isSuper])
 
   // Change requests are private: the database only sends members their own, and admins all of them.
   useEffect(() => {

@@ -1,9 +1,9 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQuery } from '@tanstack/react-query'
 import { MessageSquarePlus } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { useLocation } from 'react-router-dom'
 import { useToast } from '../context/ToastContext'
-import { countNewFeedback, sendFeedback, watchTables } from '../lib/api'
+import { countNewFeedback, sendFeedback } from '../lib/api'
 import { errorMessage } from '../lib/format'
 import type { FeedbackKind } from '../lib/types'
 import { Modal } from './Modal'
@@ -96,13 +96,8 @@ function FeedbackModal({ onClose }: { onClose: () => void }) {
   )
 }
 
-/** How many feedback and requests the super admin hasn't marked done. Kept live. */
+/** How many feedback and requests the super admin hasn't marked done. LiveUpdates keeps it current. */
 export function useNewFeedback(enabled: boolean) {
-  const queryClient = useQueryClient()
   const query = useQuery({ queryKey: ['feedback', 'count'], queryFn: countNewFeedback, enabled })
-  useEffect(() => {
-    if (!enabled) return
-    return watchTables('feedback', ['feedback'], () => queryClient.invalidateQueries({ queryKey: ['feedback'] }))
-  }, [enabled, queryClient])
   return enabled ? (query.data ?? 0) : 0
 }
