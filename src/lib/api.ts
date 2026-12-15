@@ -1102,6 +1102,17 @@ export const moderateAccount = (userId: string, action: ModerationAction, reason
 
 export const setAdmin = (userId: string, on: boolean) => rpc<void>('admin_set_admin', { p_user_id: userId, p_on: on })
 
+export const resetUsernameChanges = (userId: string) => rpc<void>('admin_reset_username_changes', { p_user_id: userId })
+
+/** How many times each account has changed its username, by id. Empty until 20270112000000_username_changes.sql has been run. */
+export async function listUsernameChanges(ids: string[]): Promise<Record<string, number>> {
+  if (!ids.length) return {}
+  const { data, error } = await supabase.from('profiles').select('id, username_changes').in('id', ids)
+  if (error?.code === '42703') return {}
+  if (error) throw error
+  return Object.fromEntries((data as { id: string; username_changes: number }[]).map((p) => [p.id, p.username_changes]))
+}
+
 export const deleteAccount = (userId: string) => rpc<void>('admin_delete_account', { p_user_id: userId })
 
 export async function deleteArtist(artist: Pick<Artist, 'id' | 'photo_url'>) {
@@ -1148,9 +1159,12 @@ export async function setLoginEmail(email: string, password: string) {
   await supabase.auth.refreshSession()
 }
 
-export async function changePassword(email: string, current: string, next: string) {
-  const { error: wrong } = await supabase.auth.signInWithPassword({ email, password: current })
-  if (wrong) throw wrong.code === 'invalid_credentials' ? new Error(WRONG_PASSWORD) : wrong
+/** current is null for an account made with Google, which has no password to check. */
+export async function changePassword(email: string, current: string | null, next: string) {
+  if (current !== null) {
+    const { error: wrong } = await supabase.auth.signInWithPassword({ email, password: current })
+    if (wrong) throw wrong.code === 'invalid_credentials' ? new Error(WRONG_PASSWORD) : wrong
+  }
   const { error } = await supabase.auth.updateUser({ password: next })
   if (error) throw error
   await supabase.auth.signOut({ scope: 'others' })

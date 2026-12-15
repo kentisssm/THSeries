@@ -3,7 +3,7 @@ import { ArrowLeft, Bell, ChevronRight, CircleUserRound, ShieldCheck, UserRound 
 import { useRef, useState, type FormEvent, type HTMLInputTypeAttribute, type ReactNode } from 'react'
 import { Link, Navigate, NavLink, useNavigate, useParams } from 'react-router-dom'
 import { ConfirmModal, Modal } from '../components/Modal'
-import { ErrorState, FormError, Spinner } from '../components/ui'
+import { ErrorState, FormError, PasswordInput, Spinner } from '../components/ui'
 import { useAuth } from '../context/AuthContext'
 import { useToast } from '../context/ToastContext'
 import {
@@ -112,7 +112,9 @@ export default function SettingsPage() {
           )}
           {item === 'username' && <Username profile={profile} />}
           {item === 'emails' && <Emails userId={user.id} email={user.email ?? ''} pendingEmail={user.new_email} />}
-          {item === 'password' && <Password email={user.email ?? ''} />}
+          {item === 'password' && (
+            <Password email={user.email ?? ''} withCurrent={user.app_metadata?.provider === 'email'} />
+          )}
           {current === 'notifications' && <Notifications userId={user.id} />}
           {current === 'account' && <ManageAccount userId={user.id} />}
         </section>
@@ -158,7 +160,11 @@ function Field({
       <label htmlFor={id} className="label">
         {label}
       </label>
-      <input id={id} type={type} className="field" value={value} onChange={(e) => onChange(e.target.value)} {...rest} />
+      {type === 'password' ? (
+        <PasswordInput id={id} value={value} onChange={(e) => onChange(e.target.value)} {...rest} />
+      ) : (
+        <input id={id} type={type} className="field" value={value} onChange={(e) => onChange(e.target.value)} {...rest} />
+      )}
       {hint && <p className="mt-1.5 text-sm text-muted">{hint}</p>}
     </div>
   )
@@ -269,11 +275,15 @@ function SecurityList({ username, email, pendingEmail }: { username: string; ema
   )
 }
 
+const MAX_USERNAME_CHANGES = 2
+
 function Username({ profile }: { profile: Profile }) {
   const toast = useToast()
   const queryClient = useQueryClient()
   const navigate = useNavigate()
   const [username, setUsername] = useState(profile.username)
+  // Missing until 20270112000000_username_changes.sql has been run: no limit then.
+  const left = profile.username_changes === undefined ? null : Math.max(0, MAX_USERNAME_CHANGES - profile.username_changes)
   const save = useMutation({
     mutationFn: () => updateProfile(profile.id, { username }),
     onSuccess: () => {
@@ -302,8 +312,15 @@ function Username({ profile }: { profile: Profile }) {
           value={username}
           onChange={setUsername}
         />
+        {left !== null && (
+          <p className={`text-sm ${left ? 'text-muted' : 'font-semibold text-ink'}`}>
+            {left
+              ? `You can change your username ${left === 1 ? 'one more time' : 'twice'}.`
+              : "You've changed your username twice. Ask an admin to reset it if you need another change."}
+          </p>
+        )}
         <FormError message={save.isError ? errorMessage(save.error, 'That username is taken.') : null} />
-        <button className="btn-primary" disabled={save.isPending || username === profile.username}>
+        <button className="btn-primary" disabled={save.isPending || username === profile.username || left === 0}>
           {save.isPending ? 'Saving…' : 'Change username'}
         </button>
       </form>
@@ -435,7 +452,8 @@ function Emails({ userId, email, pendingEmail }: { userId: string; email: string
   )
 }
 
-function Password({ email }: { email: string }) {
+/** Accounts made with Google never typed a password, so they only choose a new one. */
+function Password({ email, withCurrent }: { email: string; withCurrent: boolean }) {
   const toast = useToast()
   const navigate = useNavigate()
   const [current, setCurrent] = useState('')
@@ -444,7 +462,7 @@ function Password({ email }: { email: string }) {
   const save = useMutation({
     mutationFn: async () => {
       if (next !== again) throw new Error('The new passwords do not match.')
-      await changePassword(email, current, next)
+      await changePassword(email, withCurrent ? current : null, next)
     },
     onSuccess: () => {
       toast('Password changed')
@@ -460,15 +478,17 @@ function Password({ email }: { email: string }) {
           save.mutate()
         }}
       >
-        <Field
-          id="current-password"
-          label="Current password"
-          type="password"
-          autoComplete="current-password"
-          required
-          value={current}
-          onChange={setCurrent}
-        />
+        {withCurrent && (
+          <Field
+            id="current-password"
+            label="Current password"
+            type="password"
+            autoComplete="current-password"
+            required
+            value={current}
+            onChange={setCurrent}
+          />
+        )}
         <Field
           id="new-password"
           label="New password"
@@ -482,7 +502,7 @@ function Password({ email }: { email: string }) {
         />
         <Field
           id="confirm-password"
-          label="New password again"
+          label="Confirm password"
           type="password"
           autoComplete="new-password"
           required

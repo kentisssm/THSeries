@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { RotateCcw } from 'lucide-react'
 import { useEffect, useState, type ReactNode } from 'react'
 import { Link, Navigate, useSearchParams } from 'react-router-dom'
 import { ApprovalQueue, useApprovalCounts } from '../components/Approvals'
@@ -18,8 +19,10 @@ import {
   listAccounts,
   listAdmins,
   listAllPosts,
+  listUsernameChanges,
   listReports,
   moderateAccount,
+  resetUsernameChanges,
   resolveReport,
   setAdmin,
   watchTables,
@@ -311,8 +314,19 @@ function Accounts({ isSuper }: { isSuper: boolean }) {
   const members = query.items.filter((a) => !a.admin_role)
   const moreMembers = filter !== 'admins' && query.hasNextPage
   const failed = staff.isError && !staff.data ? staff : query.isError && !query.items.length ? query : null
+  const ids = [...superAdmins, ...admins, ...members].map((a) => a.id)
+  const changes = useQuery({
+    queryKey: ['admin', 'username-changes', ids],
+    queryFn: () => listUsernameChanges(ids),
+    enabled: ids.length > 0,
+  })
   const row = (a: Account) => (
-    <AccountRow account={a} isSuper={isSuper} onAction={(action) => setPending({ account: a, action })} />
+    <AccountRow
+      account={a}
+      isSuper={isSuper}
+      usernameChanges={changes.data?.[a.id]}
+      onAction={(action) => setPending({ account: a, action })}
+    />
   )
 
   return (
@@ -393,12 +407,25 @@ function AccountSection({
 function AccountRow({
   account: a,
   isSuper,
+  usernameChanges,
   onAction,
 }: {
   account: Account
   isSuper: boolean
+  /** Undefined until it loads, or before 20270112000000_username_changes.sql has been run. */
+  usernameChanges?: number
   onAction: (action: AccountAction) => void
 }) {
+  const toast = useToast()
+  const queryClient = useQueryClient()
+  const resetName = useMutation({
+    mutationFn: () => resetUsernameChanges(a.id),
+    onSuccess: () => {
+      toast(`${a.username} can change their username twice again`)
+      return queryClient.invalidateQueries({ queryKey: ['admin', 'username-changes'] })
+    },
+    onError: (e) => toast(errorMessage(e), 'error'),
+  })
   const actions: [AccountAction, string][] = a.admin_role
     ? isSuper && a.admin_role === 'co_admin'
       ? [['remove-admin', 'Remove admin']]
@@ -431,11 +458,29 @@ function AccountRow({
             {plural(a.post_count, 'post')}, {plural(a.comment_count, 'comment')}. Joined {timeAgo(a.created_at)}.{' '}
             {a.last_sign_in_at ? `Last login ${timeAgo(a.last_sign_in_at)}.` : 'Never logged in.'}
           </p>
+          {usernameChanges !== undefined && (
+            <p className="text-sm text-muted">
+              Username changed {usernameChanges} of 2 times.
+              {usernameChanges >= 2 && <strong className="font-semibold text-ink"> No changes left.</strong>}
+            </p>
+          )}
           {(a.locked || a.banned) && a.reason && <p className="mt-1 text-sm break-words">Reason: {a.reason}</p>}
         </div>
       </div>
-      {actions.length > 0 && (
+      {(actions.length > 0 || usernameChanges !== undefined) && (
         <div className="flex flex-wrap gap-2">
+          {usernameChanges !== undefined && (
+            <button
+              type="button"
+              className="btn-outline"
+              aria-label={`Reset username changes for ${a.username}`}
+              disabled={usernameChanges === 0 || resetName.isPending}
+              title={usernameChanges === 0 ? 'Both changes are still left' : undefined}
+              onClick={() => resetName.mutate()}
+            >
+              <RotateCcw className="size-4" aria-hidden /> Reset username
+            </button>
+          )}
           {actions.map(([action, label]) => (
             <button key={action} type="button" className="btn-outline" onClick={() => onAction(action)}>
               {label}

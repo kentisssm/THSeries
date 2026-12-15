@@ -2,7 +2,7 @@ import { useState, type FormEvent, type ReactNode } from 'react'
 import { CalendarHeart, Star, Users } from 'lucide-react'
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { GoogleButton, googleClientId } from '../components/GoogleButton'
-import { FormError, Spinner } from '../components/ui'
+import { FormError, PasswordInput, Spinner } from '../components/ui'
 import { useAuth } from '../context/AuthContext'
 import { useToast } from '../context/ToastContext'
 import { isUsernameTaken } from '../lib/api'
@@ -110,9 +110,8 @@ function PasswordField({
       <label htmlFor="password" className="label">
         {label}
       </label>
-      <input
+      <PasswordInput
         id="password"
-        type="password"
         autoComplete={isNew ? 'new-password' : 'current-password'}
         required
         minLength={isNew ? MIN_PASSWORD : undefined}

@@ -1,5 +1,5 @@
-import { LoaderCircle } from 'lucide-react'
-import type { ReactNode } from 'react'
+import { Eye, EyeOff, LoaderCircle } from 'lucide-react'
+import { useState, type InputHTMLAttributes, type ReactNode } from 'react'
 import { errorMessage } from '../lib/format'
 
 export function Spinner({ label = 'Loading' }: { label?: string }) {
@@ -90,5 +90,25 @@ export function CountBadge({ count }: { count: number }) {
     >
       {count > 9 ? '9+' : count}
     </span>
+  )
+}
+
+/** A password box with an eye button that shows or hides what was typed. */
+export function PasswordInput({ className = 'field', ...props }: Omit<InputHTMLAttributes<HTMLInputElement>, 'type'>) {
+  const [shown, setShown] = useState(false)
+  return (
+    <div className="relative">
+      <input {...props} type={shown ? 'text' : 'password'} className={`${className} pr-11`} />
+      <button
+        type="button"
+        className="absolute inset-y-0 right-0 grid w-11 place-items-center rounded-r-md text-muted hover:text-ink"
+        aria-label={shown ? 'Hide password' : 'Show password'}
+        aria-pressed={shown}
+        aria-controls={props.id}
+        onClick={() => setShown(!shown)}
+      >
+        {shown ? <EyeOff className="size-4.5" aria-hidden /> : <Eye className="size-4.5" aria-hidden />}
+      </button>
+    </div>
   )
 }

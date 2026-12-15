@@ -14,6 +14,8 @@ export interface Profile {
   avatar_url: string | null
   bio: string | null
   created_at: string
+  /** 0 to 2. Missing until 20270112000000_username_changes.sql has been run. */
+  username_changes?: number
 }
 
 export type Author = Pick<Profile, 'id' | 'username' | 'avatar_url'>
