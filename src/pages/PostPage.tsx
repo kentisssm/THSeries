@@ -212,16 +212,20 @@ function PostView({ post }: { post: PostDetail }) {
                   const people = cast.filter((a) => a.part === part)
                   if (!people.length) return null
                   return (
-                    <div key={part} className="grid gap-x-4 gap-y-1 py-4 sm:grid-cols-[7rem_minmax(0,1fr)]">
-                      <h3 className="font-sans text-sm font-medium text-muted sm:pt-1">{part}</h3>
-                      <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(19rem,100%),1fr))] gap-x-6 gap-y-4 font-display text-xl leading-tight">
+                    // The part stays at the left on phones too, in a narrower column.
+                    <div
+                      key={part}
+                      className="grid grid-cols-[4.75rem_minmax(0,1fr)] gap-x-3 py-4 sm:grid-cols-[7rem_minmax(0,1fr)] sm:gap-x-4"
+                    >
+                      <h3 className="pt-1 font-sans text-sm font-medium break-words text-muted">{part}</h3>
+                      <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(17rem,100%),1fr))] gap-x-6 gap-y-4 font-display text-lg leading-tight sm:text-xl">
                         {people.map((a) => (
                           <li key={a.id} className="min-w-0 break-words">
                             <PopupLink to={`/artists/${a.id}`} className="group flex items-center gap-3">
                               {/* The name is right next to it, so screen readers skip the photo. */}
                               <span
                                 aria-hidden
-                                className="block w-14 shrink-0 overflow-hidden rounded-lg border border-line/50 group-hover:border-sky [&_div_div]:text-xl"
+                                className="block w-12 shrink-0 overflow-hidden rounded-lg border border-line/50 group-hover:border-sky sm:w-14 [&_div_div]:text-xl"
                               >
                                 <ArtistPhoto src={a.photo_url} name={a.name} />
                               </span>
@@ -230,7 +234,7 @@ function PostView({ post }: { post: PostDetail }) {
                                   {a.name}
                                 </span>
                                 {a.character && (
-                                  <span className="mt-0.5 block font-sans text-base leading-snug text-muted">
+                                  <span className="mt-0.5 block font-sans text-sm leading-snug text-muted sm:text-base">
                                     as {a.character}
                                   </span>
                                 )}
