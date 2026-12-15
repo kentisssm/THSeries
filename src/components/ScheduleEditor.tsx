@@ -22,7 +22,7 @@ export function ScheduleEditor() {
   if (!schedule.data || !running.data) return <Spinner />
   return (
     <>
-      {/* Laid out like the week on Home. The note fills the place of an eighth day where there is one. */}
+      {/* A card for each day. The note fills the place of an eighth day where there is one. */}
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 min-[90rem]:grid-cols-7">
         <div className="flex items-center gap-4 rounded-lg border border-dashed border-teal/60 bg-teal/5 p-4 max-sm:col-span-full sm:max-[90rem]:order-last min-[90rem]:col-span-full">
           <span className="flex size-11 shrink-0 items-center justify-center rounded-lg bg-teal text-deep">

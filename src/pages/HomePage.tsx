@@ -1,9 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
-import { CalendarDays, Hourglass, Rocket, Tv, type LucideIcon } from 'lucide-react'
+import { Hourglass, Rocket, Tv, type LucideIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { Link, Navigate, useSearchParams } from 'react-router-dom'
-import { Poster } from '../components/Images'
-import { PopupLink } from '../components/PopupLink'
 import { PosterSlides } from '../components/PosterSlides'
 import { ErrorState, Spinner } from '../components/ui'
 import { useAuth } from '../context/AuthContext'
@@ -42,7 +40,7 @@ function Section({
   )
 }
 
-/** Today's series, every series still to come, what the admins announced early, and the whole week as the admins set it. */
+/** The series airing today, as the admins set the week, every series still to come, and what the admins announced early. */
 export function HomePage() {
   useTitle()
   const today = useToday()
@@ -58,14 +56,12 @@ export function HomePage() {
   }
 
   const day = weekday(today)
-  const week = WEEKDAYS.map((name, i) => ({
-    name,
-    series: (data ?? []).filter((s) => s.weekday === i + 1 && airsNow(s.post)).map((s) => s.post),
-  }))
   const upcoming = (running.data ?? [])
     .filter((p) => statusOf(p) === 'Upcoming')
     .sort((a, b) => firstDay(a).localeCompare(firstDay(b)))
-  const airing = week.find((d) => d.name === day)!.series
+  const airing = (data ?? [])
+    .filter((s) => WEEKDAYS[s.weekday - 1] === day && airsNow(s.post))
+    .map((s) => s.post)
 
   return (
     <>
@@ -102,52 +98,6 @@ export function HomePage() {
       {soon.length > 0 && (
         <Section title="Coming Soon" note="Something to look forward to" icon={Rocket} colour="bg-violet text-deep">
           <PosterSlides key={soon.map((p) => p.id).join()} posts={soon} label="Coming soon" coming="violet" locked={!adminRole} />
-        </Section>
-      )}
-
-      {week.some((d) => d.series.length) && (
-        <Section
-          title="Weekly Schedule"
-          note="Ongoing series and the day they air"
-          icon={CalendarDays}
-          colour="bg-teal text-deep"
-        >
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 min-[90rem]:grid-cols-7">
-            {week.map(({ name, series }) => (
-              <section
-                key={name}
-                aria-label={name}
-                className={`overflow-hidden rounded-lg border bg-surface ${
-                  name === day ? 'border-accent ring-1 ring-accent' : 'border-line/50'
-                }`}
-              >
-                <h3
-                  className={`flex items-center justify-between gap-2 px-3 py-2 text-xl ${
-                    name === day ? 'bg-accent text-white' : 'border-b border-line/50 bg-teal/15'
-                  }`}
-                >
-                  {name}
-                  {name === day && <span className="font-sans text-sm font-semibold">Today</span>}
-                </h3>
-                {series.length ? (
-                  <ul className="divide-y divide-line/50 px-3">
-                    {series.map((post) => (
-                      <li key={post.id} className="py-3">
-                        <PopupLink to={`/post/${post.id}`} className="group flex items-center gap-3">
-                          <span aria-hidden className="block w-14 shrink-0 overflow-hidden rounded">
-                            <Poster src={post.poster_url} title="" />
-                          </span>
-                          <span className="min-w-0 font-semibold break-words group-hover:underline">{post.title}</span>
-                        </PopupLink>
-                      </li>
-                    ))}
-                  </ul>
-                ) : (
-                  <p className="p-3 text-sm text-muted">No series</p>
-                )}
-              </section>
-            ))}
-          </div>
         </Section>
       )}
     </>

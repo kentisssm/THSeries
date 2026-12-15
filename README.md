@@ -71,7 +71,7 @@ Running it again with another email hands over the super admin role, and the pre
 The dashboard has six sections:
 
 - **Approval**: what members added, and the changes they asked for, under Artist, Movies/Series and FanMeet/Event. Approve or reject them one by one, or approve all.
-- **Schedule**: which series airs on which day of the week. Home shows today's ongoing series and the whole week.
+- **Schedule**: which series airs on which day of the week. Home shows the ongoing series of the day under Airing Today.
 - **Coming Soon**: posts that aren't in the feed. Coming Soon ones show only on Home, hidden ones only to admins. Show, hide or move them here. Any post can be hidden from its own page.
 - **Reports**: members can report posts, comments and other members. Dismiss a report, remove the content, or ban the account.
 - **Accounts**: search by username or email. Lock, ban or delete a member. The super admin also adds and removes admins here.
