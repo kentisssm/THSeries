@@ -193,6 +193,16 @@ export async function listFeed(filters: FeedFilters, page: number, all = false, 
   return data as unknown as Post[]
 }
 
+/** Every post, waiting or hidden ones included, for the admin's Posts tab to sort into sections. */
+export async function listAllPosts(search: string): Promise<Post[]> {
+  let query = supabase.from('posts_with_stats').select(`*, ${AUTHOR}`)
+  if (search) query = query.ilike('title', contains(search))
+  const { data, error } = await query.order('created_at', { ascending: false }).order('id').limit(5000)
+  if (error) throw error
+  // Waiting and rejected ones stay under Approval.
+  return (data as unknown as Post[]).filter((p) => !p.review || p.review === 'approved')
+}
+
 // ---- Weekly schedule ------------------------------------------------------
 
 /** Every series on the schedule, by title. Also those that haven't started or have ended. */

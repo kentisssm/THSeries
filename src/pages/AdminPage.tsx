@@ -17,7 +17,7 @@ import {
   deletePost,
   listAccounts,
   listAdmins,
-  listFeed,
+  listAllPosts,
   listReports,
   moderateAccount,
   resolveReport,
@@ -25,7 +25,7 @@ import {
   watchTables,
 } from '../lib/api'
 import { REPORT_REASONS } from '../lib/constants'
-import { errorMessage, fullDate, plural, timeAgo } from '../lib/format'
+import { errorMessage, firstDay, fullDate, plural, statusOf, timeAgo } from '../lib/format'
 import { usePaged, useTitle } from '../lib/hooks'
 import type { Account, AccountFilter, Post, Report, ReportAction } from '../lib/types'
 import { ReviewRequests } from './EditsPage'
@@ -569,51 +569,110 @@ function AccountModal({ account, action, onClose }: { account: Account; action: 
 
 // ---- Posts ----------------------------------------------------------------
 
+const SECTIONS = {
+  ongoing: { label: 'Ongoing', empty: 'No series is airing right now' },
+  completed: { label: 'Completed', empty: 'No series has ended yet' },
+  soon: { label: 'Coming Soon', empty: 'Nothing is coming soon' },
+  movies: { label: 'Movies', empty: 'No released movies' },
+  hidden: { label: 'Hidden', empty: 'Nothing is hidden' },
+}
+type Section = keyof typeof SECTIONS
+
+/** Coming Soon holds the Coming Soon posts and every title that hasn't come out yet. */
+function sectionOf(post: Post): Section {
+  if (post.visibility === 'hidden') return 'hidden'
+  const status = statusOf(post)
+  if (post.visibility === 'soon' || status === 'Upcoming') return 'soon'
+  if (status === 'Ongoing') return 'ongoing'
+  if (status === 'Completed') return 'completed'
+  return 'movies'
+}
+
+/** Newest release first. Completed: the latest to end first. Coming Soon: the next to come out first. */
+function bySection(section: Section) {
+  return (a: Post, b: Post) => {
+    if (section === 'soon') return firstDay(a).localeCompare(firstDay(b))
+    if (section === 'completed') return (b.end_date ?? '').localeCompare(a.end_date ?? '')
+    return firstDay(b).localeCompare(firstDay(a))
+  }
+}
+
 function Posts() {
   const toast = useToast()
   const [search, setSearch] = useState('')
+  const [section, setSection] = useState<Section>('ongoing')
   const [deleting, setDeleting] = useState<Post | null>(null)
-  const query = usePaged(['posts', 'admin', search], (page) =>
-    listFeed({ search, type: null, genre: null, year: null, sort: 'newest' }, page, true),
-  )
+  const query = useQuery({ queryKey: ['posts', 'admin', 'all', search], queryFn: () => listAllPosts(search) })
   const remove = useAdminAction(
     (post: Post) => deletePost(post),
     'Post deleted',
     () => setDeleting(null),
   )
 
+  const groups = Object.fromEntries(Object.keys(SECTIONS).map((k) => [k, [] as Post[]])) as Record<Section, Post[]>
+  for (const post of query.data ?? []) groups[sectionOf(post)].push(post)
+  const shown = [...groups[section]].sort(bySection(section))
+
   return (
     <>
       <div className="mb-4 flex">
         <SearchBox label="Search titles" value={search} onChange={setSearch} />
       </div>
-      <PagedList query={query} empty={search ? 'No posts match' : 'No posts yet'}>
-        {(p) => (
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="min-w-0">
-              <Link to={`/post/${p.id}`} className="font-semibold break-words hover:underline">
-                {p.title}
-              </Link>
-              <p className="text-sm text-muted">
-                {p.type}, {p.release_year}. Posted by {p.author.username} {timeAgo(p.created_at)}.
-                {p.visibility === 'hidden' && <strong className="font-semibold text-ink"> Hidden.</strong>}
-                {p.visibility === 'soon' && <strong className="font-semibold text-ink"> Only in Coming Soon.</strong>}
-              </p>
-            </div>
-            <div className="flex flex-wrap gap-2">
-              <VisibilityButtons post={p} />
-              <button
-                type="button"
-                className="btn-outline"
-                aria-label={`Delete ${p.title}`}
-                onClick={() => setDeleting(p)}
-              >
-                Delete
-              </button>
-            </div>
-          </div>
-        )}
-      </PagedList>
+      <div className="mb-4 overflow-x-auto">
+        <div className="w-max min-w-full sm:min-w-0">
+          <Segmented
+            label="Posts section"
+            options={(Object.keys(SECTIONS) as Section[]).map((k) => ({
+              value: k,
+              label: query.data ? `${SECTIONS[k].label} ${groups[k].length}` : SECTIONS[k].label,
+            }))}
+            value={section}
+            onChange={setSection}
+          />
+        </div>
+      </div>
+      {query.isPending ? (
+        <Spinner />
+      ) : query.isError ? (
+        <ErrorState error={query.error} onRetry={() => query.refetch()} />
+      ) : !shown.length ? (
+        <EmptyState title={search ? 'No posts match here' : SECTIONS[section].empty} />
+      ) : (
+        <section aria-label={SECTIONS[section].label}>
+          <ul className="space-y-3">
+            {shown.map((p) => (
+              <li key={p.id} className="card p-4">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div className="min-w-0">
+                    <Link to={`/post/${p.id}`} className="font-semibold break-words hover:underline">
+                      {p.title}
+                    </Link>
+                    <p className="text-sm text-muted">
+                      {p.type}, {p.release_year}. Posted by {p.author.username} {timeAgo(p.created_at)}.
+                      {p.visibility === 'hidden' && <strong className="font-semibold text-ink"> Hidden.</strong>}
+                      {p.visibility === 'soon' && <strong className="font-semibold text-ink"> Only in Coming Soon.</strong>}
+                      {p.visibility === 'public' && section === 'soon' && (
+                        <strong className="font-semibold text-ink"> Upcoming, in the feed.</strong>
+                      )}
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    <VisibilityButtons post={p} />
+                    <button
+                      type="button"
+                      className="btn-outline"
+                      aria-label={`Delete ${p.title}`}
+                      onClick={() => setDeleting(p)}
+                    >
+                      Delete
+                    </button>
+                  </div>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
       {deleting && (
         <ConfirmModal
           title="Delete post?"
