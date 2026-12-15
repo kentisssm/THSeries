@@ -43,7 +43,7 @@ export function ArtistPicker({
 
   const { data: matches = [], isFetching } = useQuery({
     queryKey: ['artists', 'picker', search],
-    queryFn: () => listArtists(search, null, 0, true),
+    queryFn: () => listArtists(search, null, 0),
     enabled: Boolean(search),
   })
   const options = matches.filter((a) => !value.some((v) => v.id === a.id)).slice(0, 6)

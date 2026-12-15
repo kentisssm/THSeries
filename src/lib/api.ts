@@ -893,9 +893,9 @@ export async function listSavedEvents(userId: string, page: number): Promise<Eve
 let rolesReady = true
 
 /** `all` includes artists that are still waiting, so the member who added one can pick it. */
-export async function listArtists(search: string, role: ArtistRole | null, page: number, all = false) {
+export async function listArtists(search: string, role: ArtistRole | null, page: number) {
   let query = supabase.from('artists').select('*')
-  if (!all && (await hideWaiting())) query = query.eq('review', 'approved')
+  if (await hideWaiting()) query = query.eq('review', 'approved')
   if (search) query = query.ilike('name', contains(search))
   if (role) query = rolesReady ? query.or(`role.eq.${role},other_roles.cs.{${role}}`) : query.eq('role', role)
   const { data, error } = await query
@@ -905,7 +905,7 @@ export async function listArtists(search: string, role: ArtistRole | null, page:
   // Before the multiple_roles step has been run, only the main role can be searched.
   if (rolesReady && role && error?.message.includes('other_roles')) {
     rolesReady = false
-    return listArtists(search, role, page, all)
+    return listArtists(search, role, page)
   }
   if (error) throw error
   return data as Artist[]
