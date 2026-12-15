@@ -98,6 +98,8 @@ export type Visibility = 'public' | 'soon' | 'hidden'
 export interface Post {
   /** Missing until 20270110000000_hidden_posts.sql has been run. */
   visibility?: Visibility
+  /** Opened by the Open Link button. Missing until 20270111000000_watch_link.sql has been run. */
+  watch_url?: string | null
   /** Missing until 20270102000000_approvals.sql has been run. */
   review?: Review
   id: string

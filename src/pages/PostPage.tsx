@@ -177,7 +177,7 @@ function PostView({ post }: { post: PostDetail }) {
             </div>
           </div>
 
-          {published && <ListButtons postId={post.id} />}
+          {published && <ListButtons postId={post.id} link={post.watch_url} />}
 
           {(reviews ? waiting.length > 0 : sentRequest) && (
             <Link

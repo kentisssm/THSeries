@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Bookmark, Heart } from 'lucide-react'
+import { Bookmark, ExternalLink, Heart } from 'lucide-react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { useToast } from '../context/ToastContext'
@@ -11,7 +11,7 @@ import type { WatchStatus } from '../lib/types'
 type Lists = Awaited<ReturnType<typeof getMyLists>>
 
 /** Favorite and watchlist controls on a post. */
-export function ListButtons({ postId }: { postId: string }) {
+export function ListButtons({ postId, link }: { postId: string; link?: string | null }) {
   const { user, loading } = useAuth()
   const navigate = useNavigate()
   const { pathname } = useLocation()
@@ -77,6 +77,11 @@ export function ListButtons({ postId }: { postId: string }) {
         <button type="button" className="btn-outline max-sm:flex-auto" onClick={logIn}>
           <Bookmark className="size-4" aria-hidden /> Add to Watchlist
         </button>
+      )}
+      {link && (
+        <a href={link} target="_blank" rel="noopener noreferrer" className="btn-outline max-sm:flex-auto">
+          <ExternalLink className="size-4" aria-hidden /> Open Link
+        </a>
       )}
     </div>
   )

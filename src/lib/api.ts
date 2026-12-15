@@ -415,6 +415,14 @@ export async function savePost(input: PostInput, visibility?: Visibility) {
   return data as string
 }
 
+/** Sets or clears a post's link. Blank clears it. The poster or an admin only. */
+export async function setPostLink(id: string, url: string) {
+  const { error } = await supabase.rpc('set_post_link', { p_id: id, p_url: url.trim() })
+  if (error?.code === 'PGRST202')
+    throw new Error("The post was saved, but links can't be saved yet. Run 20270111000000_watch_link.sql in Supabase first.")
+  if (error) throw error
+}
+
 export async function deletePost(post: Pick<Post, 'id' | 'poster_url'>) {
   const { error } = await supabase.from('posts').delete().eq('id', post.id)
   if (error) throw error

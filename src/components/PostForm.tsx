@@ -2,7 +2,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState, type FormEvent } from 'react'
 import { useAuth } from '../context/AuthContext'
 import { useToast } from '../context/ToastContext'
-import { savePost, saveWithImage, submitEdit, type ImageValue, type PostInput } from '../lib/api'
+import { savePost, saveWithImage, setPostLink, submitEdit, type ImageValue, type PostInput } from '../lib/api'
 import { ACTING_PARTS, MAX_EPISODES, POST_TYPES, shownPart, storedPart } from '../lib/constants'
 import { errorMessage, firstDay, statusOf } from '../lib/format'
 import type { CastMember, PostDetail, PostType, Visibility } from '../lib/types'
@@ -56,6 +56,7 @@ export function PostForm({
   )
   const [episodes, setEpisodes] = useState(String(post?.episodes ?? ''))
   const [content, setContent] = useState(post?.content ?? '')
+  const [link, setLink] = useState(post?.watch_url ?? '')
   const [poster, setPoster] = useState<ImageValue>({ url: post?.poster_url ?? '', file: null })
   const [artists, setArtists] = useState<CastMember[]>(post?.artists ?? [])
   const [discarding, setDiscarding] = useState(false)
@@ -77,7 +78,7 @@ export function PostForm({
   const status = statusOf({ type, ...dates })
 
   const snapshot = JSON.stringify([
-    title, type, visibility, genres, release.year, month, dayOf(release), end.year, endMonth, dayOf(end), episodes, content, poster.url, poster.file?.name,
+    title, type, visibility, genres, release.year, month, dayOf(release), end.year, endMonth, dayOf(end), episodes, content, link.trim(), poster.url, poster.file?.name,
     artists.map((a) => [a.id, a.part, a.character]),
   ])
   const [initial] = useState(snapshot)
@@ -115,7 +116,12 @@ export function PostForm({
       }
       return saveWithImage('posters', userId, poster, post?.poster_url ?? null, (url) =>
         savePost(input(url), choosesAudience && visibility !== before ? visibility : undefined),
-      )
+      ).then(async (id) => {
+        // The post is saved by now, so a failed link only warns: saving again would post it twice.
+        if (link.trim() !== (post?.watch_url ?? ''))
+          await setPostLink(id, link).catch((e) => toast(errorMessage(e), 'error'))
+        return id
+      })
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: [suggesting ? 'edits' : 'posts'] })
@@ -282,6 +288,25 @@ export function PostForm({
               <GenrePicker value={genres} saved={post?.genres ?? []} onChange={setGenres} />
 
               <ImageField linkOnly label="Poster" value={poster} onChange={setPoster} />
+              {!suggesting && (
+                <div>
+                  <label htmlFor="post-link" className="label">
+                    Link <span className="font-normal text-muted">(optional)</span>
+                  </label>
+                  <input
+                    id="post-link"
+                    type="url"
+                    className="field"
+                    placeholder="https://"
+                    maxLength={500}
+                    pattern="https?://\S+"
+                    title="Starts with http:// or https://"
+                    value={link}
+                    onChange={(e) => setLink(e.target.value)}
+                  />
+                  <p className="mt-1 text-sm text-muted">Where to watch it. Shown as an Open Link button on the post.</p>
+                </div>
+              )}
               <ArtistPicker userId={userId} value={artists} onChange={setArtists} />
             </div>
           </div>
