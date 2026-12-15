@@ -582,7 +582,7 @@ function ManageAccount({ userId }: { userId: string }) {
   return (
     <Card
       title="Delete account"
-      note="Permanently deletes your login, profile, posts, ratings and comments. Your chats disappear for the other person too. Artists you added stay in the directory."
+      note="Permanently deletes your login, profile, ratings and comments. Your chats disappear for the other person too. Your published posts and events stay on SawadeeHub, and so do the artists you added."
     >
       <button type="button" className="btn-danger" onClick={() => setOpen(true)}>
         Delete account

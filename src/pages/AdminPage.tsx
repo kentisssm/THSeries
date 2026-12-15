@@ -529,7 +529,7 @@ function AccountModal({ account, action, onClose }: { account: Account; action: 
     },
     delete: {
       title: `Delete ${username}?`,
-      body: "Their account and all their posts, ratings and comments are erased. This can't be undone. To only hide them, ban the account instead.",
+      body: "Their account, ratings, comments and chats are erased. Their published posts and events stay, moved to the super admin. This can't be undone. To only hide them, ban the account instead.",
       confirm: 'Delete account',
       done: 'Account deleted',
     },

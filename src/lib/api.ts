@@ -1187,6 +1187,10 @@ async function listMyFiles(userId: string) {
     const { data } = await supabase.storage.from(bucket).list(userId, { limit: 1000 })
     files[bucket] = (data ?? []).map((file) => `${userId}/${file.name}`)
   }
+  // Published posts stay on the site, so their posters do too.
+  const { data: kept } = await supabase.from('posts').select('poster_url').eq('user_id', userId).eq('review', 'approved')
+  const keptUrls = ((kept ?? []) as { poster_url: string | null }[]).map((p) => p.poster_url ?? '')
+  files.posters = files.posters.filter((path) => !keptUrls.some((url) => url.endsWith(path)))
   const { data } = await supabase
     .from('messages')
     .select('image_path')
