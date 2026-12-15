@@ -1,5 +1,6 @@
 import { useState, type FormEvent, type ReactNode } from 'react'
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
+import { GoogleButton, googleClientId } from '../components/GoogleButton'
 import { FormError, Spinner } from '../components/ui'
 import { useAuth } from '../context/AuthContext'
 import { useToast } from '../context/ToastContext'
@@ -37,7 +38,7 @@ function useRequest() {
       setBusy(false)
     }
   }
-  return { busy, error, run }
+  return { busy, error, run, setBusy, setError }
 }
 
 function EmailField({ value, onChange }: { value: string; onChange: (v: string) => void }) {
@@ -93,7 +94,7 @@ function PasswordField({
 export function LoginPage({ mode }: { mode: 'login' | 'signup' }) {
   const { user, loading, adminRole, roleLoading } = useAuth()
   const location = useLocation()
-  const { busy, error, run } = useRequest()
+  const { busy, error, run, setBusy, setError } = useRequest()
   const from = (location.state as { from?: string } | null)?.from ?? '/'
   const redirectTo = window.location.origin + from
   const signup = mode === 'signup'
@@ -146,17 +147,21 @@ export function LoginPage({ mode }: { mode: 'login' | 'signup' }) {
       {oauthProviders.length > 0 && (
         <>
           <div className="space-y-2">
-            {oauthProviders.map((p) => (
-              <button
-                key={p}
-                type="button"
-                className="btn-outline w-full"
-                disabled={busy}
-                onClick={() => run(() => continueWith(p))}
-              >
-                Continue with {PROVIDER_NAMES[p]}
-              </button>
-            ))}
+            {oauthProviders.map((p) =>
+              p === 'google' && googleClientId ? (
+                <GoogleButton key={p} signup={signup} onError={setError} onBusy={setBusy} />
+              ) : (
+                <button
+                  key={p}
+                  type="button"
+                  className="btn-outline w-full"
+                  disabled={busy}
+                  onClick={() => run(() => continueWith(p))}
+                >
+                  Continue with {PROVIDER_NAMES[p]}
+                </button>
+              ),
+            )}
           </div>
           <div className="my-5 flex items-center gap-3 text-sm text-muted">
             <span className="h-px flex-1 bg-line/50" />
